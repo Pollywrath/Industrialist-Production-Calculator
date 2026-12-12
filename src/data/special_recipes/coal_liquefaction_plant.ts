@@ -2,10 +2,12 @@ import type { Recipe } from '../../types/data';
 import type { SpecialRecipe } from '../../types/specialRecipes';
 
 const calculateCycleTime = (tempC: number): number => {
-  if (tempC > 350) {
+  const newTemp = tempC * 1.1;
+
+  if (newTemp > 350) {
     return 10;
   }
-  return Math.round(10 + 2000 / tempC);
+  return Math.round(10 + 2000 / newTemp);
 };
 
 const settingDefinitions = {
