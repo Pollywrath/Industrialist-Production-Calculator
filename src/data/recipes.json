@@ -156,8 +156,8 @@
         "port_ids": ["m_oil_fracking_tower_port_5"]
       },
       {
-        "product_id": "p_sulfuric_acid",
-        "quantity": 7.5,
+        "product_id": "p_acetic_acid",
+        "quantity": 20,
         "port_ids": ["m_oil_fracking_tower_port_4"]
       },
       {
@@ -196,8 +196,48 @@
         "port_ids": ["m_oil_fracking_tower_port_5"]
       },
       {
-        "product_id": "p_acetic_acid",
+        "product_id": "p_hydrofluoric_acid",
+        "quantity": 20,
+        "port_ids": ["m_oil_fracking_tower_port_4"]
+      },
+      {
+        "product_id": "p_water",
+        "quantity": 40,
+        "port_ids": ["m_oil_fracking_tower_port_3"]
+      },
+      {
+        "product_id": "p_steam",
+        "quantity": 200,
+        "port_ids": ["m_oil_fracking_tower_port_2"]
+      }
+    ],
+    "outputs": [
+      {
+        "product_id": "p_fracking_oil",
+        "quantity": 100,
+        "temperature": 18,
+        "voidable": true,
+        "port_ids": ["m_oil_fracking_tower_port_6"]
+      }
+    ]
+  },
+  {
+    "id": "r_oil_fracking_tower_03",
+    "name": "Fracking Oil Extraction",
+    "machine_id": "m_oil_fracking_tower",
+    "cycle_time": 8,
+    "power_use": 62500,
+    "power_type": "MV",
+    "pollution": 0.0013,
+    "inputs": [
+      {
+        "product_id": "p_sand",
         "quantity": 16,
+        "port_ids": ["m_oil_fracking_tower_port_5"]
+      },
+      {
+        "product_id": "p_hydrochloric_acid",
+        "quantity": 20,
         "port_ids": ["m_oil_fracking_tower_port_4"]
       },
       {
