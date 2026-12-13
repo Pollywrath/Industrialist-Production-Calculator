@@ -17,7 +17,7 @@ const inputTemperatureSettings = {
 
 const calculateOutputQuantity = (newTemp: number): number => {
   const speed = Math.sqrt(Math.abs(newTemp)) / 10;
-  return (16 * speed) ** 2;
+  return 16 * speed ** 2;
 };
 
 const calculateOutputTemperature = (tempC: number): number => {
