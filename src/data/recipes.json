@@ -5705,7 +5705,7 @@
       },
       {
         "product_id": "p_light_oil",
-        "quantity": 80,
+        "quantity": 40,
         "temperature": 18,
         "port_ids": ["m_atmospheric_distillation_plant_port_5"]
       },
