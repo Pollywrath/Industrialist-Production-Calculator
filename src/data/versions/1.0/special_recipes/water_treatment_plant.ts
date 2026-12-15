@@ -14,9 +14,8 @@ const inputTemperatureSettings = {
   1: 'steam_temp',
 };
 
-const calculateOutputQuantity = (newTemp: number): number => {
-  const speed = Math.sqrt(Math.abs(newTemp)) / 10;
-  return 16 * speed ** 2;
+const calculateOutputQuantity = (tempC: number): number => {
+  return Math.min(120, Math.abs(0.176 * tempC));
 };
 
 const calculateOutputTemperature = (tempC: number): number => {
@@ -31,10 +30,8 @@ export const water_treatment_plant_01: SpecialRecipe = {
   inputTemperatureSettings,
   compute: (settings) => {
     const steamTemp = (settings.steam_temp as number) ?? 400;
-    const newTemp = steamTemp * 1.1;
-    const outputQuantity = calculateOutputQuantity(newTemp);
+    const outputQuantity = calculateOutputQuantity(steamTemp);
     const outputTemperature = calculateOutputTemperature(steamTemp);
-    const steamAmount = clamp(36000 / steamTemp, 90, 270);
 
     const recipe: Recipe = {
       id: 'r_water_treatment_plant_01',
@@ -50,11 +47,7 @@ export const water_treatment_plant_01: SpecialRecipe = {
           quantity: outputQuantity,
           port_ids: ['m_water_treatment_plant_port_1'],
         },
-        {
-          product_id: 'p_steam',
-          quantity: steamAmount,
-          port_ids: ['m_water_treatment_plant_port_2'],
-        },
+        { product_id: 'p_steam', quantity: 90, port_ids: ['m_water_treatment_plant_port_2'] },
       ],
       outputs: [
         {
@@ -78,10 +71,8 @@ export const water_treatment_plant_02: SpecialRecipe = {
   inputTemperatureSettings,
   compute: (settings) => {
     const steamTemp = (settings.steam_temp as number) ?? 400;
-    const newTemp = steamTemp * 1.1;
-    const outputQuantity = calculateOutputQuantity(newTemp);
+    const outputQuantity = calculateOutputQuantity(steamTemp);
     const outputTemperature = calculateOutputTemperature(steamTemp);
-    const steamAmount = clamp(36000 / steamTemp, 90, 270);
 
     const recipe: Recipe = {
       id: 'r_water_treatment_plant_02',
@@ -97,11 +88,7 @@ export const water_treatment_plant_02: SpecialRecipe = {
           quantity: outputQuantity,
           port_ids: ['m_water_treatment_plant_port_3'],
         },
-        {
-          product_id: 'p_steam',
-          quantity: steamAmount,
-          port_ids: ['m_water_treatment_plant_port_2'],
-        },
+        { product_id: 'p_steam', quantity: 90, port_ids: ['m_water_treatment_plant_port_2'] },
       ],
       outputs: [
         {
@@ -125,10 +112,8 @@ export const water_treatment_plant_03: SpecialRecipe = {
   inputTemperatureSettings,
   compute: (settings) => {
     const steamTemp = (settings.steam_temp as number) ?? 400;
-    const newTemp = steamTemp * 1.1;
-    const outputQuantity = calculateOutputQuantity(newTemp);
+    const outputQuantity = calculateOutputQuantity(steamTemp);
     const outputTemperature = calculateOutputTemperature(steamTemp);
-    const steamAmount = clamp(36000 / steamTemp, 90, 270);
 
     const recipe: Recipe = {
       id: 'r_water_treatment_plant_03',
@@ -144,11 +129,7 @@ export const water_treatment_plant_03: SpecialRecipe = {
           quantity: outputQuantity,
           port_ids: ['m_water_treatment_plant_port_3'],
         },
-        {
-          product_id: 'p_steam',
-          quantity: steamAmount,
-          port_ids: ['m_water_treatment_plant_port_2'],
-        },
+        { product_id: 'p_steam', quantity: 90, port_ids: ['m_water_treatment_plant_port_2'] },
       ],
       outputs: [
         {
