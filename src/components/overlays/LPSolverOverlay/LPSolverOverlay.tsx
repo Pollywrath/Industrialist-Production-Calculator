@@ -111,6 +111,10 @@ function summarizeObjectives(
   return summary;
 }
 
+function isAutocompleteConfiguration(configuration: OptimizationConfiguration): boolean {
+  return configuration.mode === 'autocomplete';
+}
+
 export function LPSolverOverlay() {
   const isLPSolverOpen = useUIStore((s) => s.isLPSolverOpen);
   const setIsLPSolverOpen = useUIStore((s) => s.setIsLPSolverOpen);
@@ -205,6 +209,8 @@ export function LPSolverOverlay() {
   }, [isLPSolverOpen, solverState]);
 
   const handleStartOptimization = (configuration: OptimizationConfiguration) => {
+    if (isAutocompleteConfiguration(configuration)) return;
+
     const runToken = ++runTokenRef.current;
     const tipsCopy = [...ALL_TIPS];
     for (let i = tipsCopy.length - 1; i > 0; i--) {

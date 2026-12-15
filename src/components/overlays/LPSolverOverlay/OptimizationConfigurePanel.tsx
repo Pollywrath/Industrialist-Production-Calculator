@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import { AlertTriangle, RotateCcw } from 'lucide-react';
 import {
   MAX_OPTIMIZATION_TIERS,
   OPTIMIZATION_IMPORTANCE_PRESETS,
@@ -273,14 +273,30 @@ export function OptimizationConfigurePanel({ onClose, onStart }: OptimizationCon
         )}
       </div>
 
-      <div className={styles['modal-footer']}>
+      <div
+        className={`${styles['modal-footer']} ${
+          mode === 'autocomplete' ? styles['modal-footer-autocomplete'] : ''
+        }`}
+      >
+        {mode === 'autocomplete' && (
+          <div className={styles['autocomplete-footer-note']} role="status">
+            <AlertTriangle size={18} aria-hidden="true" />
+            <span>
+              <strong>Autocomplete temporarily unavailable</strong>
+              <small>
+                Solves are disabled while the temperature propagation and solver pipeline are being
+                updated.
+              </small>
+            </span>
+          </div>
+        )}
         <button type="button" className={styles['action-btn-neutral']} onClick={onClose}>
           Cancel
         </button>
         <button
           type="button"
           className={styles['action-btn-primary']}
-          disabled={!validation.valid}
+          disabled={!validation.valid || mode === 'autocomplete'}
           onClick={() => onStart(configuration)}
         >
           {mode === 'autocomplete' ? 'Build Plan' : 'Optimize'}
