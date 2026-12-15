@@ -82,7 +82,7 @@ export const water_treatment_plant_02: SpecialRecipe = {
     const newTemp = steamTemp * 1.1;
     const outputQuantity = calculateOutputQuantity(newTemp);
     const outputTemperature = calculateOutputTemperature(steamTemp);
-    const steamAmount = clamp(36000 / steamTemp, 90, 270);
+    const steamAmount = clamp(36000 / newTemp, 90, 270);
 
     const recipe: Recipe = {
       id: 'r_water_treatment_plant_02',
@@ -129,7 +129,7 @@ export const water_treatment_plant_03: SpecialRecipe = {
     const newTemp = steamTemp * 1.1;
     const outputQuantity = calculateOutputQuantity(newTemp);
     const outputTemperature = calculateOutputTemperature(steamTemp);
-    const steamAmount = clamp(36000 / steamTemp, 90, 270);
+    const steamAmount = clamp(36000 / newTemp, 90, 270);
 
     const recipe: Recipe = {
       id: 'r_water_treatment_plant_03',
