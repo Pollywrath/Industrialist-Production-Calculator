@@ -6,15 +6,16 @@ import {
   PRODUCT_TABLE_VIEW_HEIGHT,
   MACHINE_TABLE_VIEW_HEIGHT,
 } from '../../../constants/layoutConstants';
-import { getAllMachines, getAllProducts, isMachineUnlocked } from '../../../data/lookup';
+import { getAllMachines, getAllProducts } from '../../../data/lookup';
 import { sortItems } from '../../../utils/sorting';
 import {
-  CANONICAL_CATEGORY_MAP,
-  UNIQUE_CATEGORIES,
-  UNIQUE_SUBCATEGORIES,
+  getTaxonomyCategories,
+  getTaxonomyForVersion,
+  getTaxonomySubcategories,
   getTaxonomyIcon,
   buildVirtualModularMachines,
 } from '../../../utils/machineTaxonomy';
+import { isMachineAvailable } from '../../../utils/recipeAvailability';
 import styles from './RecipeSelector.module.css';
 import { formatCurrency, formatRpMultiplier, toRomanNumeral } from '../../../utils/unitFormatting';
 import { useUIStore } from '../../../stores/useUIStore';
@@ -110,8 +111,12 @@ interface SelectionStageProps {
 }
 
 export function SelectionStage({ inputRef }: SelectionStageProps) {
+  const gameVersion = useGlobalSettingsStore((s) => s.settings.gameVersion);
   const dbVersion = useDataStore((s) => s.dbVersion);
-  const staticMachines = dbVersion !== -1 ? getAllMachines() : [];
+  const staticMachines = dbVersion !== -1 ? getAllMachines(gameVersion) : [];
+  const taxonomy = getTaxonomyForVersion(gameVersion);
+  const categoryOptions = getTaxonomyCategories(gameVersion);
+  const subcategoryOptions = getTaxonomySubcategories(gameVersion);
   const uniqueTiers = Array.from(new Set(staticMachines.map((m) => m.tier))).sort((a, b) => a - b);
 
   const {
@@ -159,8 +164,8 @@ export function SelectionStage({ inputRef }: SelectionStageProps) {
 
   const availableSubcategories =
     machineCategoryFilter === 'All'
-      ? UNIQUE_SUBCATEGORIES
-      : (CANONICAL_CATEGORY_MAP[machineCategoryFilter] || []).slice().sort();
+      ? subcategoryOptions
+      : (taxonomy[machineCategoryFilter] || []).slice().sort();
 
   const handleClose = () => {
     if (isTutorialActive()) return;
@@ -317,7 +322,7 @@ export function SelectionStage({ inputRef }: SelectionStageProps) {
                   const newCat = e.target.value;
                   setMachineCategoryFilter(newCat);
                   if (newCat !== 'All') {
-                    const allowedSubs = CANONICAL_CATEGORY_MAP[newCat] || [];
+                    const allowedSubs = taxonomy[newCat] || [];
                     const subsSet = new Set(allowedSubs);
                     if (!subsSet.has(machineSubcategoryFilter)) {
                       setMachineSubcategoryFilter('All');
@@ -326,7 +331,7 @@ export function SelectionStage({ inputRef }: SelectionStageProps) {
                 }}
               >
                 <option value="All">All Categories</option>
-                {UNIQUE_CATEGORIES.map((cat) => (
+                {categoryOptions.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
                   </option>
@@ -449,13 +454,10 @@ function MachineList() {
     })),
   );
 
-  const unlockedResearchIdsArray = useGlobalSettingsStore((s) => s.settings.unlockedResearchIds);
-  const unlockedResearchIds = new Set(unlockedResearchIdsArray);
-  const oreNodesEnabled = useGlobalSettingsStore((s) => s.settings.oreNodesEnabled);
-  const showVariantLimited = useGlobalSettingsStore((s) => s.settings.showVariantLimited);
-  const difficulty = useGlobalSettingsStore((s) => s.settings.difficulty);
+  const globalSettings = useGlobalSettingsStore((s) => s.settings);
+  const unlockedResearchIds = new Set(globalSettings.unlockedResearchIds);
 
-  let list = dbVersion !== -1 ? getAllMachines() : [];
+  let list = dbVersion !== -1 ? getAllMachines(globalSettings.gameVersion) : [];
 
   const allMachines = list;
   list = list.filter((m) => m.category !== 'Modular');
@@ -463,28 +465,7 @@ function MachineList() {
   const virtualModularMachines = buildVirtualModularMachines(allMachines);
   list = [...list, ...virtualModularMachines];
 
-  list = list.filter((m) => {
-    if (!isMachineUnlocked(m, unlockedResearchIds)) {
-      return false;
-    }
-    if (m.id === 'm_industrial_drill' && !oreNodesEnabled) {
-      return false;
-    }
-    const isSandboxMode = difficulty === 'sandbox' || difficulty === 'sandbox_plus';
-    const isSandboxPlus = difficulty === 'sandbox_plus';
-    if (m.sandboxPlusOnly && !isSandboxPlus) {
-      return false;
-    }
-    if (m.sandboxOnly && !isSandboxMode) {
-      return false;
-    }
-    const isVariant = m.variant && m.variant !== 'none' && m.variant !== '';
-    const isLimited = m.limited;
-    if (!showVariantLimited && (isVariant || isLimited)) {
-      return false;
-    }
-    return true;
-  });
+  list = list.filter((machine) => isMachineAvailable(machine, globalSettings, unlockedResearchIds));
 
   if (debouncedSearch.trim()) {
     const q = debouncedSearch.toLowerCase().trim();

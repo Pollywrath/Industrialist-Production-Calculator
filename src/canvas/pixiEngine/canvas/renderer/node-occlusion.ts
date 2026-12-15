@@ -2,13 +2,11 @@ import type { Bounds } from './spatial-index';
 
 export function collectOcclusionRefreshIds(
   bounds: readonly Bounds[],
-  query: (bounds: Bounds) => readonly string[],
+  query: (bounds: readonly Bounds[]) => readonly string[],
   include: readonly string[] = [],
 ) {
   const ids = new Set(include);
-  for (const area of bounds) {
-    for (const id of query(area)) ids.add(id);
-  }
+  for (const id of query(bounds)) ids.add(id);
   return ids;
 }
 
@@ -83,6 +81,7 @@ export interface NodeOcclusionLayoutInput {
   readonly position: { readonly x: number; readonly y: number };
   readonly order: number;
   readonly labels: readonly Bounds[];
+  readonly linkedHandleBounds?: Bounds;
   readonly control?: Bounds;
   readonly history: readonly OcclusionHistoryEntry[];
   readonly getCurrentOrder: (id: string) => number;
@@ -94,6 +93,7 @@ export interface NodeOcclusionLayoutInput {
 export interface NodeOcclusionLayout {
   readonly labelFragments: readonly (readonly Bounds[] | null)[];
   readonly needsTextMask: boolean;
+  readonly linkedHandleFragments: readonly Bounds[] | null;
   readonly controlFragments: readonly Bounds[] | null;
   readonly candidateCount: number;
 }
@@ -126,7 +126,12 @@ export class NodeOcclusionController {
   calculate(input: NodeOcclusionLayoutInput): NodeOcclusionLayout {
     let candidateCount = 0;
     let needsTextMask = false;
-    const labelFragments = input.labels.map((labelBounds) => {
+    const pendingLabels: {
+      readonly labelBounds: Bounds;
+      readonly fragments: Bounds[];
+      readonly checked: Set<string>;
+    }[] = [];
+    const labelFragments: (readonly Bounds[] | null)[] = input.labels.map((labelBounds) => {
       const fragments: Bounds[] = [labelBounds];
       const checked = new Set<string>();
       const subtract = (candidate: OcclusionCandidate) => {
@@ -153,22 +158,79 @@ export class NodeOcclusionController {
         if (fragments.length === 0) break;
       }
 
-      if (fragments.length > 0) {
-        const remaining = input
-          .queryCandidates(toWorldBounds(labelBounds, input.position))
-          .filter((candidate) => !checked.has(candidate.id) && candidate.order > input.order)
-          .sort(compareCandidatesTopmostFirst);
-        candidateCount += remaining.length;
-        for (const candidate of remaining) {
-          subtract(candidate);
-          if (fragments.length === 0) break;
-        }
-      }
       if (fragments.length === 0) return null;
-      if (fragments.length !== 1 || !containsBounds(fragments[0], labelBounds))
-        needsTextMask = true;
+      pendingLabels.push({ labelBounds, fragments, checked });
       return fragments;
     });
+
+    if (pendingLabels.length > 0) {
+      const pendingBounds = pendingLabels.reduce<Bounds>(
+        (union, { labelBounds }) => ({
+          minX: Math.min(union.minX, labelBounds.minX),
+          minY: Math.min(union.minY, labelBounds.minY),
+          maxX: Math.max(union.maxX, labelBounds.maxX),
+          maxY: Math.max(union.maxY, labelBounds.maxY),
+        }),
+        pendingLabels[0]!.labelBounds,
+      );
+      const candidateBounds = new Map<string, Bounds>();
+      const candidates = input
+        .queryCandidates(toWorldBounds(pendingBounds, input.position))
+        .filter((candidate) => candidate.order > input.order)
+        .sort(compareCandidatesTopmostFirst);
+
+      for (const pending of pendingLabels) {
+        for (const candidate of candidates) {
+          if (pending.checked.has(candidate.id)) continue;
+          let localBounds = candidateBounds.get(candidate.id);
+          if (!localBounds) {
+            localBounds = toLocalBounds(candidate.bounds, input.position);
+            candidateBounds.set(candidate.id, localBounds);
+          }
+          if (!boundsIntersect(pending.labelBounds, localBounds)) continue;
+          pending.checked.add(candidate.id);
+          candidateCount++;
+          pending.fragments.splice(
+            0,
+            pending.fragments.length,
+            ...pending.fragments.flatMap((fragment) => subtractBounds(fragment, localBounds!)),
+          );
+          if (pending.fragments.length === 0) break;
+        }
+      }
+    }
+
+    for (let index = 0; index < labelFragments.length; index++) {
+      const fragments = labelFragments[index];
+      const labelBounds = input.labels[index];
+      if (!fragments || !labelBounds) continue;
+      if (fragments.length === 0) {
+        labelFragments[index] = null;
+        continue;
+      }
+      if (fragments.length !== 1 || !containsBounds(fragments[0], labelBounds))
+        needsTextMask = true;
+    }
+
+    let linkedHandleFragments: Bounds[] | null = null;
+    if (input.linkedHandleBounds) {
+      linkedHandleFragments = [input.linkedHandleBounds];
+      const linkedHandleWorldBounds = toWorldBounds(input.linkedHandleBounds, input.position);
+      const occluders = input
+        .queryCandidates(linkedHandleWorldBounds)
+        .filter((candidate) => candidate.id !== input.id && candidate.order > input.order)
+        .sort(compareCandidatesTopmostFirst);
+      candidateCount += occluders.length;
+      for (const candidate of occluders) {
+        const localBounds = toLocalBounds(candidate.bounds, input.position);
+        linkedHandleFragments.splice(
+          0,
+          linkedHandleFragments.length,
+          ...linkedHandleFragments.flatMap((fragment) => subtractBounds(fragment, localBounds)),
+        );
+        if (linkedHandleFragments.length === 0) break;
+      }
+    }
 
     let controlFragments: Bounds[] | null = null;
     if (input.control) {
@@ -190,7 +252,13 @@ export class NodeOcclusionController {
       }
     }
 
-    return { labelFragments, needsTextMask, controlFragments, candidateCount };
+    return {
+      labelFragments,
+      needsTextMask,
+      linkedHandleFragments,
+      controlFragments,
+      candidateCount,
+    };
   }
 }
 

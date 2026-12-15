@@ -1,4 +1,8 @@
 import type { SpecialRecipe } from '../types/specialRecipes';
+import type { GameVersion } from './gameVersions';
+import { GAME_VERSIONS, getGameVersionLineage, parseDataOverrideId } from './gameVersions';
+import { useGlobalSettingsStore } from '../stores/useGlobalSettingsStore';
+import { getVersionManifest } from './versionManifest';
 
 function isSpecialRecipe(value: unknown): value is SpecialRecipe {
   return (
@@ -13,42 +17,48 @@ function isSpecialRecipe(value: unknown): value is SpecialRecipe {
   );
 }
 
-const modules = import.meta.glob(
-  ['./special_recipes/*.ts', '!./special_recipes/nuclear_power_plant.ts'],
-  { eager: true },
-);
+const modules = import.meta.glob('./versions/*/special_recipes/*.ts', { eager: true });
+const SPECIAL_RECIPE_MODULES: Record<string, Record<string, Record<string, SpecialRecipe>>> = {};
+const RESOLVED_RECIPE_MAPS = new Map<
+  GameVersion,
+  {
+    recipes: Map<string, SpecialRecipe>;
+    deletedIds: Set<string>;
+  }
+>();
+const STATIC_RECIPE_MAPS = new Map<
+  GameVersion,
+  { recipes: Map<string, SpecialRecipe>; deletedIds: Set<string> }
+>();
 
-const BASE_SPECIAL_RECIPES: Record<string, SpecialRecipe> = {};
-
-function registerSpecialRecipe(target: Record<string, SpecialRecipe>, recipe: SpecialRecipe): void {
+function registerSpecialRecipe(
+  target: Record<string, SpecialRecipe>,
+  recipe: SpecialRecipe,
+  version: GameVersion,
+): void {
   if (import.meta.env.DEV && target[recipe.id]) {
     console.warn(`[Special Recipe Registry] Duplicate special recipe id detected: "${recipe.id}"`);
   }
-  target[recipe.id] = recipe;
+  target[recipe.id] = { ...recipe, version };
 }
 
 function collectSpecialRecipesFromExport(
   target: Record<string, SpecialRecipe>,
   exportValue: unknown,
+  version: GameVersion,
 ): void {
   if (isSpecialRecipe(exportValue)) {
-    registerSpecialRecipe(target, exportValue);
+    registerSpecialRecipe(target, exportValue, version);
     return;
   }
-
-  if (!Array.isArray(exportValue)) {
-    return;
-  }
+  if (!Array.isArray(exportValue)) return;
 
   let matchedCount = 0;
-  for (let i = 0; i < exportValue.length; i++) {
-    const entry = exportValue[i];
-    if (isSpecialRecipe(entry)) {
-      registerSpecialRecipe(target, entry);
-      matchedCount++;
-    }
+  for (const entry of exportValue) {
+    if (!isSpecialRecipe(entry)) continue;
+    registerSpecialRecipe(target, entry, version);
+    matchedCount++;
   }
-
   if (import.meta.env.DEV && matchedCount > 0 && matchedCount < exportValue.length) {
     console.warn(
       `[Special Recipe Registry] Mixed export array detected (${matchedCount}/${exportValue.length} valid special recipes).`,
@@ -56,36 +66,141 @@ function collectSpecialRecipesFromExport(
   }
 }
 
-for (const path in modules) {
-  const module = modules[path] as Record<string, unknown>;
-  for (const exportName in module) {
-    collectSpecialRecipesFromExport(BASE_SPECIAL_RECIPES, module[exportName]);
+for (const [path, moduleValue] of Object.entries(modules)) {
+  const version = path.match(/^\.\/versions\/([^/]+)\/special_recipes\//)?.[1];
+  if (!version || !GAME_VERSIONS.some((entry) => entry.id === version)) continue;
+  const moduleName = path.match(/\/([^/]+)\.ts$/)?.[1];
+  if (!moduleName) continue;
+  const versionModules = (SPECIAL_RECIPE_MODULES[version] ??= {});
+  const target = (versionModules[moduleName] ??= {});
+  const module = moduleValue as Record<string, unknown>;
+  for (const exportValue of Object.values(module)) {
+    collectSpecialRecipesFromExport(target, exportValue, version as GameVersion);
   }
 }
 
-let SPECIAL_RECIPES: Record<string, SpecialRecipe> = { ...BASE_SPECIAL_RECIPES };
-let DELETED_SPECIAL_RECIPE_IDS = new Set<string>();
+let specialRecipeOverrides: { id: string; data: Record<string, unknown> }[] = [];
 
 export function setSpecialRecipeOverrides(
-  overrides: Record<string, SpecialRecipe>,
-  deletedIds: Iterable<string> = [],
+  overrides: { id: string; data: Record<string, unknown> }[],
 ): void {
-  SPECIAL_RECIPES = {
-    ...BASE_SPECIAL_RECIPES,
-    ...overrides,
-  };
-  DELETED_SPECIAL_RECIPE_IDS = new Set(deletedIds);
-  for (const id of DELETED_SPECIAL_RECIPE_IDS) delete SPECIAL_RECIPES[id];
+  specialRecipeOverrides = overrides;
+  RESOLVED_RECIPE_MAPS.clear();
 }
 
-export function getSpecialRecipe(recipeId: string): SpecialRecipe | undefined {
-  return SPECIAL_RECIPES[recipeId];
+function getStaticRecipeMap(version: GameVersion): {
+  recipes: Map<string, SpecialRecipe>;
+  deletedIds: Set<string>;
+} {
+  const cached = STATIC_RECIPE_MAPS.get(version);
+  if (cached) return cached;
+
+  const recipes = new Map<string, SpecialRecipe>();
+  const deletedIds = new Set<string>();
+  const activeModules = new Map<string, Record<string, SpecialRecipe>>();
+  const lineage = getGameVersionLineage(version);
+  for (const layerVersion of lineage) {
+    for (const [moduleName, moduleRecipes] of Object.entries(
+      SPECIAL_RECIPE_MODULES[layerVersion] ?? {},
+    )) {
+      const previousModule = activeModules.get(moduleName);
+      if (previousModule) {
+        for (const id of Object.keys(previousModule)) recipes.delete(id);
+      }
+      activeModules.set(moduleName, moduleRecipes);
+      for (const recipe of Object.values(moduleRecipes)) {
+        recipes.set(recipe.id, recipe);
+        deletedIds.delete(recipe.id);
+      }
+    }
+    for (const id of getVersionManifest(layerVersion).deletedSpecialRecipeIds) {
+      recipes.delete(id);
+      deletedIds.add(id);
+    }
+  }
+
+  const resolved = { recipes, deletedIds };
+  STATIC_RECIPE_MAPS.set(version, resolved);
+  return resolved;
 }
 
-export function getAllSpecialRecipes(): SpecialRecipe[] {
-  return Object.values(SPECIAL_RECIPES);
+function getRecipeMap(version: GameVersion): {
+  recipes: Map<string, SpecialRecipe>;
+  deletedIds: Set<string>;
+} {
+  const cached = RESOLVED_RECIPE_MAPS.get(version);
+  if (cached) return cached;
+
+  const staticRecipes = getStaticRecipeMap(version);
+  const recipes = new Map(staticRecipes.recipes);
+  const deletedIds = new Set(staticRecipes.deletedIds);
+  for (const entry of specialRecipeOverrides) {
+    const parsed = parseDataOverrideId(entry.id);
+    if (!parsed || parsed.category !== 'special_recipe' || parsed.version !== version) continue;
+    if (entry.data._tombstone) {
+      recipes.delete(parsed.entityId);
+      deletedIds.add(parsed.entityId);
+    } else if (entry.data._restoreStatic === true) {
+      const source = getGameVersionLineage(version)
+        .slice()
+        .reverse()
+        .map((sourceVersion) => getStaticRecipeMap(sourceVersion).recipes.get(parsed.entityId))
+        .find(Boolean);
+      if (source) {
+        recipes.set(parsed.entityId, { ...source, version });
+        deletedIds.delete(parsed.entityId);
+      }
+    } else {
+      const prior =
+        recipes.get(parsed.entityId) ??
+        getGameVersionLineage(version)
+          .slice()
+          .reverse()
+          .map((sourceVersion) => getStaticRecipeMap(sourceVersion).recipes.get(parsed.entityId))
+          .find(Boolean);
+      recipes.set(parsed.entityId, {
+        ...(prior ?? {}),
+        ...entry.data,
+        id: parsed.entityId,
+        version,
+      } as SpecialRecipe);
+      deletedIds.delete(parsed.entityId);
+    }
+  }
+  const resolved = { recipes, deletedIds };
+  RESOLVED_RECIPE_MAPS.set(version, resolved);
+  return resolved;
 }
 
-export function isSpecialRecipeDeleted(recipeId: string): boolean {
-  return DELETED_SPECIAL_RECIPE_IDS.has(recipeId);
+function activeVersion(): GameVersion {
+  return useGlobalSettingsStore.getState().settings.gameVersion;
+}
+
+export function getSpecialRecipe(
+  recipeId: string,
+  version: GameVersion = activeVersion(),
+): SpecialRecipe | undefined {
+  return getRecipeMap(version).recipes.get(recipeId);
+}
+
+export function getAllSpecialRecipes(version: GameVersion = activeVersion()): SpecialRecipe[] {
+  return Array.from(getRecipeMap(version).recipes.values());
+}
+
+export function getAllStaticSpecialRecipes(version: GameVersion): SpecialRecipe[] {
+  return Array.from(getStaticRecipeMap(version).recipes.values());
+}
+
+export function getStaticSpecialRecipe(
+  recipeId: string,
+  version: GameVersion,
+): SpecialRecipe | undefined {
+  return getStaticRecipeMap(version).recipes.get(recipeId);
+}
+
+export function isSpecialRecipeDeleted(
+  recipeId: string,
+  version: GameVersion = activeVersion(),
+): boolean {
+  return getRecipeMap(version).deletedIds.has(recipeId);
 }

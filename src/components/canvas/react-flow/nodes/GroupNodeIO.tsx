@@ -4,7 +4,9 @@ import { isRecipeNode } from '../../../../types/nodes';
 import type { CanvasNode, HandleRef } from '../../../../types/nodes';
 import type { HandleDataType, Recipe } from '../../../../types/data';
 import type { NodeFlowResult } from '../../../../types/solver';
+import type { GameVersion } from '../../../../data/gameVersions';
 import { getProduct, getProductName, resolveActiveRecipe } from '../../../../data/lookup';
+import { getSpecialRecipe } from '../../../../data/registry';
 import { useUIStore, getEffectiveToggleId } from '../../../../stores/useUIStore';
 import { useFlowStore } from '../../../../stores/useFlowStore';
 import { useFlowResultStore } from '../../../../stores/useFlowResultStore';
@@ -15,14 +17,11 @@ import {
   completeTutorialAction,
   isTutorialActive,
 } from '../../../../stores/useTutorialStore';
-import {
-  getNormalizedCycleTime,
-  calculateMachineCountFromRate,
-  getRateMultiplier,
-} from '../../../../utils/recipeComputation';
+import { getNormalizedCycleTime, getRateMultiplier } from '../../../../utils/recipeComputation';
 import { buildHandleId, parseHandleId } from '../../../../utils/idGenerator';
-import { calculateBalancedRate } from '../../../../solver/systemicBalancer';
+import { calculateBalancedMachineCount } from '../../../../solver/systemicBalancer';
 import { constrainMachineCount } from '../../../../utils/machineCountConstraint';
+import { getLinkedFlowStreamForPort } from '../../../../utils/linkedFlow';
 import {
   getRecipeEntryHandleType,
   productTypeToHandleDataType,
@@ -30,6 +29,7 @@ import {
 import styles from './RecipeNode.module.css';
 import { useShallow } from 'zustand/react/shallow';
 import { PortSummaryRect } from './PortSummaryRect';
+import { addProductVersionLabel } from '../../../../utils/productVersionLabel';
 import {
   NODE_WIDTH,
   SIDE_PADDING,
@@ -126,6 +126,7 @@ export function GroupNodeIO({
   outputProxyHandleIds,
 }: GroupNodeIOProps) {
   const dbVersion = useDataStore((s) => s.dbVersion);
+  const currentGameVersion = useGlobalSettingsStore((s) => s.settings.gameVersion);
   const rateMode = useUIStore((s) => s.rateMode);
   const flowResultGraphVersion = useFlowResultStore((s) => s.graphVersion);
   const flowResultDataDbVersion = useFlowResultStore((s) => s.dataDbVersion);
@@ -191,6 +192,8 @@ export function GroupNodeIO({
               internalNode.data.recipeId,
               internalNode.data.settings,
               internalNode.id,
+              undefined,
+              { gameVersion: internalNode.data.gameVersion },
             ) ?? committedRecipe);
         const list = parsed.side === 'input' ? recipe?.inputs : recipe?.outputs;
         const entry = list?.[parsed.index];
@@ -216,8 +219,12 @@ export function GroupNodeIO({
     }),
   );
 
-  const getDisplayProductName = (productId: string): string =>
-    pendingProductNames[productId] ?? getProductName(productId);
+  const getDisplayProductName = (productId: string, gameVersion?: GameVersion): string =>
+    addProductVersionLabel(
+      pendingProductNames[productId] ?? getProductName(productId, gameVersion),
+      gameVersion,
+      currentGameVersion,
+    );
 
   const leftHandles = inputProxyHandleIds.map((_, index) => ({ side: 'input' as const, index }));
   const rightHandles = outputProxyHandleIds.map((_, index) => ({ side: 'output' as const, index }));
@@ -366,27 +373,32 @@ export function GroupNodeIO({
       string,
       unknown
     >;
-    const targetRate = calculateBalancedRate(
-      parsed.nodeId,
-      parsed,
-      recipe,
-      recipeNodes,
-      recipeEdges,
-      flowResultState.results,
-      flowResultState.resolvedProducts,
-      globalSettings,
-    );
-
     const list = parsed.side === 'input' ? recipe.inputs : recipe.outputs;
     const entry = list[parsed.index];
-    const q = entry ? entry.quantity : 0;
-    if (q <= 0) return;
+    if (!entry) return;
+    const linkedFlowStream = getLinkedFlowStreamForPort(
+      recipe,
+      getSpecialRecipe(internalNode.data.recipeId, internalNode.data.gameVersion),
+      parsed.side,
+      parsed.index,
+    );
+    if (entry.quantity <= 0 && !linkedFlowStream) return;
 
     const targetNode = recipeNodes.find((node) => node.id === parsed.nodeId);
     if (!targetNode || targetNode.data.machineCountConstraint?.kind === 'locked') return;
     const newMachineCount = constrainMachineCount(
       targetNode.data,
-      calculateMachineCountFromRate(targetRate, recipe.cycle_time, q),
+      calculateBalancedMachineCount(
+        parsed.nodeId,
+        parsed,
+        recipe,
+        recipeNodes,
+        recipeEdges,
+        flowResultState.results,
+        flowResultState.resolvedProducts,
+        globalSettings,
+        flowResultState.nodeRecipes,
+      ),
     );
     useFlowStore.getState().updateNodeData(parsed.nodeId, { machineCount: newMachineCount });
     completeTutorialAction({
@@ -424,6 +436,8 @@ export function GroupNodeIO({
           internalNode.data.recipeId,
           internalNode.data.settings,
           internalNode.id,
+          undefined,
+          { gameVersion: internalNode.data.gameVersion },
         ) ?? committedRecipe);
     const scaleFactor = recipe ? getNormalizedCycleTime(recipe.cycle_time, rateMode) : 1;
 
@@ -432,11 +446,13 @@ export function GroupNodeIO({
     const entry = list?.[parsed.index];
     const resolvedProduct =
       (hasFreshSolveSnapshot ? staleResolvedProduct : '') || entry?.product_id || '';
-    const label = getDisplayProductName(resolvedProduct);
+    const label = getDisplayProductName(resolvedProduct, internalNode.data.gameVersion);
     const override = getRecipeEntryHandleType(entry);
     const handleDataType =
       override ??
-      productTypeToHandleDataType(getProduct(resolvedProduct || entry?.product_id || '')?.type) ??
+      productTypeToHandleDataType(
+        getProduct(resolvedProduct || entry?.product_id || '', internalNode.data.gameVersion)?.type,
+      ) ??
       '';
     const isVariable = !!entry?.variable;
 

@@ -2,11 +2,17 @@ import type { Recipe } from '../types/data';
 import type { RecipeNodeType } from '../types/nodes';
 import type { NodeFlowResult } from '../types/solver';
 import type { RateMode } from '../types/ui';
+import type { GameVersion } from '../data/gameVersions';
 import { getMachine, getMachineName, getProductName } from '../data/lookup';
 import { getSpecialRecipe } from '../data/registry';
 import { buildHandleId } from '../utils/idGenerator';
 import { getRecipeEntryProductId } from '../utils/handleTypes';
-import { getRateMultiplier, getNormalizedCycleTime } from '../utils/recipeComputation';
+import {
+  getRateMultiplier,
+  getLinkedVariablePortRate,
+  isLinkedVariablePort,
+  getNormalizedCycleTime,
+} from '../utils/recipeComputation';
 import {
   formatPollution,
   formatQuantity,
@@ -14,6 +20,7 @@ import {
   formatTime,
 } from '../utils/unitFormatting';
 import { formatRecipePowerLine } from '../utils/recipePower';
+import { addProductVersionLabel } from '../utils/productVersionLabel';
 
 export interface PixiRecipePresentation {
   readonly machineName: string;
@@ -30,6 +37,7 @@ export interface PixiRecipePresentation {
 export interface PixiRecipePresentationInput {
   readonly node: RecipeNodeType;
   readonly recipe: Recipe;
+  readonly currentGameVersion?: GameVersion;
   readonly rateMode: RateMode;
   readonly flowResult?: NodeFlowResult;
   readonly isSolveFresh: boolean;
@@ -87,6 +95,7 @@ function samePresentationInputs(
     left.themeVersion === themeVersion &&
     left.input.node.data === input.node.data &&
     left.input.recipe === input.recipe &&
+    left.input.currentGameVersion === input.currentGameVersion &&
     left.input.rateMode === input.rateMode &&
     left.input.flowResult === input.flowResult &&
     left.input.isSolveFresh === input.isSolveFresh &&
@@ -138,6 +147,7 @@ function getTierColor(tier: number | undefined): string | undefined {
 export function createPixiRecipePresentation({
   node,
   recipe,
+  currentGameVersion,
   rateMode,
   flowResult,
   isSolveFresh,
@@ -146,7 +156,7 @@ export function createPixiRecipePresentation({
 }: PixiRecipePresentationInput): PixiRecipePresentation {
   const multiplier = getRateMultiplier(recipe.cycle_time, rateMode);
   const flowScale = getNormalizedCycleTime(recipe.cycle_time, rateMode);
-  const specialRecipe = getSpecialRecipe(recipe.id);
+  const specialRecipe = getSpecialRecipe(recipe.id, node.data.gameVersion);
   const pollutionMultiplier = specialRecipe?.pollutionIndependentOfMachineCount
     ? 1
     : node.data.machineCount;
@@ -167,16 +177,28 @@ export function createPixiRecipePresentation({
         '';
       const actualFlow = isSolveFresh ? (statuses?.[index]?.connected ?? 0) * flowScale : 0;
       const scale = entry.independentOfMachineCount ? 1 : node.data.machineCount;
-      const totalQuantity = entry.variable ? actualFlow : entry.quantity * scale * multiplier;
-      portSummaries.set(handleId, `${formatQuantity(totalQuantity)}x ${getProductName(productId)}`);
-      if (isSolveFresh && !entry.variable) {
+      const sharedLinkedRate = isSolveFresh
+        ? getLinkedVariablePortRate(recipe, side, index, (statuses?.[index]?.rate ?? 0) * flowScale)
+        : undefined;
+      const totalQuantity = entry.variable
+        ? (sharedLinkedRate ?? actualFlow)
+        : entry.quantity * scale * multiplier;
+      portSummaries.set(
+        handleId,
+        `${formatQuantity(totalQuantity)}x ${addProductVersionLabel(
+          getProductName(productId, node.data.gameVersion),
+          node.data.gameVersion,
+          currentGameVersion ?? node.data.gameVersion,
+        )}`,
+      );
+      if (isSolveFresh && (!entry.variable || isLinkedVariablePort(recipe, side, index))) {
         if (side === 'input' && statuses?.[index]?.hasDeficiency) deficientPortIds.add(handleId);
         if (side === 'output' && statuses?.[index]?.hasExcess) excessPortIds.add(handleId);
       }
     }
   }
 
-  const tier = getMachine(recipe.machine_id)?.tier;
+  const tier = getMachine(recipe.machine_id, node.data.gameVersion)?.tier;
   const machineTierColor = getTierColor(tier);
   const temperatureInputIndex = specialRecipe?.inputTemperatureSettings
     ? Object.keys(specialRecipe.inputTemperatureSettings).map(Number)[0]
@@ -190,7 +212,7 @@ export function createPixiRecipePresentation({
           ? undefined
           : inputTemperatures?.[temperatureInputIndex];
   return {
-    machineName: getMachineName(recipe.machine_id),
+    machineName: getMachineName(recipe.machine_id, node.data.gameVersion),
     ...(machineTierColor ? { machineTierColor } : {}),
     ...(typeof temperatureValue === 'number'
       ? { temperature: formatTemperature(temperatureValue) }

@@ -3,6 +3,11 @@ import type { TextStyleOptions } from 'pixi.js';
 import {
   NODE_BORDER_WIDTH,
   NODE_INFO_SIDE_PADDING,
+  NODE_MENU_BUTTON_X,
+  NODE_STATUS_BADGE_GAP,
+  NODE_TARGET_BADGE_WIDTH,
+  NODE_UPDATE_BADGE_WIDTH,
+  NODE_UPDATE_BADGE_X,
   NODE_WIDTH,
   PORT_ROW_HEIGHT,
   getOrderedPorts,
@@ -119,9 +124,11 @@ function fitNodeTitle(text: string, maxWidth: number) {
 
 export interface NodeView {
   readonly container: Container;
+  readonly linkedHandleContainer: Container;
   readonly textContainer: Container;
   readonly controlContainer: Container;
   overlapMask: Graphics | null;
+  linkedHandleMask: Graphics | null;
   controlMask: Graphics | null;
   node: FlowNode;
   nodeId: string;
@@ -130,6 +137,7 @@ export interface NodeView {
   summary: Text[] | null;
   machineName: Text | null;
   machineCount: Text | null;
+  constraintIndicator: Container | null;
   expandButton: Container | null;
   readonly portLabels: Text[];
   readonly statusBadges: Container[];
@@ -173,21 +181,26 @@ export function createNodeView(
   showDefaultExpandButton = true,
 ): NodeView {
   const container = new Container();
+  const linkedHandleContainer = new Container();
   const textContainer = new Container();
   const controlContainer = new Container();
   container.eventMode = 'none';
   container.interactiveChildren = false;
+  linkedHandleContainer.eventMode = 'none';
+  linkedHandleContainer.interactiveChildren = false;
   textContainer.eventMode = 'none';
   textContainer.interactiveChildren = false;
   controlContainer.eventMode = 'none';
   controlContainer.interactiveChildren = false;
-  container.addChild(textContainer, controlContainer);
+  container.addChild(linkedHandleContainer, textContainer, controlContainer);
 
   const view: NodeView = {
     container,
+    linkedHandleContainer,
     textContainer,
     controlContainer,
     overlapMask: null,
+    linkedHandleMask: null,
     controlMask: null,
     node,
     nodeId: node.id,
@@ -196,6 +209,7 @@ export function createNodeView(
     summary: null,
     machineName: null,
     machineCount: null,
+    constraintIndicator: null,
     expandButton: null,
     portLabels: [],
     statusBadges: [],
@@ -221,15 +235,31 @@ export function updateNodeView(
 
 export function clearNodeText(view: NodeView) {
   view.textContainer.mask = null;
+  view.linkedHandleContainer.mask = null;
   view.controlContainer.mask = null;
+  if (view.overlapMask) {
+    view.container.removeChild(view.overlapMask);
+    view.overlapMask.destroy();
+  }
+  if (view.controlMask) {
+    view.container.removeChild(view.controlMask);
+    view.controlMask.destroy();
+  }
+  if (view.linkedHandleMask) {
+    view.container.removeChild(view.linkedHandleMask);
+    view.linkedHandleMask.destroy();
+  }
+  view.linkedHandleContainer.removeChildren().forEach((child) => child.destroy());
   view.textContainer.removeChildren().forEach((child) => child.destroy());
   view.controlContainer.removeChildren().forEach((child) => child.destroy());
   view.overlapMask = null;
+  view.linkedHandleMask = null;
   view.controlMask = null;
   view.title = null;
   view.summary = null;
   view.machineName = null;
   view.machineCount = null;
+  view.constraintIndicator = null;
   view.expandButton = null;
   view.portLabels.length = 0;
   view.statusBadges.length = 0;
@@ -244,8 +274,10 @@ function createStatusBadge(
   border: number,
   textColor: number,
   textResolution: number,
+  fixedWidth?: number,
+  fontSize = 11,
 ) {
-  const width = Math.ceil(measureNodeTextWidth(text, 11, 700)) + 16;
+  const width = fixedWidth ?? Math.ceil(measureNodeTextWidth(text, fontSize, 700)) + 16;
   const badge = new Container();
   const background = new Graphics()
     .roundRect(0, 0, width, 24, 6)
@@ -256,7 +288,7 @@ function createStatusBadge(
     style: getSharedTextStyle({
       fill: textColor,
       fontFamily: NODE_FONT_FAMILY,
-      fontSize: 11,
+      fontSize,
       fontWeight: '700',
     }),
     anchor: 0.5,
@@ -271,16 +303,32 @@ function createStatusBadge(
 
 function createRecipeStatusBadges(view: NodeView, textResolution: number) {
   const colors = getCanvasThemeColors();
+  const hasUpdateBadge = !!view.node.data.needsVersionMigration;
+  let badgeRight = NODE_MENU_BUTTON_X - NODE_STATUS_BADGE_GAP;
+  if (hasUpdateBadge) {
+    createStatusBadge(
+      view,
+      '↻',
+      NODE_UPDATE_BADGE_X,
+      colors.primary,
+      colors.borderPrimary,
+      colors.primaryDark,
+      textResolution,
+      NODE_UPDATE_BADGE_WIDTH,
+      16,
+    );
+    badgeRight = NODE_UPDATE_BADGE_X - NODE_STATUS_BADGE_GAP;
+  }
   if (view.node.data.isTarget) {
-    const width = Math.ceil(measureNodeTextWidth('TARGET', 11, 700)) + 16;
     createStatusBadge(
       view,
       'TARGET',
-      NODE_WIDTH - 40 - width,
+      badgeRight - NODE_TARGET_BADGE_WIDTH,
       colors.nodeTargetBackground,
       colors.nodeTargetBorder,
       colors.textPrimary,
       textResolution,
+      NODE_TARGET_BADGE_WIDTH,
     );
   }
   if (view.node.data.temperature) {
@@ -300,8 +348,26 @@ function createTitle(view: NodeView, textResolution: number) {
   const { width } = getRecipeNodeSize(view.node);
   const colors = getCanvasThemeColors();
   createRecipeStatusBadges(view, textResolution);
-  const titleTextWidth =
+  const hasUpdateBadge = !!view.node.data.needsVersionMigration;
+  const hasTargetBadge = !!view.node.data.isTarget;
+  let titleTextWidth =
     width - NODE_BORDER_WIDTH * 2 - NODE_INFO_SIDE_PADDING * 2 - NODE_TITLE_HORIZONTAL_PADDING * 2;
+  let titleX = width / 2;
+  if (hasTargetBadge) {
+    const left = NODE_BORDER_WIDTH + NODE_INFO_SIDE_PADDING + NODE_TITLE_HORIZONTAL_PADDING;
+    const right =
+      hasUpdateBadge && hasTargetBadge
+        ? NODE_UPDATE_BADGE_X -
+          NODE_STATUS_BADGE_GAP -
+          NODE_TARGET_BADGE_WIDTH -
+          NODE_STATUS_BADGE_GAP
+        : NODE_MENU_BUTTON_X -
+          NODE_STATUS_BADGE_GAP -
+          NODE_TARGET_BADGE_WIDTH -
+          NODE_STATUS_BADGE_GAP;
+    titleTextWidth = Math.max(0, right - left);
+    titleX = left + titleTextWidth / 2;
+  }
   const title = new Text({
     text: fitNodeTitle(view.node.label, titleTextWidth),
     style: getSharedTextStyle({
@@ -313,7 +379,7 @@ function createTitle(view: NodeView, textResolution: number) {
     anchor: 0.5,
     resolution: textResolution,
   });
-  title.position.set(width / 2, NODE_TITLE_TOP + NODE_TITLE_LINE_HEIGHT / 2);
+  title.position.set(titleX, NODE_TITLE_TOP + NODE_TITLE_LINE_HEIGHT / 2);
   view.title = title;
   view.textContainer.addChild(title);
 }
@@ -433,6 +499,28 @@ function createSummary(view: NodeView, textResolution: number) {
   machineCount.position.set(machineX, machineTop + machineNameHeight + 4);
   view.machineCount = machineCount;
   view.textContainer.addChild(machineCount);
+
+  const constraint = node.data.machineCountConstraint;
+  if (constraint) {
+    const indicator = new Container();
+    const icon = new Graphics();
+    const color = colors.machineText;
+    if (constraint.kind === 'locked') {
+      icon.roundRect(6, 2, 8, 11, 4).stroke({ color, width: 2 });
+      icon.roundRect(4, 8, 12, 9, 2).fill(color);
+      icon.circle(10, 12, 1).fill(colors.nodeBackground);
+    } else {
+      icon.circle(10, 10, 7).stroke({ color, width: 1.8 });
+      icon.moveTo(10, 10).lineTo(14, 6).stroke({ color, width: 1.8 });
+      icon.circle(10, 10, 1.2).fill(color);
+    }
+    indicator.label =
+      constraint.kind === 'locked' ? 'Machine count locked' : 'Machine count capped';
+    indicator.addChild(icon);
+    indicator.position.set(machineX - machineCount.width - 22, machineCount.y + 1);
+    view.constraintIndicator = indicator;
+    view.textContainer.addChild(indicator);
+  }
 }
 
 function createExpandButton(view: NodeView, textResolution: number) {
@@ -472,7 +560,7 @@ function createPortLabels(view: NodeView, textResolution: number) {
     for (const port of getOrderedPorts(view.node, direction)) {
       const position = getPortPosition(view.node, port.id);
       if (!position) continue;
-      const linkId = port.linkId?.trim();
+      const linkId = view.collapsedGroup ? '' : port.linkId?.trim();
       if (linkId) {
         const anchors = linkedPorts.get(linkId) ?? [];
         anchors.push({
@@ -541,7 +629,7 @@ function createPortLabels(view: NodeView, textResolution: number) {
         .stroke({ color: colors.nodeBackground, width: 1 });
     }
   }
-  if (linkedPorts.size > 0) view.textContainer.addChildAt(productLinks, 0);
+  if (linkedPorts.size > 0) view.linkedHandleContainer.addChild(productLinks);
   else productLinks.destroy();
   view.portsBuilt = true;
 }
@@ -564,6 +652,7 @@ export function setNodeDetailLevel(
   if (view.summary) for (const line of view.summary) line.visible = visibility.summary;
   if (view.machineName) view.machineName.visible = visibility.summary;
   if (view.machineCount) view.machineCount.visible = visibility.summary;
+  if (view.constraintIndicator) view.constraintIndicator.visible = visibility.summary;
   if (view.expandButton) view.expandButton.visible = true;
   for (const label of view.portLabels) label.visible = visibility.ports;
   for (const badge of view.statusBadges) badge.visible = visibility.title;

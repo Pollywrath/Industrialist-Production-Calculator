@@ -9,6 +9,8 @@ import {
   useTutorialStore,
 } from '../../../../stores/useTutorialStore';
 import styles from '../shared/DataCrud.module.css';
+import { GAME_VERSIONS, type GameVersion } from '../../../../data/gameVersions';
+import { useDataStore } from '../../../../stores/useDataStore';
 
 interface GenericDataFormShellProps {
   entityId: string | null;
@@ -21,6 +23,7 @@ interface GenericDataFormShellProps {
   EmptyIcon: ComponentType<{ className?: string; size?: number; strokeWidth?: number }>;
   children?: ReactNode;
   isReadOnly?: boolean;
+  isDeleted?: boolean;
 }
 
 export function GenericDataFormShell({
@@ -34,7 +37,39 @@ export function GenericDataFormShell({
   EmptyIcon,
   children,
   isReadOnly = false,
+  isDeleted = false,
 }: GenericDataFormShellProps) {
+  const dataOverlayVersion = useDataStore((state) => state.dataOverlayVersion);
+  const setDataOverlayVersion = useDataStore((state) => state.setDataOverlayVersion);
+  const pendingEdits = useDataStore((state) => state.pendingEdits);
+  const hasBlockingUnsavedEdits = [
+    ...Object.values(pendingEdits.products),
+    ...Object.values(pendingEdits.machines),
+    ...Object.values(pendingEdits.recipes),
+    ...Object.values(pendingEdits.researches),
+  ].some((entry) => !entry._isNew);
+
+  const versionPicker = (
+    <div className={styles['form-version-control']}>
+      <label className={styles['form-label']} htmlFor="data-entry-game-version">
+        View / edit version
+      </label>
+      <select
+        id="data-entry-game-version"
+        className={styles['form-version-select']}
+        value={dataOverlayVersion}
+        disabled={hasBlockingUnsavedEdits}
+        onChange={(event) => setDataOverlayVersion(event.target.value as GameVersion)}
+      >
+        {GAME_VERSIONS.map((version) => (
+          <option key={version.id} value={version.id}>
+            {version.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
   const entityKey =
     entityLabel === 'Product'
       ? 'product'
@@ -102,8 +137,40 @@ export function GenericDataFormShell({
     </div>
   );
 
-  if (!entityId || !activeEntity) {
+  if (!entityId) {
     return emptyState;
+  }
+
+  if (!activeEntity) {
+    return (
+      <div className={styles['detail-pane']}>
+        <div className={styles['editor-form']}>
+          <div className={styles['form-header']}>
+            <div className={styles['form-title']}>{entityLabel} Specification</div>
+            {versionPicker}
+          </div>
+          <div className={styles['form-body']}>
+            {isDeleted ? (
+              <div className={styles['missing-version-entry']}>
+                This entry is deleted in V{dataOverlayVersion}. It is kept here so you can return it
+                to this version.
+                {onRestore && (
+                  <button className={styles['btn-restore']} onClick={() => void handleRestore()}>
+                    <RotateCcw size={14} />
+                    Return Deleted Entry
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className={styles['missing-version-entry']}>
+                This entry is not defined in V{dataOverlayVersion}. Choose another version to view
+                it.
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -111,6 +178,7 @@ export function GenericDataFormShell({
       <div className={styles['editor-form']}>
         <div className={styles['form-header']}>
           <div className={styles['form-title']}>{entityLabel} Specification</div>
+          {versionPicker}
         </div>
 
         <div className={styles['form-body']}>
@@ -143,15 +211,19 @@ export function GenericDataFormShell({
 
           {(onRestore || onDelete) && (
             <div className={styles['form-actions']}>
-              {isModified && onRestore ? (
+              {(isModified || isDeleted) && onRestore ? (
                 <button
                   className={styles['btn-restore']}
                   onClick={() => void handleRestore()}
-                  title="Restore this entry back to its baseline default configuration"
+                  title={
+                    isDeleted
+                      ? 'Return this entry to the selected version'
+                      : 'Restore this entry back to its baseline default configuration'
+                  }
                   data-tutorial-data-restore={`${entityKey}:${entityId}`}
                 >
                   <RotateCcw size={14} />
-                  Restore Baseline Defaults
+                  {isDeleted ? 'Return Deleted Entry' : 'Restore Baseline Defaults'}
                 </button>
               ) : onDelete ? (
                 <button

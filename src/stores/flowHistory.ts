@@ -1,4 +1,5 @@
 import type { Edge, Node } from '@xyflow/react';
+import type { GlobalSettings } from './useGlobalSettingsStore';
 
 export interface PositionSnapshot {
   x: number;
@@ -45,9 +46,20 @@ export interface PositionHistoryEntry<EdgeType extends Edge = Edge> {
   edgeRoutes: PositionEdgeRouteDiff<EdgeType>[];
 }
 
+export interface TransactionHistoryEntry<
+  NodeType extends Node = Node,
+  EdgeType extends Edge = Edge,
+> {
+  kind: 'transaction';
+  graph: GraphHistoryEntry<NodeType, EdgeType> | null;
+  settingsBefore: GlobalSettings;
+  settingsAfter: GlobalSettings;
+}
+
 export type HistoryEntry<NodeType extends Node = Node, EdgeType extends Edge = Edge> =
   | GraphHistoryEntry<NodeType, EdgeType>
-  | PositionHistoryEntry<EdgeType>;
+  | PositionHistoryEntry<EdgeType>
+  | TransactionHistoryEntry<NodeType, EdgeType>;
 
 function createMapById<EntityType extends { id: string }>(
   entities: readonly EntityType[],
@@ -156,6 +168,37 @@ export function buildGraphHistoryEntry<NodeType extends Node, EdgeType extends E
     nodeOrderAfter: sanitizedAfterNodes.map((node) => node.id),
     edgeOrderBefore: beforeEdges.map((edge) => edge.id),
     edgeOrderAfter: afterEdges.map((edge) => edge.id),
+  };
+}
+
+function areGlobalSettingsEqual(left: GlobalSettings, right: GlobalSettings) {
+  return (
+    left.gameVersion === right.gameVersion &&
+    left.global_pollution === right.global_pollution &&
+    left.current_month === right.current_month &&
+    left.difficulty === right.difficulty &&
+    left.oreNodesEnabled === right.oreNodesEnabled &&
+    left.showVariantLimited === right.showVariantLimited &&
+    left.unlockedResearchIds.length === right.unlockedResearchIds.length &&
+    left.unlockedResearchIds.every((id, index) => id === right.unlockedResearchIds[index])
+  );
+}
+
+export function buildTransactionHistoryEntry<NodeType extends Node, EdgeType extends Edge>(
+  beforeNodes: NodeType[],
+  beforeEdges: EdgeType[],
+  afterNodes: NodeType[],
+  afterEdges: EdgeType[],
+  settingsBefore: GlobalSettings,
+  settingsAfter: GlobalSettings,
+): HistoryEntry<NodeType, EdgeType> | null {
+  const graph = buildGraphHistoryEntry(beforeNodes, beforeEdges, afterNodes, afterEdges);
+  if (areGlobalSettingsEqual(settingsBefore, settingsAfter)) return graph;
+  return {
+    kind: 'transaction',
+    graph,
+    settingsBefore,
+    settingsAfter,
   };
 }
 

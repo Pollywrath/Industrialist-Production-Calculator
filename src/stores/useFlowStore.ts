@@ -33,6 +33,11 @@ import {
   IO_COLUMN_PADDING,
   NODE_CSS_WIDTH,
 } from '../constants/layoutConstants';
+import { LEGACY_GAME_VERSION } from '../data/gameVersions';
+import type { GameVersion } from '../data/gameVersions';
+import { useGlobalSettingsStore } from './useGlobalSettingsStore';
+import type { GlobalSettings } from './useGlobalSettingsStore';
+import { addProductVersionLabel } from '../utils/productVersionLabel';
 import {
   EMPTY_GROUP_HEIGHT,
   EMPTY_GROUP_WIDTH,
@@ -50,6 +55,7 @@ import {
   applyGraphHistoryEntry,
   applyPositionHistoryEntry,
   buildGraphHistoryEntry,
+  buildTransactionHistoryEntry,
   createNodeMap,
   toPositionSnapshot,
 } from './flowHistory';
@@ -58,6 +64,10 @@ const HISTORY_LIMIT = 50;
 const GROUP_NODE_Z_INDEX = 0;
 const EDGE_Z_INDEX = 1;
 const RECIPE_NODE_MIN_Z_INDEX = 2;
+
+function cloneGlobalSettings(settings: GlobalSettings): GlobalSettings {
+  return { ...settings, unlockedResearchIds: [...settings.unlockedResearchIds] };
+}
 
 interface SetGraphOptions {
   recordHistory?: boolean;
@@ -94,7 +104,7 @@ interface FlowState {
   moveNodesToPositions: (positions: ReadonlyMap<string, PositionSnapshot>) => void;
   toggleNodeSelection: (nodeId: string) => void;
   clearNodeSelection: () => void;
-  createGroupFromSelection: () => string | null;
+  createGroupFromSelection: (currentGameVersion?: GameVersion) => string | null;
 
   onNodesChange: OnNodesChange<CanvasNode>;
   onEdgesChange: OnEdgesChange;
@@ -139,7 +149,7 @@ interface FlowState {
 }
 
 const enrichRecipeNodeDimensions = (node: RecipeNodeType): RecipeNodeType => {
-  const recipe = getRecipe(node.data.recipeId);
+  const recipe = getRecipe(node.data.recipeId, node.data.gameVersion);
   const leftCount = node.data.inputOrder ? node.data.inputOrder.length : recipe?.inputs.length || 0;
   const rightCount = node.data.outputOrder
     ? node.data.outputOrder.length
@@ -964,6 +974,7 @@ const buildGroupLabelFromExternalOutputs = (
   selectedIds: ReadonlySet<string>,
   nodes: readonly CanvasNode[],
   edges: readonly Edge[],
+  currentGameVersion: GameVersion,
 ): string => {
   const recipeNodes = nodes.filter(isRecipeNode);
   const recipeNodeMap = new Map(recipeNodes.map((node) => [node.id, node]));
@@ -977,7 +988,7 @@ const buildGroupLabelFromExternalOutputs = (
 
   const edgeLookup = buildEdgeLookupMap(recipeEdges);
   const productCache = new Map<string, string>();
-  const productIds: string[] = [];
+  const productIds: { id: string; version: RecipeNodeType['data']['gameVersion'] }[] = [];
   const seenProductIds = new Set<string>();
 
   for (let i = 0; i < recipeEdges.length; i++) {
@@ -997,23 +1008,33 @@ const buildGroupLabelFromExternalOutputs = (
       new Set(),
       productCache,
     );
-    if (!productId || PLACEHOLDER_PRODUCT_IDS.has(productId) || seenProductIds.has(productId)) {
-      continue;
-    }
+    const sourceNode = recipeNodeMap.get(edge.source);
+    if (!productId || PLACEHOLDER_PRODUCT_IDS.has(productId)) continue;
+    const version = sourceNode?.data.gameVersion ?? LEGACY_GAME_VERSION;
+    const productKey = `${productId}\u0000${version}`;
+    if (seenProductIds.has(productKey)) continue;
 
-    seenProductIds.add(productId);
-    productIds.push(productId);
+    seenProductIds.add(productKey);
+    productIds.push({ id: productId, version });
   }
 
   if (productIds.length === 0) return 'Group';
-  return productIds.map((productId) => getProductName(productId)).join(', ');
+  return productIds
+    .map(({ id, version }) =>
+      addProductVersionLabel(getProductName(id, version), version, currentGameVersion),
+    )
+    .join(', ');
 };
 
 const useFlowStore = create(
   subscribeWithSelector<FlowState>((set, get) => {
     let isApplyingHistory = false;
     let transactionDepth = 0;
-    let transactionStart: { nodes: CanvasNode[]; edges: Edge[] } | null = null;
+    let transactionStart: {
+      nodes: CanvasNode[];
+      edges: Edge[];
+      settings: GlobalSettings;
+    } | null = null;
     let dragStartPositions: Map<string, PositionSnapshot> | null = null;
     let dragStartRouteEdges: Map<string, Edge> | null = null;
 
@@ -1069,8 +1090,15 @@ const useFlowStore = create(
 
       undo: () => {
         if (isApplyingHistory) return;
+        const historyEntry = get().historyPast.at(-1);
+        if (!historyEntry) return;
         isApplyingHistory = true;
         try {
+          if (historyEntry.kind === 'transaction') {
+            useGlobalSettingsStore.setState({
+              settings: cloneGlobalSettings(historyEntry.settingsBefore),
+            });
+          }
           set((state) => {
             const entry = state.historyPast[state.historyPast.length - 1];
             if (!entry) return {};
@@ -1078,8 +1106,23 @@ const useFlowStore = create(
             const nextPast = state.historyPast.slice(0, -1);
             const nextFuture = [...state.historyFuture, entry];
 
-            if (entry.kind === 'position') {
-              const applied = applyPositionHistoryEntry(entry, 'undo', state.nodes, state.edges);
+            const graphEntry = entry.kind === 'transaction' ? entry.graph : entry;
+            if (!graphEntry) {
+              return {
+                historyPast: nextPast,
+                historyFuture: nextFuture,
+                canUndo: nextPast.length > 0,
+                canRedo: nextFuture.length > 0,
+              };
+            }
+
+            if (graphEntry.kind === 'position') {
+              const applied = applyPositionHistoryEntry(
+                graphEntry,
+                'undo',
+                state.nodes,
+                state.edges,
+              );
               const nextNodes = syncAllGroupBounds(clearTransientNodeSelectionState(applied.nodes));
               const nextIndexes = createNodeIndexes(nextNodes);
               return {
@@ -1094,7 +1137,7 @@ const useFlowStore = create(
               };
             }
 
-            const applied = applyGraphHistoryEntry(entry, 'undo', state.nodes, state.edges);
+            const applied = applyGraphHistoryEntry(graphEntry, 'undo', state.nodes, state.edges);
             const nextNodes = syncAllGroupBounds(clearTransientNodeSelectionState(applied.nodes));
             const nextIndexes = createNodeIndexes(nextNodes);
             return {
@@ -1116,8 +1159,15 @@ const useFlowStore = create(
 
       redo: () => {
         if (isApplyingHistory) return;
+        const historyEntry = get().historyFuture.at(-1);
+        if (!historyEntry) return;
         isApplyingHistory = true;
         try {
+          if (historyEntry.kind === 'transaction') {
+            useGlobalSettingsStore.setState({
+              settings: cloneGlobalSettings(historyEntry.settingsAfter),
+            });
+          }
           set((state) => {
             const entry = state.historyFuture[state.historyFuture.length - 1];
             if (!entry) return {};
@@ -1128,8 +1178,23 @@ const useFlowStore = create(
               overflow > 0 ? state.historyPast.slice(overflow) : state.historyPast;
             const nextPast = [...trimmedPast, entry];
 
-            if (entry.kind === 'position') {
-              const applied = applyPositionHistoryEntry(entry, 'redo', state.nodes, state.edges);
+            const graphEntry = entry.kind === 'transaction' ? entry.graph : entry;
+            if (!graphEntry) {
+              return {
+                historyPast: nextPast,
+                historyFuture: nextFuture,
+                canUndo: nextPast.length > 0,
+                canRedo: nextFuture.length > 0,
+              };
+            }
+
+            if (graphEntry.kind === 'position') {
+              const applied = applyPositionHistoryEntry(
+                graphEntry,
+                'redo',
+                state.nodes,
+                state.edges,
+              );
               const nextNodes = syncAllGroupBounds(clearTransientNodeSelectionState(applied.nodes));
               const nextIndexes = createNodeIndexes(nextNodes);
               return {
@@ -1144,7 +1209,7 @@ const useFlowStore = create(
               };
             }
 
-            const applied = applyGraphHistoryEntry(entry, 'redo', state.nodes, state.edges);
+            const applied = applyGraphHistoryEntry(graphEntry, 'redo', state.nodes, state.edges);
             const nextNodes = syncAllGroupBounds(clearTransientNodeSelectionState(applied.nodes));
             const nextIndexes = createNodeIndexes(nextNodes);
             return {
@@ -1172,7 +1237,11 @@ const useFlowStore = create(
         if (isApplyingHistory) return;
         if (transactionDepth === 0) {
           const state = get();
-          transactionStart = { nodes: state.nodes, edges: state.edges };
+          transactionStart = {
+            nodes: state.nodes,
+            edges: state.edges,
+            settings: cloneGlobalSettings(useGlobalSettingsStore.getState().settings),
+          };
         }
         transactionDepth += 1;
       },
@@ -1189,7 +1258,14 @@ const useFlowStore = create(
 
         const state = get();
         pushHistoryEntry(
-          buildGraphHistoryEntry(start.nodes, start.edges, state.nodes, state.edges),
+          buildTransactionHistoryEntry(
+            start.nodes,
+            start.edges,
+            state.nodes,
+            state.edges,
+            start.settings,
+            cloneGlobalSettings(useGlobalSettingsStore.getState().settings),
+          ),
         );
       },
 
@@ -1468,7 +1544,7 @@ const useFlowStore = create(
         set({ nodes: nextNodes, nodesMap: createNodesMap(nextNodes) });
       },
 
-      createGroupFromSelection: () => {
+      createGroupFromSelection: (currentGameVersion = LEGACY_GAME_VERSION) => {
         const state = get();
         const selectedNodes: RecipeNodeType[] = [];
         const selectedIds = new Set<string>();
@@ -1511,6 +1587,7 @@ const useFlowStore = create(
           selectedIds,
           state.nodes,
           state.edges,
+          currentGameVersion,
         );
 
         const groupNode: GroupNodeType = {

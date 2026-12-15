@@ -7,6 +7,10 @@ import type {
 import type { Recipe } from '../types/data';
 import type { HandleRef } from '../types/nodes';
 import { buildHandleId, parseHandleId } from '../utils/idGenerator';
+import { getSpecialRecipe } from '../data/registry';
+import { isRecipeNode } from '../types/nodes';
+import { calculateMachineCountFromRate } from '../utils/recipeComputation';
+import { getLinkedFlowStreamForPort } from '../utils/linkedFlow';
 import { solveFlowPipeline } from './solverPipeline';
 import { getRateTolerance, normalizeSolverRate, RATE_NUMERICAL_ZERO } from '../utils/precision';
 
@@ -112,6 +116,262 @@ function getUnmet(flowResults: Map<string, NodeFlowResult>, port: ComponentPortR
   return normalizeSolverRate(port.side === 'input' ? flow.deficit : flow.excess);
 }
 
+interface LinkedFlowBalance {
+  targetRate: number;
+  baseQuantity: number;
+}
+
+interface LinkedFlowContext {
+  nodeId: string;
+  inputIndex: number;
+  outputIndex: number;
+  flowPerMachine: number;
+  machineCount: number;
+}
+
+function findLinkedFlowContext(
+  nodeId: string,
+  side: 'input' | 'output',
+  index: number,
+  nodesById: Map<string, ReactFlowNode>,
+  nodeRecipes: Record<string, Recipe>,
+): LinkedFlowContext | undefined {
+  const node = nodesById.get(nodeId);
+  if (!node || !isRecipeNode(node)) return undefined;
+  const recipe = nodeRecipes[nodeId];
+  if (!recipe) return undefined;
+  const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
+  const stream = getLinkedFlowStreamForPort(recipe, specialRecipe, side, index);
+  if (!stream) return undefined;
+
+  const flowPerMachine = recipe.inputs[stream.inputIndex]?.quantity ?? 0;
+  return {
+    nodeId,
+    inputIndex: stream.inputIndex,
+    outputIndex: stream.outputIndex,
+    flowPerMachine,
+    machineCount: Math.max(0, node.data.machineCount ?? 1),
+  };
+}
+
+function getLinkedFlowSideRates(
+  context: LinkedFlowContext,
+  edges: ReactFlowEdge[],
+  flowResults: Map<string, NodeFlowResult>,
+  resolvedProducts: Record<string, string>,
+  nodeRecipes: Record<string, Recipe>,
+): { inputRate: number; outputRate: number } {
+  const recipe = nodeRecipes[context.nodeId];
+  const inputHandle = buildHandleId(context.nodeId, 'input', context.inputIndex);
+  const outputHandle = buildHandleId(context.nodeId, 'output', context.outputIndex);
+  const productId = resolvedProducts[inputHandle] || recipe?.inputs[context.inputIndex]?.product_id;
+  const seenInputs = new Set<string>();
+  const seenOutputs = new Set<string>();
+  let inputRate = 0;
+  let outputRate = 0;
+
+  for (const edge of edges) {
+    if (!edge.sourceHandle || !edge.targetHandle) continue;
+    const edgeProductId =
+      resolvedProducts[edge.sourceHandle] || resolvedProducts[edge.targetHandle];
+    if (productId && edgeProductId !== productId) continue;
+
+    if (edge.target === context.nodeId && edge.targetHandle === inputHandle) {
+      if (seenInputs.has(edge.sourceHandle)) continue;
+      seenInputs.add(edge.sourceHandle);
+      const source = parseHandleId(edge.sourceHandle);
+      if (!source || source.side !== 'output') continue;
+      inputRate += flowResults.get(edge.source)?.outputFlows[source.index]?.rate ?? 0;
+    }
+
+    if (edge.source === context.nodeId && edge.sourceHandle === outputHandle) {
+      if (seenOutputs.has(edge.targetHandle)) continue;
+      seenOutputs.add(edge.targetHandle);
+      const target = parseHandleId(edge.targetHandle);
+      if (!target || target.side !== 'input') continue;
+      outputRate += flowResults.get(edge.target)?.inputFlows[target.index]?.rate ?? 0;
+    }
+  }
+
+  return { inputRate, outputRate };
+}
+
+function getLinkedFlowBalance(
+  nodeId: string,
+  ref: HandleRef,
+  recipe: Recipe,
+  nodes: ReactFlowNode[],
+  edges: ReactFlowEdge[],
+  flowResults: Map<string, NodeFlowResult>,
+  resolvedProducts: Record<string, string>,
+  nodeRecipes: Record<string, Recipe> | undefined,
+): LinkedFlowBalance | undefined {
+  if (!nodeRecipes) return undefined;
+
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  const directContext = findLinkedFlowContext(nodeId, ref.side, ref.index, nodesById, nodeRecipes);
+  if (directContext) {
+    const { inputRate, outputRate } = getLinkedFlowSideRates(
+      directContext,
+      edges,
+      flowResults,
+      resolvedProducts,
+      nodeRecipes,
+    );
+    return {
+      targetRate: ref.side === 'input' ? inputRate : outputRate,
+      baseQuantity: directContext.flowPerMachine,
+    };
+  }
+
+  const clickedHandleId = buildHandleId(nodeId, ref.side, ref.index);
+  const contexts = new Map<string, LinkedFlowContext>();
+  for (const edge of edges) {
+    if (ref.side === 'output' && edge.source === nodeId && edge.sourceHandle === clickedHandleId) {
+      const target = edge.targetHandle ? parseHandleId(edge.targetHandle) : null;
+      if (target?.side !== 'input') continue;
+      const context = findLinkedFlowContext(
+        edge.target,
+        'input',
+        target.index,
+        nodesById,
+        nodeRecipes,
+      );
+      if (context) contexts.set(`${context.nodeId}:${context.inputIndex}`, context);
+    } else if (
+      ref.side === 'input' &&
+      edge.target === nodeId &&
+      edge.targetHandle === clickedHandleId
+    ) {
+      const source = edge.sourceHandle ? parseHandleId(edge.sourceHandle) : null;
+      if (source?.side !== 'output') continue;
+      const context = findLinkedFlowContext(
+        edge.source,
+        'output',
+        source.index,
+        nodesById,
+        nodeRecipes,
+      );
+      if (context) contexts.set(`${context.nodeId}:${context.inputIndex}`, context);
+    }
+  }
+  if (contexts.size === 0) return undefined;
+
+  let targetRate = 0;
+  for (const context of contexts.values()) {
+    const { inputRate, outputRate } = getLinkedFlowSideRates(
+      context,
+      edges,
+      flowResults,
+      resolvedProducts,
+      nodeRecipes,
+    );
+    const capacity = context.flowPerMachine * context.machineCount;
+    if (ref.side === 'output') {
+      targetRate += inputRate > outputRate ? capacity : Math.min(outputRate, capacity);
+    } else {
+      targetRate += outputRate > inputRate ? capacity : Math.min(inputRate, capacity);
+    }
+  }
+
+  const entry = (ref.side === 'input' ? recipe.inputs : recipe.outputs)[ref.index];
+  if (!entry) return undefined;
+  return { targetRate, baseQuantity: entry.quantity };
+}
+
+function getLinkedStreamTargetRateForSource(
+  nodeId: string,
+  ref: HandleRef,
+  nodes: ReactFlowNode[],
+  edges: ReactFlowEdge[],
+  flowResults: Map<string, NodeFlowResult>,
+  resolvedProducts: Record<string, string>,
+  nodeRecipes: Record<string, Recipe> | undefined,
+): number | undefined {
+  if (ref.side !== 'output' || !nodeRecipes) return undefined;
+
+  const clickedProductId = resolvedProducts[buildHandleId(nodeId, 'output', ref.index)];
+  if (!clickedProductId) return undefined;
+
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  const visitedStreams = new Set<string>();
+  let hasTerminalTarget = false;
+  let totalTargetRate = 0;
+
+  const visitLinkedInput = (linkedNodeId: string, inputIndex: number): void => {
+    const linkedRecipe = nodeRecipes[linkedNodeId];
+    const linkedInput = linkedRecipe?.inputs[inputIndex];
+    const linkId = linkedInput?.product_link_id?.trim();
+    if (!linkedInput?.variable || !linkId) return;
+
+    const streamKey = `${linkedNodeId}:${linkId}`;
+    if (visitedStreams.has(streamKey)) return;
+    visitedStreams.add(streamKey);
+
+    const linkedOutputIndex = linkedRecipe.outputs.findIndex(
+      (output) => output.variable && output.product_link_id?.trim() === linkId,
+    );
+    if (linkedOutputIndex < 0) return;
+
+    const outputHandleId = buildHandleId(linkedNodeId, 'output', linkedOutputIndex);
+    const outputEdges = edges.filter(
+      (edge) => edge.source === linkedNodeId && edge.sourceHandle === outputHandleId,
+    );
+    if (outputEdges.length === 0) {
+      hasTerminalTarget = true;
+      totalTargetRate += flowResults.get(linkedNodeId)?.inputFlows[inputIndex]?.rate ?? 0;
+      return;
+    }
+
+    for (const edge of outputEdges) {
+      if (!edge.targetHandle) continue;
+      const edgeProductId = resolvedProducts[outputHandleId] || resolvedProducts[edge.targetHandle];
+      if (edgeProductId !== clickedProductId) continue;
+
+      const targetNode = nodesById.get(edge.target);
+      const parsedTarget = parseHandleId(edge.targetHandle);
+      if (!targetNode || !parsedTarget || parsedTarget.side !== 'input') continue;
+
+      const targetRecipe = nodeRecipes[targetNode.id];
+      const targetInput = targetRecipe?.inputs[parsedTarget.index];
+      if (targetInput?.variable && targetInput.product_link_id?.trim()) {
+        const targetInputProduct = resolvedProducts[edge.targetHandle];
+        if (targetInputProduct === clickedProductId) {
+          visitLinkedInput(targetNode.id, parsedTarget.index);
+          continue;
+        }
+      }
+
+      hasTerminalTarget = true;
+      totalTargetRate += flowResults.get(targetNode.id)?.inputFlows[parsedTarget.index]?.rate ?? 0;
+    }
+  };
+
+  for (const edge of edges) {
+    if (edge.source !== nodeId || !edge.sourceHandle || !edge.targetHandle) continue;
+    const parsedSource = parseHandleId(edge.sourceHandle);
+    const parsedTarget = parseHandleId(edge.targetHandle);
+    if (!parsedSource || parsedSource.side !== 'output' || parsedSource.index !== ref.index)
+      continue;
+    if (!parsedTarget || parsedTarget.side !== 'input') continue;
+
+    const edgeProductId =
+      resolvedProducts[edge.sourceHandle] || resolvedProducts[edge.targetHandle];
+    if (edgeProductId !== clickedProductId) continue;
+
+    const targetRecipe = nodeRecipes[edge.target];
+    const targetInput = targetRecipe?.inputs[parsedTarget.index];
+    if (targetInput?.variable && targetInput.product_link_id?.trim()) {
+      visitLinkedInput(edge.target, parsedTarget.index);
+    } else {
+      hasTerminalTarget = true;
+      totalTargetRate += flowResults.get(edge.target)?.inputFlows[parsedTarget.index]?.rate ?? 0;
+    }
+  }
+
+  return hasTerminalTarget ? normalizeSolverRate(totalTargetRate) : undefined;
+}
+
 export function calculateBalancedRate(
   nodeId: string,
   ref: HandleRef,
@@ -121,9 +381,37 @@ export function calculateBalancedRate(
   flowResults: Map<string, NodeFlowResult>,
   resolvedProducts: Record<string, string>,
   globalSettings?: Record<string, unknown>,
+  nodeRecipes?: Record<string, Recipe>,
 ): number {
+  const linkedFlowBalance = getLinkedFlowBalance(
+    nodeId,
+    ref,
+    recipe,
+    nodes,
+    edges,
+    flowResults,
+    resolvedProducts,
+    nodeRecipes,
+  );
+  if (linkedFlowBalance) return linkedFlowBalance.targetRate;
+
+  const linkedTargetRate = getLinkedStreamTargetRateForSource(
+    nodeId,
+    ref,
+    nodes,
+    edges,
+    flowResults,
+    resolvedProducts,
+    nodeRecipes,
+  );
+  if (linkedTargetRate !== undefined) return linkedTargetRate;
+
   const scope = buildProductScopedComponent(nodeId, ref, edges, resolvedProducts);
   if (!scope) return 0;
+
+  const hasSelfFeedingConnection = scope.connections.some(
+    (connection) => connection.sourceNodeId === nodeId && connection.targetNodeId === nodeId,
+  );
 
   let isSimpleTopology = true;
   for (let i = 0; i < scope.connections.length; i++) {
@@ -134,11 +422,51 @@ export function calculateBalancedRate(
     }
   }
 
-  if (isSimpleTopology) {
+  if (isSimpleTopology && !hasSelfFeedingConnection) {
     return solveAnalytically(nodeId, ref, recipe, scope.connections, flowResults);
   }
 
   return solveGoldenSection(nodeId, ref, recipe, nodes, edges, flowResults, scope, globalSettings);
+}
+
+export function calculateBalancedMachineCount(
+  nodeId: string,
+  ref: HandleRef,
+  recipe: Recipe,
+  nodes: ReactFlowNode[],
+  edges: ReactFlowEdge[],
+  flowResults: Map<string, NodeFlowResult>,
+  resolvedProducts: Record<string, string>,
+  globalSettings?: Record<string, unknown>,
+  nodeRecipes?: Record<string, Recipe>,
+): number {
+  const linkedFlowBalance = getLinkedFlowBalance(
+    nodeId,
+    ref,
+    recipe,
+    nodes,
+    edges,
+    flowResults,
+    resolvedProducts,
+    nodeRecipes,
+  );
+  const targetRate =
+    linkedFlowBalance?.targetRate ??
+    calculateBalancedRate(
+      nodeId,
+      ref,
+      recipe,
+      nodes,
+      edges,
+      flowResults,
+      resolvedProducts,
+      globalSettings,
+      nodeRecipes,
+    );
+  const baseQuantity =
+    linkedFlowBalance?.baseQuantity ?? resolvePortQuantity(recipe, ref.side, ref.index);
+
+  return calculateMachineCountFromRate(targetRate, recipe.cycle_time, baseQuantity);
 }
 
 function solveAnalytically(

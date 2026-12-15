@@ -154,13 +154,19 @@ function RecipeSelectorModal() {
     const { nodes, edges } = useFlowStore.getState();
 
     let resolvedSettings: Record<string, unknown> | undefined;
-    if (effectiveProductId) {
-      const sr = getSpecialRecipe(recipeId);
-      if (sr && sr.resolveSettings) {
-        const customSettings = sr.resolveSettings(effectiveProductId);
-        if (customSettings) {
-          resolvedSettings = customSettings;
-        }
+    let selectorMachineCount: number | undefined;
+    const specialRecipe = getSpecialRecipe(recipeId);
+    const selectorConfiguration = specialRecipe?.configureRecipeSelector?.(
+      effectiveProductId,
+      derivedRate,
+    );
+    if (selectorConfiguration) {
+      resolvedSettings = selectorConfiguration.settings;
+      selectorMachineCount = selectorConfiguration.machineCount;
+    } else if (effectiveProductId && specialRecipe?.resolveSettings) {
+      const customSettings = specialRecipe.resolveSettings(effectiveProductId);
+      if (customSettings) {
+        resolvedSettings = customSettings;
       }
     }
 
@@ -182,6 +188,7 @@ function RecipeSelectorModal() {
       edges,
       screenToFlowPosition: canvasAdapter.screenToGraph,
       resolvedSettings,
+      initialMachineCount: selectorMachineCount,
     });
 
     const cleanNodes = nodes.map((n) => ({
@@ -221,6 +228,11 @@ function RecipeSelectorModal() {
             onAddRecipe={handleAddRecipe}
           />
         )}
+        <div className={styles['recipe-selector-availability-footer']}>
+          {stage === 'select'
+            ? 'Research unlocks determine recipes and machines here. Enable variants and event machines in World Settings.'
+            : 'For missing recipes, check Research unlocks.'}
+        </div>
       </div>
     </div>,
     document.body,

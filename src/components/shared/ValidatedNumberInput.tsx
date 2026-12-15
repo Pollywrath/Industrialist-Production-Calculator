@@ -17,6 +17,8 @@ interface ValidatedNumberInputProps {
   title?: string;
   disabled?: boolean;
   dataTutorialDataField?: string;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 
 export function ValidatedNumberInput({
@@ -35,6 +37,8 @@ export function ValidatedNumberInput({
   title,
   disabled = false,
   dataTutorialDataField,
+  onFocus,
+  onBlur,
 }: ValidatedNumberInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -86,6 +90,7 @@ export function ValidatedNumberInput({
     const currentValStr = inputRef.current?.value || '';
     if (allowEmpty && currentValStr === '') {
       onEmptyChange?.();
+      onBlur?.();
       return;
     }
     const parsed = allowDecimals ? parseFloat(currentValStr) : parseInt(currentValStr, 10);
@@ -105,6 +110,7 @@ export function ValidatedNumberInput({
       inputRef.current.value = committed.toString();
     }
     onChange(committed);
+    onBlur?.();
   };
 
   return (
@@ -114,6 +120,7 @@ export function ValidatedNumberInput({
       defaultValue={value === undefined || value === null ? '' : value.toString()}
       onChange={handleChange}
       onBlur={handleBlur}
+      onFocus={onFocus}
       min={min}
       max={max}
       step={step}

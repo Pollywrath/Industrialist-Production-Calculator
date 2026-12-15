@@ -18,6 +18,7 @@ import {
 import { useState } from 'react';
 import { useUIStore, getEffectiveToggleId } from '../../stores/useUIStore';
 import { useFlowStore } from '../../stores/useFlowStore';
+import { useGlobalSettingsStore } from '../../stores/useGlobalSettingsStore';
 import { useEdgeThemeStore } from '../../stores/useEdgeThemeStore';
 import { isRatioOptimizerRunning } from '../../solver/ratioOptimizer';
 import { isRecipeNode } from '../../types/nodes';
@@ -129,6 +130,7 @@ export function ControlsTray() {
   const setNodesAndEdges = useFlowStore((s) => s.setNodesAndEdges);
   const applyAutoLayoutResult = useFlowStore((s) => s.applyAutoLayoutResult);
   const createGroupFromSelection = useFlowStore((s) => s.createGroupFromSelection);
+  const currentGameVersion = useGlobalSettingsStore((s) => s.settings.gameVersion);
   const selectedGroupableNodeCount = useFlowStore((s) => {
     let count = 0;
     for (let i = 0; i < s.nodes.length; i++) {
@@ -157,7 +159,7 @@ export function ControlsTray() {
     if (btn.id === 'add_recipe') {
       if (isAddGroupMode) {
         if (!hasGroupableSelection) return;
-        const groupId = createGroupFromSelection();
+        const groupId = createGroupFromSelection(currentGameVersion);
         const uiState = useUIStore.getState();
         useUIStore.setState({
           activeToggleId: uiState.activeToggleId === 'multi_select' ? null : uiState.activeToggleId,

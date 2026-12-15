@@ -16,6 +16,9 @@ export const THEME_COLOR = {
   outputPort: '--theme-color-handle-output-connected',
   outputPortExcess: '--theme-color-handle-output-excess',
   divider: '--theme-color-border-divider',
+  primary: '--theme-color-primary',
+  primaryDark: '--theme-color-primary-dark',
+  borderPrimary: '--theme-color-border-primary',
   buttonBackground: '--theme-color-bg-secondary',
   buttonBorder: '--theme-color-border-light',
   buttonDots: '--theme-color-text-secondary',
@@ -28,6 +31,7 @@ export const THEME_COLOR = {
   nodeSelected: '--theme-color-node-selected-border',
   portBorder: '--theme-color-handle-border',
   editor: '--theme-color-confirm-info',
+  nodeWarningBackground: '--theme-color-node-warning-bg',
   white: '--theme-color-white',
 } as const;
 
@@ -50,6 +54,9 @@ export interface CanvasThemeColors {
   readonly outputBorder: number;
   readonly divider: number;
   readonly dividerAlpha: number;
+  readonly primary: number;
+  readonly primaryDark: number;
+  readonly borderPrimary: number;
   readonly buttonBackground: number;
   readonly buttonBorder: number;
   readonly buttonDots: number;
@@ -163,6 +170,9 @@ export function getCanvasThemeColors(): CanvasThemeColors {
     outputBorder: getThemeColor(THEME_COLOR.outputBorder),
     divider: getThemeColor(THEME_COLOR.divider),
     dividerAlpha: getThemeColorAlpha(THEME_COLOR.divider),
+    primary: getThemeColor(THEME_COLOR.primary),
+    primaryDark: getThemeColor(THEME_COLOR.primaryDark),
+    borderPrimary: getThemeColor(THEME_COLOR.borderPrimary),
     buttonBackground: getThemeColor(THEME_COLOR.buttonBackground),
     buttonBorder: getThemeColor(THEME_COLOR.buttonBorder),
     buttonDots: getThemeColor(THEME_COLOR.buttonDots),

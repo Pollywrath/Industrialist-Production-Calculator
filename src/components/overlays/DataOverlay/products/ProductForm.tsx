@@ -1,6 +1,11 @@
 import type { ChangeEvent } from 'react';
 import { Box } from 'lucide-react';
-import { getProduct, hasProductOverride } from '../../../../data/lookup';
+import {
+  getProduct,
+  getDeletedProduct,
+  hasProductOverride,
+  isBaselineProduct,
+} from '../../../../data/lookup';
 import { useDataStore, overlayPendingEdit } from '../../../../stores/useDataStore';
 import {
   handleTutorialDataFieldChange,
@@ -21,19 +26,24 @@ export function ProductForm({ selectedProductId, onSelectProduct }: ProductFormP
   const deleteProduct = useDataStore((s) => s.deleteProduct);
   const restoreProductDefault = useDataStore((s) => s.restoreProductDefault);
   const dbVersion = useDataStore((s) => s.dbVersion);
+  const gameVersion = useDataStore((s) => s.dataOverlayVersion);
 
   const baseline = selectedProductId
     ? dbVersion !== -1
-      ? getProduct(selectedProductId)
+      ? getProduct(selectedProductId, gameVersion)
       : undefined
     : undefined;
+  const pending = selectedProductId ? pendingEdits.products[selectedProductId] : undefined;
+  const isDeleted =
+    !!pending?._tombstone ||
+    (!!selectedProductId && !baseline && !!getDeletedProduct(selectedProductId, gameVersion));
   const isModified = selectedProductId
     ? dbVersion !== -1
-      ? hasProductOverride(selectedProductId)
+      ? isBaselineProduct(selectedProductId, gameVersion) &&
+        hasProductOverride(selectedProductId, gameVersion)
       : false
     : false;
-  const pending = selectedProductId ? pendingEdits.products[selectedProductId] : undefined;
-  const activeProduct = overlayPendingEdit(baseline, pending);
+  const activeProduct = isDeleted ? null : overlayPendingEdit(baseline, pending);
 
   if (!selectedProductId || !activeProduct) {
     return (
@@ -41,6 +51,10 @@ export function ProductForm({ selectedProductId, onSelectProduct }: ProductFormP
         entityId={selectedProductId}
         activeEntity={activeProduct ?? null}
         isModified={isModified}
+        isDeleted={isDeleted}
+        onRestore={async () => {
+          if (selectedProductId) await restoreProductDefault(selectedProductId);
+        }}
         entityLabel="Product"
         EmptyIcon={Box}
       />
@@ -66,6 +80,7 @@ export function ProductForm({ selectedProductId, onSelectProduct }: ProductFormP
       entityId={selectedProductId}
       activeEntity={activeProduct}
       isModified={isModified}
+      isDeleted={isDeleted}
       onRestore={() => restoreProductDefault(selectedProductId)}
       onDelete={handleDelete}
       onNameChange={(name) => {
@@ -112,6 +127,25 @@ export function ProductForm({ selectedProductId, onSelectProduct }: ProductFormP
           dataTutorialDataField="product.rp_multiplier"
         />
       </div>
+
+      {gameVersion !== '1.0' && activeProduct.type === 'Fluid' && (
+        <div className={styles['form-group']}>
+          <label className={styles['form-label']}>Specific Heat Capacity (J/L·°C)</label>
+          <ValidatedNumberInput
+            value={activeProduct.shc ?? 25}
+            onChange={(val) => {
+              updateProductPendingEdit(selectedProductId, { shc: val });
+            }}
+            defaultValue={25}
+            allowDecimals={true}
+            allowNegatives={false}
+            min={0.000001}
+            className={styles['form-input']}
+            placeholder="25"
+            title="Must be a finite number greater than 0"
+          />
+        </div>
+      )}
 
       <div className={styles['form-group']}>
         <label className={styles['form-checkbox-label']}>

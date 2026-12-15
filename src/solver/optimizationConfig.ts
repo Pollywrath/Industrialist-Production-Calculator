@@ -21,7 +21,7 @@ export interface OptimizationModeConfiguration {
 }
 
 export interface OptimizationConfiguration extends OptimizationModeConfiguration {
-  version: 4;
+  version: 5;
   mode: OptimizationMode;
 }
 
@@ -138,7 +138,7 @@ export function getDefaultOptimizationConfiguration(
   mode: OptimizationMode,
 ): OptimizationConfiguration {
   return {
-    version: 4,
+    version: 5,
     mode,
     ...structuredClone(DEFAULT_OPTIMIZATION_MODE_CONFIGURATIONS[mode]),
   };
@@ -228,7 +228,7 @@ export function sanitizeOptimizationConfiguration(raw: unknown): OptimizationCon
   const candidate = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const mode: OptimizationMode = candidate.mode === 'autocomplete' ? 'autocomplete' : 'ratios';
   return {
-    version: 4,
+    version: 5,
     mode,
     ...sanitizeModeConfiguration(candidate, mode),
   };

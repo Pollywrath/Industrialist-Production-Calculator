@@ -45,7 +45,9 @@ interpret every component's values.
 Autocomplete builds candidate recipes in TypeScript and sends them through the
 same ratio solver. It prefers finite-cost machines when they can satisfy the
 earlier shortage and sink stages. After a solve, it materializes and verifies
-the resulting graph before applying it.
+the resulting graph before applying it. When continuous autocomplete has
+rounded machine-count metrics enabled, it then refines that fixed graph with
+whole-machine objectives and verifies the refined result.
 
 ## Bundle and Worker
 

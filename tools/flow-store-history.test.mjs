@@ -12,17 +12,138 @@ const viteServer = await createServer({
 const lookup = await viteServer.ssrLoadModule('/src/data/lookup.ts');
 await lookup.initializeDatabase();
 const { useFlowStore } = await viteServer.ssrLoadModule('/src/stores/useFlowStore.ts');
+const { useGlobalSettingsStore } = await viteServer.ssrLoadModule(
+  '/src/stores/useGlobalSettingsStore.ts',
+);
+const versionManifest = await viteServer.ssrLoadModule('/src/data/versionManifest.ts');
 const idGenerator = await viteServer.ssrLoadModule('/src/utils/idGenerator.ts');
+const initialGlobalSettings = structuredClone(useGlobalSettingsStore.getState().settings);
 
 after(async () => {
   await viteServer.close();
 });
 
 beforeEach(() => {
+  useGlobalSettingsStore.setState({ settings: structuredClone(initialGlobalSettings) });
   useFlowStore.getState().setNodesAndEdges([], [], {
     recordHistory: false,
     resetHistory: true,
   });
+});
+
+test('world settings are undoable and redoable without a graph change', () => {
+  const beforeSettings = structuredClone(useGlobalSettingsStore.getState().settings);
+  useFlowStore.getState().runTransaction(() => {
+    useGlobalSettingsStore.getState().setGlobalPollution(beforeSettings.global_pollution + 5);
+  });
+
+  const entry = useFlowStore.getState().historyPast.at(-1);
+  assert.equal(entry.kind, 'transaction');
+  assert.equal(entry.graph, null);
+  assert.equal(
+    useGlobalSettingsStore.getState().settings.global_pollution,
+    beforeSettings.global_pollution + 5,
+  );
+
+  useFlowStore.getState().undo();
+  assert.deepEqual(useGlobalSettingsStore.getState().settings, beforeSettings);
+  useFlowStore.getState().redo();
+  assert.equal(
+    useGlobalSettingsStore.getState().settings.global_pollution,
+    beforeSettings.global_pollution + 5,
+  );
+});
+
+test('versioned difficulty rules force ore nodes and Sandbox+ machine visibility', () => {
+  const settingsStore = useGlobalSettingsStore.getState();
+  settingsStore.setDifficulty('impossible2');
+  assert.equal(useGlobalSettingsStore.getState().settings.oreNodesEnabled, true);
+  useGlobalSettingsStore.getState().setOreNodesEnabled(false);
+  assert.equal(useGlobalSettingsStore.getState().settings.oreNodesEnabled, true);
+
+  useGlobalSettingsStore.getState().setDifficulty('sandbox_plus');
+  const sandboxPlus = useGlobalSettingsStore.getState().settings;
+  assert.equal(sandboxPlus.oreNodesEnabled, false);
+  assert.equal(sandboxPlus.showVariantLimited, false);
+  const sandboxPlusRules = versionManifest.getDifficultyRulesForVersion(
+    sandboxPlus.gameVersion,
+    sandboxPlus.difficulty,
+  );
+  assert.equal(sandboxPlusRules.research.unlockAllResearch, true);
+  assert.equal(sandboxPlusRules.machineAccess.allMachinesAvailable, true);
+  assert.equal(sandboxPlusRules.machineAccess.forceVariantsAndLimited, true);
+});
+
+test('save load graph and settings undo and redo as one history entry', () => {
+  useFlowStore
+    .getState()
+    .setNodesAndEdges([recipeNode('loaded-node', 'r_coal_drill_01', undefined, 40)], [], {
+      recordHistory: false,
+      resetHistory: true,
+    });
+  const beforeFlow = useFlowStore.getState();
+  const beforeNodes = structuredClone(beforeFlow.nodes);
+  const beforeEdges = structuredClone(beforeFlow.edges);
+  const beforeSettings = structuredClone(useGlobalSettingsStore.getState().settings);
+  const loadedNodes = beforeNodes.map((node) =>
+    node.id === 'source' ? { ...node, position: { x: 900, y: 40 } } : node,
+  );
+  const loadedEdges = [];
+  const loadedSettings = {
+    ...beforeSettings,
+    difficulty: 'hard',
+    global_pollution: beforeSettings.global_pollution + 12,
+  };
+
+  useFlowStore.getState().runTransaction(() => {
+    useGlobalSettingsStore.getState().importSettings(loadedSettings);
+    useFlowStore.getState().setNodesAndEdges(loadedNodes, loadedEdges);
+  });
+
+  assert.equal(useFlowStore.getState().historyPast.length, 1);
+  const entry = useFlowStore.getState().historyPast[0];
+  assert.equal(entry.kind, 'transaction');
+  assert.ok(entry.graph);
+  assert.deepEqual(useFlowStore.getState().nodes, loadedNodes);
+  assert.deepEqual(useFlowStore.getState().edges, loadedEdges);
+  assert.equal(useGlobalSettingsStore.getState().settings.difficulty, 'hard');
+
+  useFlowStore.getState().undo();
+  assert.deepEqual(useFlowStore.getState().nodes, beforeNodes);
+  assert.deepEqual(useFlowStore.getState().edges, beforeEdges);
+  assert.deepEqual(useGlobalSettingsStore.getState().settings, beforeSettings);
+
+  useFlowStore.getState().redo();
+  assert.deepEqual(useFlowStore.getState().nodes, loadedNodes);
+  assert.deepEqual(useFlowStore.getState().edges, loadedEdges);
+  assert.deepEqual(useGlobalSettingsStore.getState().settings, loadedSettings);
+});
+
+test('research unlock changes batch until a settings transaction ends', () => {
+  const beforeSettings = structuredClone(useGlobalSettingsStore.getState().settings);
+  const firstResearchId = 's_production_production';
+  const secondResearchId = 's_energy_energy';
+  const flowStore = useFlowStore.getState();
+
+  flowStore.beginTransaction();
+  useGlobalSettingsStore.getState().setUnlockedResearchIds([firstResearchId]);
+  useGlobalSettingsStore.getState().setUnlockedResearchIds([firstResearchId, secondResearchId]);
+  useFlowStore.getState().endTransaction();
+
+  assert.equal(useFlowStore.getState().historyPast.length, 1);
+  assert.equal(useFlowStore.getState().historyPast[0].kind, 'transaction');
+  assert.deepEqual(useGlobalSettingsStore.getState().settings.unlockedResearchIds, [
+    firstResearchId,
+    secondResearchId,
+  ]);
+
+  useFlowStore.getState().undo();
+  assert.deepEqual(useGlobalSettingsStore.getState().settings, beforeSettings);
+  useFlowStore.getState().redo();
+  assert.deepEqual(useGlobalSettingsStore.getState().settings.unlockedResearchIds, [
+    firstResearchId,
+    secondResearchId,
+  ]);
 });
 
 function groupNode(collapsed = false) {

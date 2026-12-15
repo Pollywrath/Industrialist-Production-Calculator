@@ -17,6 +17,11 @@
   user-select: none;
 }
 
+.machine-header-row[data-deleted='true'] {
+  cursor: default;
+  background: color-mix(in srgb, var(--theme-color-error) 8%, var(--theme-color-secondary));
+}
+
 .machine-header-left {
   display: flex;
   align-items: center;
@@ -70,6 +75,10 @@
 .recipe-item-row[data-pending='true'] {
   border-left: 3px dashed var(--theme-color-warning);
   padding-left: 25px;
+}
+
+.recipe-item-row[data-deleted='true'] {
+  background: color-mix(in srgb, var(--theme-color-error) 7%, var(--theme-color-canvas-bg));
 }
 
 .recipe-row-left {

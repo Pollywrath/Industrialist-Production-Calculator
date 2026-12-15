@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { FlaskConical, CheckSquare, Plus, Trash2 } from 'lucide-react';
-import { getResearch, getAllResearches, hasResearchOverride } from '../../../../data/lookup';
+import {
+  getResearch,
+  getDeletedResearch,
+  getAllResearches,
+  hasResearchOverride,
+  isBaselineResearch,
+} from '../../../../data/lookup';
 import { useDataStore, overlayPendingEdit } from '../../../../stores/useDataStore';
 import { SearchDropdown } from '../../../shared/SearchDropdown';
 import type { Research } from '../../../../types/data';
@@ -27,13 +33,20 @@ export function ResearchForm({ selectedResearchId, onSelectResearch }: ResearchF
   const deleteResearch = useDataStore((s) => s.deleteResearch);
   const restoreResearchDefault = useDataStore((s) => s.restoreResearchDefault);
   const dbVersion = useDataStore((s) => s.dbVersion);
+  const gameVersion = useDataStore((s) => s.dataOverlayVersion);
 
-  const baseline = selectedResearchId ? getResearch(selectedResearchId) : undefined;
+  const baseline = selectedResearchId ? getResearch(selectedResearchId, gameVersion) : undefined;
   const pending = selectedResearchId ? pendingEdits.researches[selectedResearchId] : undefined;
-  const activeResearch = overlayPendingEdit(baseline, pending) as Research | undefined;
+  const isDeleted =
+    !!pending?._tombstone ||
+    (!!selectedResearchId && !baseline && !!getDeletedResearch(selectedResearchId, gameVersion));
+  const activeResearch = isDeleted
+    ? undefined
+    : (overlayPendingEdit(baseline, pending) as Research | undefined);
   const isModified = selectedResearchId
     ? dbVersion !== -1
-      ? hasResearchOverride(selectedResearchId)
+      ? isBaselineResearch(selectedResearchId, gameVersion) &&
+        hasResearchOverride(selectedResearchId, gameVersion)
       : false
     : false;
 
@@ -51,27 +64,17 @@ export function ResearchForm({ selectedResearchId, onSelectResearch }: ResearchF
     );
   }
 
-  if (pending?._tombstone) {
-    return (
-      <div className={crudStyles['empty-detail']}>
-        <FlaskConical size={48} className={crudStyles['empty-icon']} />
-        <div className={crudStyles['empty-title']}>Research Deleted</div>
-        <div className={crudStyles['empty-desc']}>
-          This research has been marked for deletion. Save changes to commit.
-        </div>
-      </div>
-    );
-  }
-
   if (!activeResearch) {
     return (
-      <div className={crudStyles['empty-detail']}>
-        <FlaskConical size={48} className={crudStyles['empty-icon']} />
-        <div className={crudStyles['empty-title']}>Not Found</div>
-        <div className={crudStyles['empty-desc']}>
-          The requested research details could not be parsed.
-        </div>
-      </div>
+      <GenericDataFormShell
+        entityId={selectedResearchId}
+        activeEntity={null}
+        isModified={isModified}
+        isDeleted={isDeleted}
+        onRestore={() => restoreResearchDefault(selectedResearchId)}
+        entityLabel="Research"
+        EmptyIcon={FlaskConical}
+      />
     );
   }
 
@@ -113,7 +116,7 @@ export function ResearchForm({ selectedResearchId, onSelectResearch }: ResearchF
     setCustomPrereqText('');
   };
 
-  const allResearches = getAllResearches();
+  const allResearches = getAllResearches(gameVersion);
   const searchDropdownOptions = allResearches
     .filter((r) => {
       const isNotSelf = r.id !== activeResearch.id;
@@ -130,6 +133,7 @@ export function ResearchForm({ selectedResearchId, onSelectResearch }: ResearchF
       entityId={activeResearch.id}
       activeEntity={activeResearch}
       isModified={isModified}
+      isDeleted={isDeleted}
       onNameChange={handleNameChange}
       onDelete={() => {
         deleteResearch(activeResearch.id);
@@ -178,7 +182,9 @@ export function ResearchForm({ selectedResearchId, onSelectResearch }: ResearchF
             ) : (
               currentPrereqs.map((prereq) => {
                 const isResearchPrereq = prereq.startsWith('s_');
-                const matchedResearch = isResearchPrereq ? getResearch(prereq) : undefined;
+                const matchedResearch = isResearchPrereq
+                  ? getResearch(prereq, gameVersion)
+                  : undefined;
 
                 return (
                   <div key={prereq} className={styles['prereq-item']}>

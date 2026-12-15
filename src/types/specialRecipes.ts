@@ -1,4 +1,5 @@
 import type { ProductType, Recipe } from './data';
+import type { GameVersion } from '../data/gameVersions';
 import type { ResearchInfrastructureStats } from '../utils/researchInfrastructure';
 
 export type SettingType = 'number' | 'select' | 'product';
@@ -18,6 +19,7 @@ export interface NumberSettingDefinition extends BaseSettingDefinition {
   default: number;
   min?: number;
   max?: number;
+  getMax?: (settings: Record<string, unknown>, globalSettings?: Record<string, unknown>) => number;
   step?: number;
 }
 
@@ -49,6 +51,34 @@ export interface SpecialRecipeAutocompleteContext {
 export interface SpecialRecipeAutocompleteSizingContext {
   globalSettings?: Record<string, unknown>;
   requiredOutputRates: number[];
+  machineCount: number;
+}
+
+export interface SpecialRecipeAutocompleteSizingResult {
+  settings: Record<string, unknown>;
+  machineCount: number;
+}
+
+export interface RecipeSelectorConfiguration {
+  settings: Record<string, unknown>;
+  machineCount: number;
+}
+
+export interface LinkedFlowStreamDefinition {
+  id: string;
+  inputIndex: number;
+  outputIndex: number;
+  getMaximumFlowPerMachine: (productId: string) => number;
+}
+
+export interface RecipeComputeHelpers {
+  resolveProduct: (side: 'input' | 'output', index: number) => string;
+  hasConnection: (side: 'input' | 'output', index: number) => boolean;
+  getFlowRate?: (side: 'input' | 'output', index: number) => number;
+  getConnectedRate?: (side: 'input' | 'output', index: number) => number;
+  getConnectionOrder?: (side: 'input' | 'output', index: number) => number | undefined;
+  flowRatesResolved?: boolean;
+  machineCount?: number;
 }
 
 export interface AutocompleteTemperatureRange {
@@ -58,6 +88,7 @@ export interface AutocompleteTemperatureRange {
 
 export interface SpecialRecipe {
   id: string;
+  version?: GameVersion;
   name: string;
   machine_id: string;
   isSellTrash?: boolean;
@@ -69,7 +100,10 @@ export interface SpecialRecipe {
   potentialOutputs?: string[];
   potentialInputProductTypes?: ProductType[];
   potentialOutputProductTypes?: ProductType[];
+  excludeFromAutocomplete?: boolean;
+  autocompleteOnlyForTemperatureRequirements?: boolean;
   flowDependentInputs?: boolean;
+  linkedFlowStreams?: LinkedFlowStreamDefinition[];
   pollutionIndependentOfMachineCount?: boolean;
   getAutocompleteSettings?: (
     defaults: Record<string, unknown>,
@@ -82,7 +116,8 @@ export interface SpecialRecipe {
   sizeAutocompleteSettings?: (
     settings: Record<string, unknown>,
     context: SpecialRecipeAutocompleteSizingContext,
-  ) => Record<string, unknown>;
+  ) => Record<string, unknown> | SpecialRecipeAutocompleteSizingResult;
+  autocompleteOutputTemperatureDependsOnInputs?: boolean;
   getAutocompleteInputTemperatureRange?: (
     settings: Record<string, unknown>,
     inputIndex: number,
@@ -95,15 +130,15 @@ export interface SpecialRecipe {
   allowAutocompleteLinkedOutputRecirculation?: boolean;
   preventAutocompleteRecipeChaining?: boolean;
   resolveSettings?: (productId: string) => Record<string, unknown> | null;
+  configureRecipeSelector?: (
+    productId: string | null,
+    requestedRate: number | null,
+  ) => RecipeSelectorConfiguration;
   compute: (
     settings: Record<string, unknown>,
     globalSettings?: Record<string, unknown>,
     nodeId?: string,
-    helpers?: {
-      resolveProduct: (side: 'input' | 'output', index: number) => string;
-      hasConnection: (side: 'input' | 'output', index: number) => boolean;
-      getFlowRate?: (side: 'input' | 'output', index: number) => number;
-    },
+    helpers?: RecipeComputeHelpers,
   ) => Recipe;
   computeMachineCost?: (
     settings: Record<string, unknown>,

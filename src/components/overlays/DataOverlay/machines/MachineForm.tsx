@@ -3,9 +3,11 @@ import type { ChangeEvent } from 'react';
 import { Cpu } from 'lucide-react';
 import {
   getMachine,
+  getDeletedMachine,
   getAllMachines,
   getAllResearches,
   hasMachineOverride,
+  isBaselineMachine,
 } from '../../../../data/lookup';
 import { useDataStore, overlayPendingEdit } from '../../../../stores/useDataStore';
 import {
@@ -14,11 +16,13 @@ import {
 } from '../../../../stores/useTutorialStore';
 import { SearchDropdown } from '../../../shared/SearchDropdown';
 import {
-  CANONICAL_CATEGORY_MAP,
-  UNIQUE_CATEGORIES,
-  UNIQUE_SUBCATEGORIES,
+  getTaxonomyCategories,
+  getTaxonomySubcategories,
+  getTaxonomySubcategoriesForCategory,
 } from '../../../../utils/machineTaxonomy';
-import type { Machine, MachineSize } from '../../../../types/data';
+import type { Machine, MachineAvailabilityRules, MachineSize } from '../../../../types/data';
+import type { GameDifficulty } from '../../../../types/globalSettings';
+import { getDifficultyOptionsForVersion } from '../../../../data/versionManifest';
 import { GenericDataFormShell } from '../shared/GenericDataFormShell';
 import { ValidatedNumberInput } from '../../../shared/ValidatedNumberInput';
 import styles from '../shared/DataCrud.module.css';
@@ -108,19 +112,24 @@ export function MachineForm({ selectedMachineId, onSelectMachine }: MachineFormP
   const deleteMachine = useDataStore((s) => s.deleteMachine);
   const restoreMachineDefault = useDataStore((s) => s.restoreMachineDefault);
   const dbVersion = useDataStore((s) => s.dbVersion);
+  const gameVersion = useDataStore((s) => s.dataOverlayVersion);
 
   const baseline = selectedMachineId
     ? dbVersion !== -1
-      ? getMachine(selectedMachineId)
+      ? getMachine(selectedMachineId, gameVersion)
       : undefined
     : undefined;
+  const pending = selectedMachineId ? pendingEdits.machines[selectedMachineId] : undefined;
+  const isDeleted =
+    !!pending?._tombstone ||
+    (!!selectedMachineId && !baseline && !!getDeletedMachine(selectedMachineId, gameVersion));
   const isModified = selectedMachineId
     ? dbVersion !== -1
-      ? hasMachineOverride(selectedMachineId)
+      ? isBaselineMachine(selectedMachineId, gameVersion) &&
+        hasMachineOverride(selectedMachineId, gameVersion)
       : false
     : false;
-  const pending = selectedMachineId ? pendingEdits.machines[selectedMachineId] : undefined;
-  const activeMachine = overlayPendingEdit(baseline, pending);
+  const activeMachine = isDeleted ? null : overlayPendingEdit(baseline, pending);
 
   if (!selectedMachineId || !activeMachine) {
     return (
@@ -128,6 +137,10 @@ export function MachineForm({ selectedMachineId, onSelectMachine }: MachineFormP
         entityId={selectedMachineId}
         activeEntity={activeMachine ?? null}
         isModified={isModified}
+        isDeleted={isDeleted}
+        onRestore={async () => {
+          if (selectedMachineId) await restoreMachineDefault(selectedMachineId);
+        }}
         entityLabel="Machine"
         EmptyIcon={Cpu}
       />
@@ -135,26 +148,27 @@ export function MachineForm({ selectedMachineId, onSelectMachine }: MachineFormP
   }
 
   const categoryOptions = [
-    ...UNIQUE_CATEGORIES.map((cat) => ({ value: cat, label: cat })),
+    ...getTaxonomyCategories(gameVersion).map((cat) => ({ value: cat, label: cat })),
     { value: 'Removed', label: 'Removed' },
   ];
 
   const allowedSubs =
     activeMachine.category && activeMachine.category !== 'Removed'
-      ? CANONICAL_CATEGORY_MAP[activeMachine.category]
-      : UNIQUE_SUBCATEGORIES;
+      ? getTaxonomySubcategoriesForCategory(activeMachine.category, gameVersion)
+      : getTaxonomySubcategories(gameVersion);
 
   const subcategoryOptions = allowedSubs
     ? allowedSubs.map((sub) => ({ value: sub, label: sub }))
     : [];
 
-  const researchList = getAllResearches();
+  const researchList = getAllResearches(gameVersion);
+  const difficultyOptions = getDifficultyOptionsForVersion(gameVersion);
   const researchOptions = [
     { value: '', label: 'None (Default)' },
     ...researchList.map((res) => ({ value: res.id, label: res.name })),
   ];
 
-  const baseMachines = getAllMachines().filter(
+  const baseMachines = getAllMachines(gameVersion).filter(
     (m) => m.id !== selectedMachineId && (m.variant === 'none' || !m.variant),
   );
   const variantOptions = [
@@ -182,7 +196,7 @@ export function MachineForm({ selectedMachineId, onSelectMachine }: MachineFormP
     if (!handleTutorialFieldChange('machine.category', newCat)) return;
     const updates: Partial<Machine> = { category: newCat };
     if (newCat !== 'Removed') {
-      const nextSubs = CANONICAL_CATEGORY_MAP[newCat];
+      const nextSubs = getTaxonomySubcategoriesForCategory(newCat, gameVersion);
       if (nextSubs && !nextSubs.includes(activeMachine.subcategory || '')) {
         updates.subcategory = nextSubs[0] || '';
       }
@@ -200,6 +214,34 @@ export function MachineForm({ selectedMachineId, onSelectMachine }: MachineFormP
     updateMachinePendingEdit(selectedMachineId, { research: newRes });
   };
 
+  const updateAvailability = (availability: MachineAvailabilityRules) => {
+    if (isTutorialActive()) return;
+    updateMachinePendingEdit(selectedMachineId, {
+      availability: Object.keys(availability).length > 0 ? availability : undefined,
+    });
+  };
+
+  const handleRequiresOreNodesChange = (enabled: boolean) => {
+    if (!handleTutorialFieldChange('machine.availability.requiresOreNodesEnabled', enabled)) return;
+    const availability = { ...(activeMachine.availability ?? {}) };
+    if (enabled) availability.requiresOreNodesEnabled = true;
+    else delete availability.requiresOreNodesEnabled;
+    updateAvailability(availability);
+  };
+
+  const handleDifficultyAvailabilityChange = (difficulty: GameDifficulty, unavailable: boolean) => {
+    if (!handleTutorialFieldChange(`machine.availability.unavailableIn.${difficulty}`, unavailable))
+      return;
+    const current = activeMachine.availability?.unavailableIn ?? [];
+    const unavailableIn = unavailable
+      ? [...new Set([...current, difficulty])]
+      : current.filter((entry) => entry !== difficulty);
+    const availability = { ...(activeMachine.availability ?? {}) };
+    if (unavailableIn.length > 0) availability.unavailableIn = unavailableIn;
+    else delete availability.unavailableIn;
+    updateAvailability(availability);
+  };
+
   const handleTutorialFieldChange = (field: string, value: string | number | boolean) => {
     return handleTutorialDataFieldChange(field, value);
   };
@@ -214,6 +256,7 @@ export function MachineForm({ selectedMachineId, onSelectMachine }: MachineFormP
       entityId={selectedMachineId}
       activeEntity={activeMachine}
       isModified={isModified}
+      isDeleted={isDeleted}
       onRestore={() => restoreMachineDefault(selectedMachineId)}
       onDelete={handleDelete}
       onNameChange={(name) => {
@@ -350,6 +393,34 @@ export function MachineForm({ selectedMachineId, onSelectMachine }: MachineFormP
               <span className={styles['checkbox-label']}>Sandbox+ Only</span>
             </label>
           </div>
+        </div>
+      </div>
+
+      <div className={styles['form-group']}>
+        <label className={styles['form-label']}>Difficulty Availability</label>
+        <div className={styles['checkbox-group']}>
+          <label className={styles['form-group-row']}>
+            <input
+              type="checkbox"
+              className={styles['form-checkbox']}
+              checked={!!activeMachine.availability?.requiresOreNodesEnabled}
+              onChange={(event) => handleRequiresOreNodesChange(event.target.checked)}
+            />
+            <span className={styles['checkbox-label']}>Requires Ore Nodes</span>
+          </label>
+          {difficultyOptions.map(({ value, label }) => (
+            <label className={styles['form-group-row']} key={value}>
+              <input
+                type="checkbox"
+                className={styles['form-checkbox']}
+                checked={activeMachine.availability?.unavailableIn?.includes(value) ?? false}
+                onChange={(event) =>
+                  handleDifficultyAvailabilityChange(value, event.target.checked)
+                }
+              />
+              <span className={styles['checkbox-label']}>Unavailable in {label}</span>
+            </label>
+          ))}
         </div>
       </div>
 

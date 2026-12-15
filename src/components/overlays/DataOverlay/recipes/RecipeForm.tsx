@@ -1,9 +1,11 @@
 import { ClipboardList, Plus, Trash2, Info } from 'lucide-react';
 import {
   getRecipe,
+  getDeletedRecipe,
   getAllMachines,
   getAllProducts,
   hasRecipeOverride,
+  isBaselineRecipe,
 } from '../../../../data/lookup';
 import { getSpecialRecipe } from '../../../../data/registry';
 import { buildVirtualModularMachines } from '../../../../utils/modularMachineFactory';
@@ -38,28 +40,35 @@ export function RecipeForm({ selectedRecipeId, onSelectRecipe }: RecipeFormProps
   const deleteRecipe = useDataStore((s) => s.deleteRecipe);
   const restoreRecipeDefault = useDataStore((s) => s.restoreRecipeDefault);
   const dbVersion = useDataStore((s) => s.dbVersion);
+  const gameVersion = useDataStore((s) => s.dataOverlayVersion);
 
   const baseline = selectedRecipeId
     ? dbVersion !== -1
-      ? getRecipe(selectedRecipeId)
+      ? getRecipe(selectedRecipeId, gameVersion)
       : undefined
     : undefined;
 
   const isModified = selectedRecipeId
     ? dbVersion !== -1
-      ? hasRecipeOverride(selectedRecipeId)
+      ? isBaselineRecipe(selectedRecipeId, gameVersion) &&
+        hasRecipeOverride(selectedRecipeId, gameVersion)
       : false
     : false;
 
   const pending = selectedRecipeId ? pendingEdits.recipes[selectedRecipeId] : undefined;
-  const activeRecipe = overlayPendingEdit(baseline, pending);
+  const isDeleted =
+    !!pending?._tombstone ||
+    (!!selectedRecipeId && !baseline && !!getDeletedRecipe(selectedRecipeId, gameVersion));
+  const activeRecipe = isDeleted ? null : overlayPendingEdit(baseline, pending);
 
-  const isSpecial = selectedRecipeId ? !!getSpecialRecipe(selectedRecipeId) : false;
-  const specialRecipeDef = selectedRecipeId ? getSpecialRecipe(selectedRecipeId) : null;
+  const isSpecial = selectedRecipeId ? !!getSpecialRecipe(selectedRecipeId, gameVersion) : false;
+  const specialRecipeDef = selectedRecipeId
+    ? getSpecialRecipe(selectedRecipeId, gameVersion)
+    : null;
 
   const machineOptions: Array<{ value: string; label: string }> = [];
   if (dbVersion !== -1) {
-    const machineMap = new Map(getAllMachines().map((machine) => [machine.id, machine]));
+    const machineMap = new Map(getAllMachines(gameVersion).map((machine) => [machine.id, machine]));
     for (const [id, editData] of Object.entries(pendingEdits.machines)) {
       if (editData._tombstone) {
         machineMap.delete(id);
@@ -79,7 +88,7 @@ export function RecipeForm({ selectedRecipeId, onSelectRecipe }: RecipeFormProps
   const productOptions: Array<{ value: string; label: string }> = [];
   const productTypeById = new Map<string, Product['type']>();
   if (dbVersion !== -1) {
-    const productMap = new Map(getAllProducts().map((product) => [product.id, product]));
+    const productMap = new Map(getAllProducts(gameVersion).map((product) => [product.id, product]));
     for (const [id, editData] of Object.entries(pendingEdits.products)) {
       if (editData._tombstone) {
         productMap.delete(id);
@@ -101,6 +110,10 @@ export function RecipeForm({ selectedRecipeId, onSelectRecipe }: RecipeFormProps
         entityId={selectedRecipeId}
         activeEntity={activeRecipe ?? null}
         isModified={isModified}
+        isDeleted={isDeleted}
+        onRestore={async () => {
+          if (selectedRecipeId) await restoreRecipeDefault(selectedRecipeId);
+        }}
         entityLabel="Recipe"
         EmptyIcon={ClipboardList}
       />
@@ -208,6 +221,7 @@ export function RecipeForm({ selectedRecipeId, onSelectRecipe }: RecipeFormProps
       entityId={selectedRecipeId}
       activeEntity={activeRecipe}
       isModified={isModified}
+      isDeleted={isDeleted}
       onRestore={() => restoreRecipeDefault(selectedRecipeId)}
       onDelete={handleDelete}
       onNameChange={(name) => {

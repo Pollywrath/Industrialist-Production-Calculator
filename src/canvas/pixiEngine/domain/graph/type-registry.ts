@@ -5,7 +5,12 @@ import { FLOW_EDGE_TYPE } from '../edges/flow/definition';
 import { recipeNodeType } from '../nodes/recipe/definition';
 import type { RecipeNode } from '../nodes/recipe/model';
 import { RECIPE_NODE_TYPE } from '../nodes/recipe/definition';
-import { getPortPosition, getRecipeNodeSize } from '../nodes/recipe/geometry';
+import {
+  getPortPosition,
+  getRecipeNodeSize,
+  NODE_UPDATE_BADGE_WIDTH,
+  NODE_UPDATE_BADGE_X,
+} from '../nodes/recipe/geometry';
 import type { FlowGroup } from './types';
 import type { GroupProxyPort } from '../nodes/group/geometry';
 
@@ -201,6 +206,21 @@ const recipeDefinitionValue: NodeTypeDefinition<RecipeNode> = {
           bounds: { x: 0, y: 0, width: bounds.width, height: bounds.height },
           radius: 12,
           fill: node.data.isTarget ? 'nodeTargetBackground' : 'nodeBackground',
+        },
+        ...(node.data.needsWarningBackground
+          ? [
+              {
+                kind: 'round-rect' as const,
+                bounds: { x: 0, y: 0, width: bounds.width, height: bounds.height },
+                radius: 12,
+                fill: 'nodeWarningBackground',
+              },
+            ]
+          : []),
+        {
+          kind: 'round-rect',
+          bounds: { x: 0, y: 0, width: bounds.width, height: bounds.height },
+          radius: 12,
           stroke: node.data.isTarget ? 'nodeTargetBorder' : 'nodeBorder',
           strokeWidth: 2,
         },
@@ -225,6 +245,22 @@ const recipeDefinitionValue: NodeTypeDefinition<RecipeNode> = {
           action: 'node-menu',
           shape: 'round-rect',
         },
+        ...(node.data.needsVersionMigration && node.data.canUpdateVersion
+          ? [
+              {
+                id: 'update-version',
+                bounds: {
+                  x: NODE_UPDATE_BADGE_X,
+                  y: 10,
+                  width: NODE_UPDATE_BADGE_WIDTH,
+                  height: 24,
+                },
+                label: 'Update recipe node to the current game version',
+                action: 'update-node-version',
+                shape: 'round-rect' as const,
+              },
+            ]
+          : []),
       ],
       assets: [],
       hitShapes: [{ x: 0, y: 0, width: bounds.width, height: bounds.height }, ...portHitShapes],

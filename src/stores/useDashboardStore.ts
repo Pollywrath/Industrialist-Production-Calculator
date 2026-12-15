@@ -4,13 +4,15 @@ import { useFlowResultStore } from './useFlowResultStore';
 import { useUIStore } from './useUIStore';
 import { useGlobalSettingsStore } from './useGlobalSettingsStore';
 import { useDataStore } from './useDataStore';
-import { getMachine, getProduct, getProductName } from '../data/lookup';
+import { getMachine, getProduct, getProductName, getProfitMultiplier } from '../data/lookup';
 import { getSpecialRecipe } from '../data/registry';
+import type { GameVersion } from '../data/gameVersions';
 import { buildHandleId } from '../utils/idGenerator';
 import { isRecipeNode } from '../types/nodes';
 import { getRecipePowerTotals } from '../utils/recipePower';
 import { getRecipeOptimizationMetrics } from '../utils/optimizationMetrics';
 import { ceilMachineCount } from '../utils/precision';
+import { isLinkedVariablePort } from '../utils/recipeComputation';
 import {
   EMPTY_RESEARCH_INFRASTRUCTURE_STATS,
   getResearchStationEffectiveAmount,
@@ -20,6 +22,7 @@ import {
 
 export interface ProductDeficiencyGroup {
   productId: string;
+  gameVersion: GameVersion;
   productName: string;
   totalRate: number;
   nodes: { nodeId: string; nodeName: string; rate: number }[];
@@ -27,6 +30,7 @@ export interface ProductDeficiencyGroup {
 
 export interface ProductExcessGroup {
   productId: string;
+  gameVersion: GameVersion;
   productName: string;
   totalRate: number;
   allVoidable: boolean;
@@ -108,13 +112,14 @@ export const useDashboardStore = create<DashboardState>((set) => ({
       const recipe = flowResultState.nodeRecipes[node.id];
       if (!recipe) return;
 
-      const sr = getSpecialRecipe(recipe.id);
+      const version = node.data.gameVersion ?? globalSettings.gameVersion;
+      const sr = getSpecialRecipe(recipe.id, version);
 
       const machineCount = node.data.machineCount ?? 0;
       const roundedCount = ceilMachineCount(machineCount);
       const fractionalResearchCount = Math.max(0, machineCount);
 
-      const machine = getMachine(recipe.machine_id);
+      const machine = getMachine(recipe.machine_id, version);
       const machineName = machine?.name ?? 'Machine';
 
       const optimizationMetrics = getRecipeOptimizationMetrics(
@@ -144,7 +149,7 @@ export const useDashboardStore = create<DashboardState>((set) => ({
               const inputFlow = nodeFlowResult.inputFlows[i];
               if (inputEntry && inputFlow) {
                 const ratePerSec = inputFlow.connected;
-                const product = getProduct(inputEntry.product_id);
+                const product = getProduct(inputEntry.product_id, version);
                 if (product) {
                   const profitPerSec = ratePerSec * product.sell_price;
                   let scaledProfit = profitPerSec;
@@ -189,7 +194,7 @@ export const useDashboardStore = create<DashboardState>((set) => ({
           resolvedProducts[buildHandleId(node.id, 'input', 0)] ||
           recipe.inputs[0]?.product_id ||
           '';
-        const product = getProduct(productId);
+        const product = getProduct(productId, version);
         researchInfrastructure.researchStation2ResearchValue +=
           (product?.rp_multiplier ?? 0) * fractionalResearchCount;
       } else if (recipe.id === 'r_research_station3_01') {
@@ -201,8 +206,8 @@ export const useDashboardStore = create<DashboardState>((set) => ({
           resolvedProducts[buildHandleId(node.id, 'input', 1)] ||
           recipe.inputs[1]?.product_id ||
           '';
-        const firstProduct = getProduct(firstProductId);
-        const secondProduct = getProduct(secondProductId);
+        const firstProduct = getProduct(firstProductId, version);
+        const secondProduct = getProduct(secondProductId, version);
         const sameProduct = firstProductId !== '' && firstProductId === secondProductId;
         const researchValue =
           ((firstProduct?.rp_multiplier ?? 0) + (secondProduct?.rp_multiplier ?? 0)) *
@@ -246,7 +251,7 @@ export const useDashboardStore = create<DashboardState>((set) => ({
         }
       } else if (recipe.id === 'r_satellite_dish_controller_01') {
         researchInfrastructure.satelliteDishControllerCount += fractionalResearchCount;
-        const fluid = getProduct(recipe.inputs[0]?.product_id ?? '');
+        const fluid = getProduct(recipe.inputs[0]?.product_id ?? '', version);
         researchInfrastructure.satelliteDishResearchPoints +=
           (fluid?.rp_multiplier ?? 0) * fractionalResearchCount;
       } else if (recipe.id === 'r_satellite_dish_01') {
@@ -259,7 +264,7 @@ export const useDashboardStore = create<DashboardState>((set) => ({
 
         for (let i = 0; i < recipe.inputs.length; i++) {
           const inputEntry = recipe.inputs[i];
-          if (inputEntry?.variable) continue;
+          if (inputEntry?.variable && !isLinkedVariablePort(recipe, 'input', i)) continue;
           const inputFlow = nodeFlowResult.inputFlows[i];
           if (inputFlow && inputFlow.hasDeficiency) {
             const rawProductId = inputEntry?.product_id;
@@ -268,15 +273,17 @@ export const useDashboardStore = create<DashboardState>((set) => ({
             const productId = resolvedProducts[handleId] || inputEntry.product_id;
             if (!productId) continue;
             const defRate = inputFlow.deficit * rateModeFactor;
-            let group = deficienciesMap.get(productId);
+            const key = `${version}\u0000${productId}`;
+            let group = deficienciesMap.get(key);
             if (!group) {
               group = {
                 productId,
-                productName: getProductName(productId),
+                gameVersion: version,
+                productName: getProductName(productId, version),
                 totalRate: 0,
                 nodes: [],
               };
-              deficienciesMap.set(productId, group);
+              deficienciesMap.set(key, group);
             }
             group.totalRate += defRate;
             group.nodes.push({
@@ -289,7 +296,7 @@ export const useDashboardStore = create<DashboardState>((set) => ({
 
         for (let i = 0; i < recipe.outputs.length; i++) {
           const outDef = recipe.outputs[i];
-          if (outDef?.variable) continue;
+          if (outDef?.variable && !isLinkedVariablePort(recipe, 'output', i)) continue;
           const outputFlow = nodeFlowResult.outputFlows[i];
           if (outputFlow && outputFlow.hasExcess) {
             if (!outDef) continue;
@@ -297,16 +304,18 @@ export const useDashboardStore = create<DashboardState>((set) => ({
             const productId = resolvedProducts[handleId] || outDef.product_id;
             if (!productId) continue;
             const excRate = outputFlow.excess * rateModeFactor;
-            let group = excessesMap.get(productId);
+            const key = `${version}\u0000${productId}`;
+            let group = excessesMap.get(key);
             if (!group) {
               group = {
                 productId,
-                productName: getProductName(productId),
+                gameVersion: version,
+                productName: getProductName(productId, version),
                 totalRate: 0,
                 allVoidable: true,
                 nodes: [],
               };
-              excessesMap.set(productId, group);
+              excessesMap.set(key, group);
             }
             group.totalRate += excRate;
             const isVoidable = !!outDef.voidable;
@@ -327,28 +336,7 @@ export const useDashboardStore = create<DashboardState>((set) => ({
     const difficulty = globalSettings.difficulty || 'normal';
     const x = globalSettings.global_pollution;
 
-    let y: number;
-    if (difficulty === 'hard') {
-      const val = (-77 * x) / 290;
-      const lower = -2800 / 29;
-      const upper = 200 / 29;
-      y = Math.min(Math.max(val, lower), upper);
-    } else if (difficulty === 'impossible') {
-      const val = -(x * x) / 290;
-      const lower = -2800 / 29;
-      const upper = 0;
-      y = Math.min(Math.max(val, lower), upper);
-    } else if (difficulty === 'impossible2') {
-      const val = -x / 2;
-      const lower = -2850 / 29;
-      const upper = 200 / 29;
-      y = Math.min(Math.max(val, lower), upper);
-    } else {
-      const val = (-5 * x) / 29;
-      const lower = -2800 / 29;
-      const upper = 200 / 29;
-      y = Math.min(Math.max(val, lower), upper);
-    }
+    const y = getProfitMultiplier(x, difficulty, globalSettings.gameVersion);
 
     const finalProfit = totalProfit * (1 + y / 100);
     researchInfrastructure.optimalSatelliteDishCount = getOptimalSatelliteDishCount(

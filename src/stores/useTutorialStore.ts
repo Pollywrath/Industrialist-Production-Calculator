@@ -15,8 +15,7 @@ import {
 } from '../persistence/idb';
 import { applySaveSettings, deserializeCanvas } from '../persistence/transformer';
 import { rebuildActiveDatabase, reloadDatabase, getAllResearches, getRecipe } from '../data/lookup';
-import { setSpecialRecipeOverrides } from '../data/registry';
-import type { SpecialRecipe } from '../types/specialRecipes';
+import { LEGACY_GAME_VERSION, parseDataOverrideId } from '../data/gameVersions';
 import {
   captureRecipeSelectorTutorialSnapshot,
   createInitialRecipeSelectorTutorialSnapshot,
@@ -68,6 +67,7 @@ interface UISnapshot {
 
 interface TutorialSnapshot {
   globalSettings: GlobalSettings;
+  dataOverlay: DataOverlayViewState;
   dataDbVersion: number;
   dataPendingEdits: PendingEdits;
   dataOverrides: DataOverride[];
@@ -91,6 +91,7 @@ interface AffectedDataIds {
   recipes: Set<string>;
   researches: Set<string>;
   specialRecipes: Set<string>;
+  overrideIds: Set<string>;
 }
 
 interface ScopedOverrideResult {
@@ -128,6 +129,7 @@ const createEmptyAffectedIds = (): AffectedDataIds => ({
   recipes: new Set(),
   researches: new Set(),
   specialRecipes: new Set(),
+  overrideIds: new Set(),
 });
 
 function captureGraphSnapshot(): GraphSnapshot {
@@ -255,30 +257,7 @@ function closeTutorialSurfaces(): void {
   });
 }
 
-interface SpecialRecipeOverrideSet {
-  edits: Record<string, SpecialRecipe>;
-  deletedIds: Set<string>;
-}
-
-function collectSpecialRecipeOverrides(overrides: DataOverride[]): SpecialRecipeOverrideSet {
-  const specialRecipeEdits: Record<string, SpecialRecipe> = {};
-  const deletedSpecialRecipeIds = new Set<string>();
-  for (let i = 0; i < overrides.length; i++) {
-    const entry = overrides[i];
-    if (!entry.id.startsWith('special_recipe:')) continue;
-    const recipeId = entry.id.substring('special_recipe:'.length);
-    if (entry.data._tombstone) {
-      deletedSpecialRecipeIds.add(recipeId);
-    } else {
-      specialRecipeEdits[recipeId] = entry.data as unknown as SpecialRecipe;
-    }
-  }
-  return { edits: specialRecipeEdits, deletedIds: deletedSpecialRecipeIds };
-}
-
 function applyDataOverridesInMemory(overrides: DataOverride[]): void {
-  const specialRecipeOverrides = collectSpecialRecipeOverrides(overrides);
-  setSpecialRecipeOverrides(specialRecipeOverrides.edits, specialRecipeOverrides.deletedIds);
   rebuildActiveDatabase(overrides);
 }
 
@@ -287,7 +266,8 @@ function isOverrideForEntity(
   prefix: DataPrefix,
   entityIds: ReadonlySet<string>,
 ): boolean {
-  return overrideId.startsWith(prefix) && entityIds.has(overrideId.substring(prefix.length));
+  const parsed = parseDataOverrideId(overrideId);
+  return !!parsed && `${parsed.category}:` === prefix && entityIds.has(parsed.entityId);
 }
 
 function addProductId(productIds: Set<string>, productId: string | undefined): void {
@@ -296,17 +276,14 @@ function addProductId(productIds: Set<string>, productId: string | undefined): v
 }
 
 function addOverrideIdToAffected(affected: AffectedDataIds, overrideId: string): void {
-  if (overrideId.startsWith('product:')) {
-    affected.products.add(overrideId.substring('product:'.length));
-  } else if (overrideId.startsWith('machine:')) {
-    affected.machines.add(overrideId.substring('machine:'.length));
-  } else if (overrideId.startsWith('recipe:')) {
-    affected.recipes.add(overrideId.substring('recipe:'.length));
-  } else if (overrideId.startsWith('research:')) {
-    affected.researches.add(overrideId.substring('research:'.length));
-  } else if (overrideId.startsWith('special_recipe:')) {
-    affected.specialRecipes.add(overrideId.substring('special_recipe:'.length));
-  }
+  const parsed = parseDataOverrideId(overrideId);
+  if (!parsed) return;
+  affected.overrideIds.add(overrideId);
+  if (parsed.category === 'product') affected.products.add(parsed.entityId);
+  else if (parsed.category === 'machine') affected.machines.add(parsed.entityId);
+  else if (parsed.category === 'recipe') affected.recipes.add(parsed.entityId);
+  else if (parsed.category === 'research') affected.researches.add(parsed.entityId);
+  else if (parsed.category === 'special_recipe') affected.specialRecipes.add(parsed.entityId);
 }
 
 function filterPendingRecord<T extends Record<string, unknown>>(
@@ -334,13 +311,7 @@ function filterPendingEditsForTutorial(
 }
 
 function buildRestoreOverrideIds(affected: AffectedDataIds): string[] {
-  const ids: string[] = [];
-  for (const id of affected.products) ids.push(`product:${id}`);
-  for (const id of affected.machines) ids.push(`machine:${id}`);
-  for (const id of affected.recipes) ids.push(`recipe:${id}`);
-  for (const id of affected.researches) ids.push(`research:${id}`);
-  for (const id of affected.specialRecipes) ids.push(`special_recipe:${id}`);
-  return ids;
+  return Array.from(affected.overrideIds);
 }
 
 function buildScopedOverridesFromRecipeIds(
@@ -357,8 +328,14 @@ function buildScopedOverridesFromRecipeIds(
   const recipeDefaultOverrides: DataOverride[] = [];
   for (let i = 0; i < overrides.length; i++) {
     const override = overrides[i];
-    if (isOverrideForEntity(override.id, 'recipe:', recipeIdSet)) continue;
-    if (isOverrideForEntity(override.id, 'special_recipe:', recipeIdSet)) continue;
+    if (isOverrideForEntity(override.id, 'recipe:', recipeIdSet)) {
+      addOverrideIdToAffected(affected, override.id);
+      continue;
+    }
+    if (isOverrideForEntity(override.id, 'special_recipe:', recipeIdSet)) {
+      addOverrideIdToAffected(affected, override.id);
+      continue;
+    }
     recipeDefaultOverrides.push(override);
   }
 
@@ -386,8 +363,14 @@ function buildScopedOverridesFromRecipeIds(
   const scopedOverrides: DataOverride[] = [];
   for (let i = 0; i < recipeDefaultOverrides.length; i++) {
     const override = recipeDefaultOverrides[i];
-    if (isOverrideForEntity(override.id, 'product:', productIds)) continue;
-    if (isOverrideForEntity(override.id, 'machine:', machineIds)) continue;
+    if (isOverrideForEntity(override.id, 'product:', productIds)) {
+      addOverrideIdToAffected(affected, override.id);
+      continue;
+    }
+    if (isOverrideForEntity(override.id, 'machine:', machineIds)) {
+      addOverrideIdToAffected(affected, override.id);
+      continue;
+    }
     scopedOverrides.push(override);
   }
 
@@ -412,6 +395,7 @@ function buildScopedOverrides(
     for (const id of result.affected.recipes) affected.recipes.add(id);
     for (const id of result.affected.researches) affected.researches.add(id);
     for (const id of result.affected.specialRecipes) affected.specialRecipes.add(id);
+    for (const id of result.affected.overrideIds) affected.overrideIds.add(id);
   }
 
   if (definition.dataScope?.overrideIds?.length) {
@@ -469,17 +453,20 @@ async function restoreRootData(snapshot: TutorialSnapshot): Promise<void> {
     snapshot.dataDbVersion,
     snapshot.dataPendingEdits,
   );
+  useDataStore.getState().restoreDataOverlayView(snapshot.dataOverlay);
 }
 
 function restoreRootSettings(snapshot: TutorialSnapshot): void {
   useGlobalSettingsStore.setState({ settings: clone(snapshot.globalSettings) });
+  useDataStore.getState().restoreDataOverlayView(snapshot.dataOverlay);
 }
 
 function applySandboxSettings(rootSettings: GlobalSettings): void {
-  const researchIds = getAllResearches().map((research) => research.id);
+  const researchIds = getAllResearches(LEGACY_GAME_VERSION).map((research) => research.id);
   useGlobalSettingsStore.setState({
     settings: {
       ...rootSettings,
+      gameVersion: LEGACY_GAME_VERSION,
       difficulty: 'sandbox',
       unlockedResearchIds: researchIds,
       oreNodesEnabled: true,
@@ -493,13 +480,18 @@ function applyInitialCanvas(
 ): Partial<Record<TutorialAlias, string>> {
   const flow = useFlowStore.getState();
   if (definition.initialCanvas.type === 'empty') {
-    flow.setNodesAndEdges([], [], { recordHistory: false, resetHistory: true });
+    flow.setNodesAndEdges([], [], { recordHistory: true });
     return {};
   }
 
   const { nodes, edges, globalSettings } = deserializeCanvas(definition.initialCanvas.data);
-  applySaveSettings(globalSettings);
-  flow.setNodesAndEdges(nodes, edges, { recordHistory: false, resetHistory: true });
+  applySaveSettings({
+    ...(globalSettings ?? useGlobalSettingsStore.getState().settings),
+    gameVersion: LEGACY_GAME_VERSION,
+  });
+  useGlobalSettingsStore.getState().setGameVersion(LEGACY_GAME_VERSION);
+  useDataStore.setState({ dataOverlayVersion: LEGACY_GAME_VERSION });
+  flow.setNodesAndEdges(nodes, edges, { recordHistory: true });
   return { ...(definition.initialCanvas.initialAliases ?? {}) };
 }
 
@@ -735,11 +727,17 @@ export const useTutorialStore = create<TutorialState>((set, get) => ({
     }
     const rootSnapshot: TutorialSnapshot = {
       globalSettings: clone(useGlobalSettingsStore.getState().settings),
+      dataOverlay: useDataStore.getState().captureDataOverlayView(),
       dataDbVersion: useDataStore.getState().dbVersion,
       dataPendingEdits: clone(useDataStore.getState().pendingEdits),
       dataOverrides: clone(dataOverrides),
       dataRestoreOverrideIds: [],
     };
+
+    useGlobalSettingsStore.setState({
+      settings: { ...rootSnapshot.globalSettings, gameVersion: LEGACY_GAME_VERSION },
+    });
+    useDataStore.setState({ dataOverlayVersion: LEGACY_GAME_VERSION });
 
     const scoped = buildScopedOverrides(dataOverrides, definition);
     rootSnapshot.dataRestoreOverrideIds = buildRestoreOverrideIds(scoped.affected);

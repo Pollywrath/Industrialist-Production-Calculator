@@ -32,6 +32,7 @@ export function propagateTemperatures(
     const baseHelpers = resolutionContext.createHelpers(nodeId);
     return {
       ...baseHelpers,
+      flowRatesResolved: true,
       getFlowRate: (side: 'input' | 'output', index: number) => {
         const handleId = buildHandleId(nodeId, side, index);
         const connectedEdges = resolutionContext.edgeLookup.get(handleId) ?? [];
@@ -47,7 +48,7 @@ export function propagateTemperatures(
   const resolveConfiguredInputTemp = (
     node: ReactFlowNode,
     inputIndex: number,
-    sr = getSpecialRecipe(node.data.recipeId),
+    sr = getSpecialRecipe(node.data.recipeId, node.data.gameVersion),
   ): number => {
     const settingKey = sr?.inputTemperatureSettings?.[inputIndex];
     if (!settingKey) return 18;
@@ -70,7 +71,11 @@ export function propagateTemperatures(
       node.data.settings,
       node.id,
       getHelpers(node.id),
-      { suppressStoreTemperatureOverrides: true, globalSettings },
+      {
+        suppressStoreTemperatureOverrides: true,
+        globalSettings,
+        gameVersion: node.data.gameVersion,
+      },
     );
     if (recipe) {
       nodeOutputTemps[node.id] = recipe.outputs.map((out) => out.temperature ?? 18);
@@ -90,7 +95,7 @@ export function propagateTemperatures(
     const settingsOverrides = createDictionary<Record<string, unknown>>();
 
     for (const node of nodes) {
-      const sr = getSpecialRecipe(node.data.recipeId);
+      const sr = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
       if (!sr?.inputTemperatureSettings) continue;
 
       const nodeOverrides = createDictionary<unknown>();
@@ -171,11 +176,15 @@ export function propagateTemperatures(
         node.data.settings,
         nodeId,
         getHelpers(nodeId),
-        { suppressStoreTemperatureOverrides: true, globalSettings },
+        {
+          suppressStoreTemperatureOverrides: true,
+          globalSettings,
+          gameVersion: node.data.gameVersion,
+        },
       );
       if (!recipe) continue;
 
-      const sr = getSpecialRecipe(node.data.recipeId);
+      const sr = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
       inputTemps[nodeId] = createDictionary<number>();
 
       for (let i = 0; i < recipe.inputs.length; i++) {
@@ -225,6 +234,7 @@ export function propagateTemperatures(
             temperatureInputOverrides: inputTemps[nodeId],
             suppressStoreTemperatureOverrides: true,
             globalSettings,
+            gameVersion: node.data.gameVersion,
           },
         );
         if (updatedRecipe) {
@@ -292,6 +302,7 @@ export function propagateTemperatures(
       temperatureInputOverrides: inputTemps[node.id],
       suppressStoreTemperatureOverrides: true,
       globalSettings,
+      gameVersion: node.data.gameVersion,
     });
     if (recipe) {
       finalNodeOutputTemps[node.id] = recipe.outputs.map((out) => out.temperature ?? 18);

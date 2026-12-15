@@ -12,6 +12,7 @@ const viteServer = await createServer({
   appType: 'custom',
 });
 const idb = await viteServer.ssrLoadModule('/src/persistence/idb.ts');
+const { makeDataOverrideId } = await viteServer.ssrLoadModule('/src/data/gameVersions.ts');
 const lookup = await viteServer.ssrLoadModule('/src/data/lookup.ts');
 await lookup.initializeDatabase();
 const transformer = await viteServer.ssrLoadModule('/src/persistence/transformer.ts');
@@ -57,7 +58,7 @@ beforeEach(async () => {
 
 function productOverride(offset) {
   return {
-    id: `product:${product.id}`,
+    id: makeDataOverrideId('product', product.id, '1.0'),
     data: { ...product, sell_price: product.sell_price + offset },
   };
 }
@@ -180,6 +181,52 @@ test('an override-read failure stops tutorial startup and reports the storage er
   assert.deepEqual(flowStoreModule.useFlowStore.getState().nodes, nodesBefore);
   assert.equal(shownConfirmation.title, 'TUTORIAL COULD NOT START');
   assert.match(shownConfirmation.message, /could not be read/i);
+});
+
+test('tutorial canvas changes stay in normal undo history after exiting', async () => {
+  const flow = flowStoreModule.useFlowStore.getState();
+  flow.setNodesAndEdges([recipeNode('before-tutorial')], [], {
+    recordHistory: false,
+    resetHistory: true,
+  });
+  const originalNodes = structuredClone(flowStoreModule.useFlowStore.getState().nodes);
+
+  await tutorialStoreModule.useTutorialStore.getState().startTutorial('first-production-chain');
+
+  assert.equal(
+    tutorialStoreModule.useTutorialStore.getState().activeTutorialId,
+    'first-production-chain',
+  );
+  const tutorialNodes = structuredClone(flowStoreModule.useFlowStore.getState().nodes);
+  assert.equal(flowStoreModule.useFlowStore.getState().historyPast.length, 1);
+
+  const tutorialEdit = { ...recipeNode('tutorial-edit'), position: { x: 260, y: 30 } };
+  flowStoreModule.useFlowStore
+    .getState()
+    .setNodesAndEdges(
+      [...flowStoreModule.useFlowStore.getState().nodes, tutorialEdit],
+      flowStoreModule.useFlowStore.getState().edges,
+      { recordHistory: true },
+    );
+  assert.equal(flowStoreModule.useFlowStore.getState().historyPast.length, 2);
+
+  await tutorialStoreModule.useTutorialStore.getState().exitTutorial();
+
+  assert.equal(tutorialStoreModule.useTutorialStore.getState().activeTutorialId, null);
+  assert.equal(flowStoreModule.useFlowStore.getState().historyPast.length, 2);
+  assert.ok(
+    flowStoreModule.useFlowStore.getState().nodes.some((node) => node.id === 'tutorial-edit'),
+  );
+
+  flowStoreModule.useFlowStore.getState().undo();
+  assert.deepEqual(flowStoreModule.useFlowStore.getState().nodes, tutorialNodes);
+  flowStoreModule.useFlowStore.getState().undo();
+  assert.deepEqual(flowStoreModule.useFlowStore.getState().nodes, originalNodes);
+  flowStoreModule.useFlowStore.getState().redo();
+  flowStoreModule.useFlowStore.getState().redo();
+  assert.ok(
+    flowStoreModule.useFlowStore.getState().nodes.some((node) => node.id === 'tutorial-edit'),
+  );
 });
 
 test('an override-read failure preserves the existing named-save snapshot on overwrite', async () => {
@@ -623,7 +670,7 @@ for (const [action, title] of [
     await store.getState()[action](record);
 
     assert.equal(shownConfirmation.title, title);
-    assert.match(shownConfirmation.message, /newer than this app supports \(version 4\)/);
+    assert.match(shownConfirmation.message, /newer than this app supports \(version 5\)/);
     assert.deepEqual(
       flowStoreModule.useFlowStore.getState().nodes.map((node) => node.id),
       ['existing-node'],
@@ -638,7 +685,7 @@ for (const [action, title] of [
 }
 
 for (const [version, explanation] of [
-  [999, /newer than this app supports \(version 4\)/],
+  [999, /newer than this app supports \(version 5\)/],
   [0, /no explicit migration exists/],
   [-1, /no explicit migration exists/],
 ]) {
@@ -668,14 +715,17 @@ for (const [version, explanation] of [
 test('supported historical saves pass import validation', async () => {
   const record = saveRecord('legacy-save', 'legacy-node');
   record.data.version = 2;
+  delete record.data.globalSettings.gameVersion;
   delete record.data.globalSettings.current_month;
+  delete record.data.nodes[0].gameVersion;
+  delete record.data.nodes[0].needsVersionMigration;
   delete record.data.nodes[0].machineCountConstraint;
   const store = makeStore();
 
   await importSaveText(store, JSON.stringify(record));
 
   const [imported] = await idb.getSaves();
-  assert.ok(imported);
+  assert.ok(imported, store.getState().status.message);
   assert.equal(imported.data.version, 2);
   assert.deepEqual(
     transformer.deserializeCanvas(imported.data).nodes.map((node) => node.id),
@@ -769,10 +819,18 @@ test('named save creation and restore retain custom overrides, graph, and settin
   settingsStoreModule.useGlobalSettingsStore.setState({
     settings: { ...defaults, global_pollution: 7 },
   });
+  const flowBeforeLoad = flowStoreModule.useFlowStore.getState();
+  const nodesBeforeLoad = structuredClone(flowBeforeLoad.nodes);
+  const edgesBeforeLoad = structuredClone(flowBeforeLoad.edges);
+  const settingsBeforeLoad = structuredClone(
+    settingsStoreModule.useGlobalSettingsStore.getState().settings,
+  );
+  const historyBeforeLoad = flowBeforeLoad.historyPast.length;
   const dbVersionBefore = dataStoreModule.useDataStore.getState().dbVersion;
   setConfirm('confirm');
   await store.getState().handleOverwriteLoad(record);
 
+  assert.equal(flowStoreModule.useFlowStore.getState().historyPast.length, historyBeforeLoad + 1);
   assert.deepEqual(
     flowStoreModule.useFlowStore.getState().nodes.map((node) => node.id),
     ['saved-node'],
@@ -781,4 +839,19 @@ test('named save creation and restore retain custom overrides, graph, and settin
   assert.deepEqual(await idb.getDataOverrides(), [override]);
   assert.equal(dataStoreModule.useDataStore.getState().dbVersion, dbVersionBefore + 1);
   assert.equal(uiStoreModule.useUIStore.getState().isSavesOverlayOpen, false);
+
+  flowStoreModule.useFlowStore.getState().undo();
+  assert.deepEqual(flowStoreModule.useFlowStore.getState().nodes, nodesBeforeLoad);
+  assert.deepEqual(flowStoreModule.useFlowStore.getState().edges, edgesBeforeLoad);
+  assert.deepEqual(
+    settingsStoreModule.useGlobalSettingsStore.getState().settings,
+    settingsBeforeLoad,
+  );
+
+  flowStoreModule.useFlowStore.getState().redo();
+  assert.deepEqual(
+    flowStoreModule.useFlowStore.getState().nodes.map((node) => node.id),
+    ['saved-node'],
+  );
+  assert.equal(settingsStoreModule.useGlobalSettingsStore.getState().settings.global_pollution, 29);
 });

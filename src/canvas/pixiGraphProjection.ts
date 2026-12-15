@@ -14,6 +14,7 @@ import type {
 import type { EdgeStyleSettings } from '../stores/useEdgeThemeStore';
 import type { PixiRecipePresentation } from './pixiRecipePresentation';
 import { getMachineName, getProduct, getProductName, resolveActiveRecipe } from '../data/lookup';
+import { formatPollution, formatPower, formatTime } from '../utils/unitFormatting';
 import {
   isGroupNode,
   isRecipeNode,
@@ -23,12 +24,15 @@ import {
 } from '../types/nodes';
 import { buildHandleId, parseHandleId } from '../utils/idGenerator';
 import { getRecipeEntryHandleType } from '../utils/handleTypes';
+import type { GameVersion } from '../data/gameVersions';
+import { addProductVersionLabel } from '../utils/productVersionLabel';
 
 export const PIXI_GRAPH_ADAPTER_VERSION = 1 as const;
 
 interface PixiRecipeData {
   recipeId: string;
   machineCount: number;
+  machineCountConstraint?: RecipeNodeData['machineCountConstraint'];
   machineName?: string;
   heightOverride?: number;
   cycleTime?: string;
@@ -36,6 +40,9 @@ interface PixiRecipeData {
   pollution?: string;
   machineTierColor?: string;
   isTarget: boolean;
+  needsVersionMigration?: boolean;
+  canUpdateVersion?: boolean;
+  needsWarningBackground?: boolean;
   appData: RecipeNodeData;
 }
 
@@ -50,6 +57,10 @@ interface RecipeNodeProjectionInputs {
   readonly height: number | undefined;
   readonly recipe: Recipe;
   readonly presentation: PixiRecipePresentation | undefined;
+  readonly currentGameVersion: GameVersion | undefined;
+  readonly needsVersionMigration: boolean;
+  readonly canUpdateVersion: boolean;
+  readonly needsWarningBackground: boolean;
 }
 
 interface EdgeProjectionInputs {
@@ -83,6 +94,9 @@ export interface PixiGraphProjectionInput {
   readonly edgeStyle: EdgeStyleSettings;
   readonly recipePresentationByNodeId?: ReadonlyMap<string, PixiRecipePresentation>;
   readonly activeRecipeByNodeId?: ReadonlyMap<string, Recipe>;
+  readonly currentGameVersion?: GameVersion;
+  readonly manualVersionUpdateNodeIds?: ReadonlySet<string>;
+  readonly warningBackgroundNodeIds?: ReadonlySet<string>;
   readonly previousProjection?: PixiGraphProjectionV1;
 }
 
@@ -96,6 +110,65 @@ function toPortKind(value: unknown): PortKind {
 
 function toPortId(nodeId: string, direction: PortDirection, logicalIndex: number): string {
   return buildHandleId(nodeId, direction, logicalIndex);
+}
+
+function toUnavailableRecipeNode(
+  node: RecipeNodeType,
+  previousNode?: GraphNode<'recipe', PixiRecipeData>,
+  needsWarningBackground = false,
+): GraphNode<'recipe', PixiRecipeData> {
+  const ports: FlowPort[] = [];
+  for (const direction of ['input', 'output'] as const) {
+    const appOrder = direction === 'input' ? node.data.inputOrder : node.data.outputOrder;
+    const previousOrder =
+      direction === 'input' ? previousNode?.inputOrder : previousNode?.outputOrder;
+    const previousPorts = previousNode?.ports.filter((port) => port.direction === direction) ?? [];
+    const previousPortById = new Map(previousPorts.map((port) => [port.id, port]));
+    const previousIndices = (previousOrder ?? [])
+      .map((portId) => previousPortById.get(portId)?.logicalIndex)
+      .filter((index): index is number => index !== undefined);
+    const logicalIndices = appOrder ?? previousIndices;
+    for (const logicalIndex of logicalIndices) {
+      const previousPort = previousPorts.find((port) => port.logicalIndex === logicalIndex);
+      ports.push({
+        id: toPortId(node.id, direction, logicalIndex),
+        direction,
+        logicalIndex,
+        label: '',
+        ...(previousPort?.kind ? { kind: previousPort.kind } : {}),
+      });
+    }
+  }
+
+  return {
+    id: node.id,
+    type: 'recipe',
+    label: 'Unknown Recipe',
+    x: node.position.x,
+    y: node.position.y,
+    ports,
+    inputOrder: buildPortOrder(node, 'input', ports),
+    outputOrder: buildPortOrder(node, 'output', ports),
+    data: {
+      recipeId: node.data.recipeId,
+      machineCount: node.data.machineCount,
+      ...(node.data.machineCountConstraint
+        ? { machineCountConstraint: node.data.machineCountConstraint }
+        : {}),
+      isTarget: !!node.data.isTarget,
+      needsWarningBackground,
+      machineName: '—',
+      cycleTime: formatTime(0),
+      power: formatPower(0),
+      pollution: formatPollution(0),
+      appData: node.data,
+      ...(typeof node.height === 'number' && Number.isFinite(node.height)
+        ? { heightOverride: node.height }
+        : previousNode?.data.heightOverride !== undefined
+          ? { heightOverride: previousNode.data.heightOverride }
+          : {}),
+    },
+  };
 }
 
 function buildPortOrder(
@@ -154,6 +227,7 @@ function toRecipePorts(
   node: RecipeNodeType,
   recipe: Recipe,
   presentation?: PixiRecipePresentation,
+  currentGameVersion?: GameVersion,
 ): FlowPort[] {
   const ports: FlowPort[] = [];
   for (const [direction, entries] of [
@@ -161,10 +235,14 @@ function toRecipePorts(
     ['output', recipe.outputs],
   ] as const) {
     entries.forEach((entry, logicalIndex) => {
-      const product = getProduct(entry.product_id);
+      const product = getProduct(entry.product_id, node.data.gameVersion);
       const kind =
         getRecipeEntryHandleType(entry) ?? (product?.type === 'Fluid' ? 'fluid' : 'item');
-      const productName = getProductName(entry.product_id);
+      const productName = addProductVersionLabel(
+        getProductName(entry.product_id, node.data.gameVersion),
+        node.data.gameVersion,
+        currentGameVersion ?? node.data.gameVersion,
+      );
       ports.push({
         id: toPortId(node.id, direction, logicalIndex),
         direction,
@@ -195,8 +273,12 @@ function toRecipeNode(
   node: RecipeNodeType,
   recipe: Recipe,
   presentation?: PixiRecipePresentation,
+  currentGameVersion?: GameVersion,
+  needsVersionMigration = false,
+  canUpdateVersion = false,
+  needsWarningBackground = false,
 ): GraphNode<'recipe', PixiRecipeData> {
-  const ports = toRecipePorts(node, recipe, presentation);
+  const ports = toRecipePorts(node, recipe, presentation, currentGameVersion);
   return {
     id: node.id,
     type: 'recipe',
@@ -209,9 +291,16 @@ function toRecipeNode(
     data: {
       recipeId: node.data.recipeId,
       machineCount: node.data.machineCount,
+      ...(node.data.machineCountConstraint
+        ? { machineCountConstraint: node.data.machineCountConstraint }
+        : {}),
       isTarget: !!node.data.isTarget,
+      needsVersionMigration,
+      canUpdateVersion,
+      needsWarningBackground,
       ...(presentation?.temperature ? { temperature: presentation.temperature } : {}),
-      machineName: presentation?.machineName ?? getMachineName(recipe.machine_id),
+      machineName:
+        presentation?.machineName ?? getMachineName(recipe.machine_id, node.data.gameVersion),
       ...(presentation?.cycleTime ? { cycleTime: presentation.cycleTime } : {}),
       ...(presentation?.power ? { power: presentation.power } : {}),
       ...(presentation?.pollution ? { pollution: presentation.pollution } : {}),
@@ -231,6 +320,10 @@ function projectRecipeNode(
   recipe: Recipe,
   presentation: PixiRecipePresentation | undefined,
   previousNode: GraphNode<'recipe', PixiRecipeData> | undefined,
+  currentGameVersion: GameVersion | undefined,
+  needsVersionMigration: boolean,
+  canUpdateVersion: boolean,
+  needsWarningBackground: boolean,
 ): GraphNode<'recipe', PixiRecipeData> {
   if (previousNode) {
     const previousInputs = recipeNodeProjectionInputs.get(previousNode);
@@ -241,13 +334,25 @@ function projectRecipeNode(
       previousInputs.y === node.position.y &&
       previousInputs.height === node.height &&
       previousInputs.recipe === recipe &&
-      previousInputs.presentation === presentation
+      previousInputs.presentation === presentation &&
+      previousInputs.currentGameVersion === currentGameVersion &&
+      previousInputs.needsVersionMigration === needsVersionMigration &&
+      previousInputs.canUpdateVersion === canUpdateVersion &&
+      previousInputs.needsWarningBackground === needsWarningBackground
     ) {
       return previousNode;
     }
   }
 
-  const projectedNode = toRecipeNode(node, recipe, presentation);
+  const projectedNode = toRecipeNode(
+    node,
+    recipe,
+    presentation,
+    currentGameVersion,
+    needsVersionMigration,
+    canUpdateVersion,
+    needsWarningBackground,
+  );
   recipeNodeProjectionInputs.set(projectedNode, {
     nodeData: node.data,
     x: node.position.x,
@@ -255,6 +360,10 @@ function projectRecipeNode(
     height: node.height,
     recipe,
     presentation,
+    currentGameVersion,
+    needsVersionMigration,
+    canUpdateVersion,
+    needsWarningBackground,
   });
   return projectedNode;
 }
@@ -375,14 +484,30 @@ export function projectAppGraphToPixiV1(input: PixiGraphProjectionInput): PixiGr
       const recipe =
         input.activeRecipeByNodeId?.get(node.id) ??
         resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id);
-      if (!recipe)
-        throw new Error(`Recipe "${node.data.recipeId}" for node "${node.id}" is unavailable.`);
+      const previousNodeForFallback = previousNodes.get(node.id);
+      if (!recipe) {
+        recipeNodes.push(
+          toUnavailableRecipeNode(
+            node,
+            previousNodeForFallback?.data.recipeId === node.data.recipeId
+              ? previousNodeForFallback
+              : undefined,
+            input.warningBackgroundNodeIds?.has(node.id) === true,
+          ),
+        );
+        recipeNodeIds.add(node.id);
+        continue;
+      }
       const previousNode = previousNodes.get(node.id);
       const projectedNode = projectRecipeNode(
         node,
         recipe,
         input.recipePresentationByNodeId?.get(node.id),
         previousNode,
+        input.currentGameVersion,
+        !!input.currentGameVersion && input.manualVersionUpdateNodeIds?.has(node.id) === true,
+        !!input.currentGameVersion && input.manualVersionUpdateNodeIds?.has(node.id) === true,
+        input.warningBackgroundNodeIds?.has(node.id) === true,
       );
       recipeNodes.push(projectedNode);
       recipeNodeIds.add(node.id);

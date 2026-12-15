@@ -113,7 +113,7 @@ function NodeEditorModal({
   );
 
   const currentRecipe = getCurrentRecipe();
-  const hasSettings = !!getSpecialRecipe(recipe.id);
+  const hasSettings = !!getSpecialRecipe(recipe.id, initialData.gameVersion);
 
   const prepareHandleSave = () => {
     const { inputs, outputs, settings } = store!.getState();
@@ -361,7 +361,7 @@ function NodeEditorModal({
               />
             </>
           ) : (
-            <SettingsEditor recipe={recipe} nodeId={nodeId} />
+            <SettingsEditor recipe={recipe} nodeId={nodeId} gameVersion={initialData.gameVersion} />
           )}
         </div>
 

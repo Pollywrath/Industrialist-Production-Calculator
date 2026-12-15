@@ -717,7 +717,6 @@ export function createNativeRatioSolver(
     typeof scip._industrialist_solve_ratio_f64 === 'function' &&
     typeof scip._industrialist_get_ratio_error === 'function';
   if (!canRunSynchronousJob) return undefined;
-
   const getWasmMemoryBytes = () => scip.HEAPF64?.buffer.byteLength ?? null;
 
   return {
@@ -1266,8 +1265,11 @@ export function buildNativeRatioPayloadArray(
     }
   }
 
-  const nodeSectionOffset = NATIVE_PAYLOAD_F64_HEADER_DOUBLES;
-  const inputSectionOffset = nodeSectionOffset + nodes.length * NATIVE_PAYLOAD_F64_NODE_DOUBLES;
+  const payloadVersion = NATIVE_PAYLOAD_F64_VERSION;
+  const payloadHeaderDoubles = NATIVE_PAYLOAD_F64_HEADER_DOUBLES;
+  const payloadNodeDoubles = NATIVE_PAYLOAD_F64_NODE_DOUBLES;
+  const nodeSectionOffset = payloadHeaderDoubles;
+  const inputSectionOffset = nodeSectionOffset + nodes.length * payloadNodeDoubles;
   const outputSectionOffset = inputSectionOffset + inputCount * NATIVE_PAYLOAD_F64_INPUT_DOUBLES;
   const connectionSectionOffset =
     outputSectionOffset + outputCount * NATIVE_PAYLOAD_F64_OUTPUT_DOUBLES;
@@ -1278,7 +1280,7 @@ export function buildNativeRatioPayloadArray(
   const out = new Float64Array(totalDoubles);
 
   out[0] = NATIVE_PAYLOAD_F64_MAGIC;
-  out[1] = NATIVE_PAYLOAD_F64_VERSION;
+  out[1] = payloadVersion;
   out[2] = totalDoubles;
   out[3] = nodes.length;
   out[4] = connections.length;
@@ -1308,7 +1310,7 @@ export function buildNativeRatioPayloadArray(
   let nextFlowDependencyIndex = 0;
   for (let nodeIndex = 0; nodeIndex < nodes.length; nodeIndex += 1) {
     const node = nodes[nodeIndex];
-    const nodeOffset = nodeSectionOffset + nodeIndex * NATIVE_PAYLOAD_F64_NODE_DOUBLES;
+    const nodeOffset = nodeSectionOffset + nodeIndex * payloadNodeDoubles;
     out[nodeOffset] = safeNativeNumber(node.currentMachineCount);
     out[nodeOffset + 1] = safeNativeNumber(node.minimumMachineCount);
     out[nodeOffset + 2] = node.maximumMachineCount ?? -1;
@@ -1323,7 +1325,6 @@ export function buildNativeRatioPayloadArray(
     out[nodeOffset + 11] = node.outputs.length;
     out[nodeOffset + 12] = nativeBool(node.hasInfiniteMachineCost);
     out[nodeOffset + 13] = nativeBool(node.isTarget);
-
     for (const input of node.inputs) {
       const inputOffset = inputSectionOffset + nextInputIndex * NATIVE_PAYLOAD_F64_INPUT_DOUBLES;
       out[inputOffset] = safeNativeNumber(input.quantity);

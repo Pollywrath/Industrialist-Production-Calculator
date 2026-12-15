@@ -714,6 +714,7 @@ export function createFlowchartRenderer(
   >();
   const sceneListeners = new Set<(scene: CanvasProjectedScene) => void>();
   const lastKnownNodePositions = new Map<string, Point>();
+  const lastKnownNodeBounds = new Map<string, Bounds>();
 
   function getCanvasCssSize() {
     const rect = app.canvas.getBoundingClientRect();
@@ -1249,7 +1250,12 @@ export function createFlowchartRenderer(
             id: 'group-menu',
             label: 'Group actions',
             action: 'group-menu',
-            bounds: { x: bounds.width - 34, y: 9, width: 24, height: 24 },
+            bounds: {
+              x: bounds.width - 34,
+              y: (GROUP_HEADER_HEIGHT - 24) / 2,
+              width: 24,
+              height: 24,
+            },
           },
         ];
     return {
@@ -1489,6 +1495,7 @@ export function createFlowchartRenderer(
       groupSpatial.remove(groupId);
       if (canvasOrder.delete(groupId, 'group')) groupPresentation.markOrderDirty();
       groupBoundsCache.delete(groupId);
+      lastKnownNodeBounds.delete(groupId);
       groupPresentationData.delete(groupId);
       groupVisualCache.delete(groupId);
       groupProxyPortLayouts.delete(groupId);
@@ -1497,8 +1504,11 @@ export function createFlowchartRenderer(
       nodeSpatial.remove(groupId);
       for (const nodeId of oldGroup?.memberNodeIds ?? []) {
         const node = graph.getNode(nodeId);
-        if (node)
-          nodeSpatial.update(nodeId, nodeBounds(node, getDisplayPosition(nodeId, node)), nodeId);
+        if (node) {
+          const bounds = nodeBounds(node, getDisplayPosition(nodeId, node));
+          nodeSpatial.update(nodeId, bounds, nodeId);
+          lastKnownNodeBounds.set(nodeId, bounds);
+        } else lastKnownNodeBounds.delete(nodeId);
         for (const edge of graph.getIncidentEdges(nodeId)) affectedEdges.add(edge.id);
       }
       groupByRenderId.delete(groupId);
@@ -1528,6 +1538,7 @@ export function createFlowchartRenderer(
     if (!bounds) {
       clearProxies();
       groupBoundsCache.delete(groupId);
+      lastKnownNodeBounds.delete(groupId);
       groupVisualCache.delete(groupId);
       groupProxyPortLayouts.delete(groupId);
       groupSpatial.remove(groupId);
@@ -1535,8 +1546,11 @@ export function createFlowchartRenderer(
       nodeSpatial.remove(groupId);
       for (const nodeId of previous.memberNodeIds) {
         const node = graph.getNode(nodeId);
-        if (node)
-          nodeSpatial.update(nodeId, nodeBounds(node, getDisplayPosition(nodeId, node)), nodeId);
+        if (node) {
+          const bounds = nodeBounds(node, getDisplayPosition(nodeId, node));
+          nodeSpatial.update(nodeId, bounds, nodeId);
+          lastKnownNodeBounds.set(nodeId, bounds);
+        } else lastKnownNodeBounds.delete(nodeId);
         for (const edge of graph.getIncidentEdges(nodeId)) affectedEdges.add(edge.id);
       }
       return affectedEdges;
@@ -1577,8 +1591,13 @@ export function createFlowchartRenderer(
       visibleGraph.setCollapsedGroup(groupId, previous.memberNodeIds, positionedProxy, proxyPorts);
       cacheNodePorts(positionedProxy, portLayouts);
       canvasOrder.ensure(groupId, 'node');
-      nodeSpatial.update(groupId, nodeBounds(positionedProxy), groupId);
-      for (const nodeId of previous.memberNodeIds) nodeSpatial.remove(nodeId);
+      const proxyBounds = nodeBounds(positionedProxy);
+      nodeSpatial.update(groupId, proxyBounds, groupId);
+      lastKnownNodeBounds.set(groupId, proxyBounds);
+      for (const nodeId of previous.memberNodeIds) {
+        nodeSpatial.remove(nodeId);
+        lastKnownNodeBounds.delete(nodeId);
+      }
     } else {
       groupVisualCache.set(groupId, describeGroup(previous, 'expanded', bounds, []) ?? null);
       groupProxyPortLayouts.delete(groupId);
@@ -1586,10 +1605,14 @@ export function createFlowchartRenderer(
       else visibleGraph.clearCollapsedGroup(groupId, previous.memberNodeIds);
       portAnchors.delete(groupId);
       nodeSpatial.remove(groupId);
+      lastKnownNodeBounds.delete(groupId);
       for (const nodeId of previous.memberNodeIds) {
         const node = graph.getNode(nodeId);
-        if (node)
-          nodeSpatial.update(nodeId, nodeBounds(node, getDisplayPosition(nodeId, node)), nodeId);
+        if (node) {
+          const bounds = nodeBounds(node, getDisplayPosition(nodeId, node));
+          nodeSpatial.update(nodeId, bounds, nodeId);
+          lastKnownNodeBounds.set(nodeId, bounds);
+        }
       }
     }
     return affectedEdges;
@@ -1995,6 +2018,7 @@ export function createFlowchartRenderer(
               fontFamily: item.fontFamily ?? 'system-ui, sans-serif',
               fontSize: item.fontSize,
               fontWeight: String(item.fontWeight ?? '400') as TextStyleFontWeight,
+              align: item.align ?? 'left',
               wordWrap: item.width !== undefined,
               wordWrapWidth: item.width,
             },
@@ -2023,7 +2047,22 @@ export function createFlowchartRenderer(
     const order = canvasOrder.get(id, 'node');
     const textSignature =
       visual?.texts
-        .map((text) => `${text.id}:${text.text}:${text.x}:${text.y}:${text.width}:${text.height}`)
+        .map((text) =>
+          [
+            text.id,
+            text.text,
+            text.x,
+            text.y,
+            text.width,
+            text.height,
+            text.color,
+            text.fontFamily,
+            text.fontSize,
+            text.fontWeight,
+            text.align,
+            text.verticalAlign,
+          ].join(':'),
+        )
         .join('|') ?? '';
     const occlusionKey = `${position.x}:${position.y}:${order}:${visibilityKey}:${textSignature}`;
     if (
@@ -2034,11 +2073,15 @@ export function createFlowchartRenderer(
     )
       return;
 
+    for (const text of registeredNodeTexts.get(view) ?? []) text.visible = true;
     const occlusionStartedAt = performance.now();
     const labels = view.textContainer.children.filter(
       (child): child is Text => child instanceof Text && child.visible,
     );
-    const visibleStatusBadges = view.statusBadges.filter((badge) => badge.visible);
+    const visibleStatusBadges = [
+      ...view.statusBadges.filter((badge) => badge.visible),
+      ...(view.constraintIndicator?.visible ? [view.constraintIndicator] : []),
+    ];
 
     const labelBounds = [
       ...labels.map(
@@ -2068,6 +2111,16 @@ export function createFlowchartRenderer(
           maxY: COLLAPSED_GROUP_EXPAND_BUTTON.y + COLLAPSED_GROUP_EXPAND_BUTTON.height,
         }
       : undefined;
+    const localNodeBounds =
+      view.linkedHandleContainer.children.length > 0 ? getLocalNodeBounds(node) : undefined;
+    const linkedHandleBounds = localNodeBounds
+      ? {
+          minX: localNodeBounds.x,
+          minY: localNodeBounds.y,
+          maxX: localNodeBounds.x + localNodeBounds.width,
+          maxY: localNodeBounds.y + localNodeBounds.height,
+        }
+      : undefined;
     const getOcclusionCandidate = (candidateId: string) => {
       const projected = projectedRenderPlan.getNode(candidateId);
       const candidateNode = getDisplayNode(candidateId);
@@ -2090,6 +2143,7 @@ export function createFlowchartRenderer(
       position,
       order,
       labels: labelBounds,
+      linkedHandleBounds,
       control: controlBounds,
       history: canvasOrder.historyEntries,
       getCurrentOrder: (candidateId) => canvasOrder.get(candidateId, 'node'),
@@ -2127,14 +2181,48 @@ export function createFlowchartRenderer(
             .fill(themeColors.white);
         }
       }
-      if (!mask.parent) view.textContainer.addChild(mask);
+      if (!mask.parent) view.container.addChild(mask);
       view.overlapMask = mask;
       view.textContainer.mask = mask;
     } else if (view.overlapMask) {
       view.textContainer.mask = null;
-      view.textContainer.removeChild(view.overlapMask);
+      view.container.removeChild(view.overlapMask);
       view.overlapMask.destroy();
       view.overlapMask = null;
+    }
+
+    if (linkedHandleBounds) {
+      const linkedHandleFragments = layout.linkedHandleFragments ?? [];
+      const needsLinkedHandleMask =
+        linkedHandleFragments.length !== 1 ||
+        !containsBounds(linkedHandleFragments[0], linkedHandleBounds);
+      if (needsLinkedHandleMask) {
+        const mask = view.linkedHandleMask ?? new Graphics();
+        mask.clear();
+        for (const fragment of linkedHandleFragments) {
+          mask
+            .rect(
+              fragment.minX,
+              fragment.minY,
+              fragment.maxX - fragment.minX,
+              fragment.maxY - fragment.minY,
+            )
+            .fill(themeColors.white);
+        }
+        if (!mask.parent) view.container.addChild(mask);
+        view.linkedHandleMask = mask;
+        view.linkedHandleContainer.mask = mask;
+      } else if (view.linkedHandleMask) {
+        view.linkedHandleContainer.mask = null;
+        view.container.removeChild(view.linkedHandleMask);
+        view.linkedHandleMask.destroy();
+        view.linkedHandleMask = null;
+      }
+    } else if (view.linkedHandleMask) {
+      view.linkedHandleContainer.mask = null;
+      view.container.removeChild(view.linkedHandleMask);
+      view.linkedHandleMask.destroy();
+      view.linkedHandleMask = null;
     }
 
     if (controlBounds) {
@@ -2154,18 +2242,18 @@ export function createFlowchartRenderer(
             )
             .fill(themeColors.white);
         }
-        if (!mask.parent) view.controlContainer.addChild(mask);
+        if (!mask.parent) view.container.addChild(mask);
         view.controlMask = mask;
         view.controlContainer.mask = mask;
       } else if (view.controlMask) {
         view.controlContainer.mask = null;
-        view.controlContainer.removeChild(view.controlMask);
+        view.container.removeChild(view.controlMask);
         view.controlMask.destroy();
         view.controlMask = null;
       }
     } else if (view.controlMask) {
       view.controlContainer.mask = null;
-      view.controlContainer.removeChild(view.controlMask);
+      view.container.removeChild(view.controlMask);
       view.controlMask.destroy();
       view.controlMask = null;
     }
@@ -2198,8 +2286,16 @@ export function createFlowchartRenderer(
     bounds: Bounds | readonly Bounds[],
     include: readonly string[] = [],
   ) {
-    const areas = Array.isArray(bounds) ? bounds : [bounds];
-    const ids = collectOcclusionRefreshIds(areas, (area) => nodeSpatial.query(area), include);
+    const cameraBounds = getCameraBounds();
+    const areas = (Array.isArray(bounds) ? bounds : [bounds]).filter((area) =>
+      boundsIntersect(area, cameraBounds),
+    );
+    if (areas.length === 0 && include.length === 0) return;
+    const ids = collectOcclusionRefreshIds(
+      areas,
+      (regions) => nodeSpatial.queryMany(regions),
+      include,
+    );
     for (const id of ids) {
       if (cameraVisibleNodeIds.has(id)) updateNodeText(id, true);
     }
@@ -3534,7 +3630,14 @@ export function createFlowchartRenderer(
     const firstMember = pending.memberIds.find((id) => graph.getNode(id));
     if (!firstMember) return true;
     semanticEvents.onGroupInteraction?.(pending.groupId, 'drag');
-    nodeDrag.startAt(firstMember, pending.startWorld, pending.memberIds, pending.groupId);
+    nodeDrag.startAt(
+      firstMember,
+      pending.startWorld,
+      pending.memberIds,
+      pending.groupId,
+      pending.startGlobal,
+      true,
+    );
     nodeDrag.move(event);
     updateAutoPan(event.global);
     return true;
@@ -3790,7 +3893,6 @@ export function createFlowchartRenderer(
     }
     if (interaction.selection && interaction.boxSelection && event.button === 0 && event.shiftKey) {
       selectionController.begin(point, event.altKey ? 'partial' : 'full');
-      setSelection(null);
       drawSelectionBox();
       updateAutoPan(event.global);
       event.stopPropagation();
@@ -3798,7 +3900,9 @@ export function createFlowchartRenderer(
       return true;
     }
     if (connectionController.getPendingClick()) cancelConnection();
-    if (interaction.selection) setSelection(null);
+    if (interaction.selection && event.button === 0) {
+      canvasTapActivation.begin(event.global, () => setSelection(null));
+    }
     return false;
   }
 
@@ -4316,10 +4420,20 @@ export function createFlowchartRenderer(
     const graphUpdateStartedAt = performance.now();
     const selectionBeforeGraphChange = selection;
     const selectedNodesBeforeGraphChange = new Set(selectedNodeIds);
+    const nodeOcclusionRefreshBounds: Bounds[] = [];
+    const nodeOcclusionRefreshIds = new Set<string>();
     const movedNodes: { readonly id: string; readonly x: number; readonly y: number }[] = [];
+    for (const id of change.removedNodeIds) {
+      const previousBounds = lastKnownNodeBounds.get(id);
+      if (previousBounds) nodeOcclusionRefreshBounds.push(previousBounds);
+      nodeOcclusionRefreshIds.add(id);
+    }
     for (const id of [...change.addedNodeIds, ...change.changedNodeIds]) {
       const node = graph.getNode(id);
       if (!node) continue;
+      const previousBounds = lastKnownNodeBounds.get(id);
+      if (previousBounds) nodeOcclusionRefreshBounds.push(previousBounds);
+      nodeOcclusionRefreshIds.add(id);
       const previous = lastKnownNodePositions.get(id);
       if (previous && (previous.x !== node.x || previous.y !== node.y))
         movedNodes.push({ id, x: node.x, y: node.y });
@@ -4396,6 +4510,7 @@ export function createFlowchartRenderer(
     meshRenderer.batchUpdates(() => {
       for (const id of change.removedNodeIds) {
         nodeSpatial.remove(id);
+        lastKnownNodeBounds.delete(id);
         portAnchors.delete(id);
         previewPositions.delete(id);
         for (const edge of graph.getIncidentEdges(id)) edgeCurveCache.delete(edge.id);
@@ -4419,9 +4534,15 @@ export function createFlowchartRenderer(
         }
         cacheNodePorts(node);
         const displayNode = getDisplayNode(id);
-        if (displayNode)
-          nodeSpatial.update(id, nodeBounds(displayNode, getDisplayPosition(id, displayNode)), id);
-        else nodeSpatial.remove(id);
+        if (displayNode) {
+          const bounds = nodeBounds(displayNode, getDisplayPosition(id, displayNode));
+          nodeSpatial.update(id, bounds, id);
+          lastKnownNodeBounds.set(id, bounds);
+          nodeOcclusionRefreshBounds.push(bounds);
+        } else {
+          nodeSpatial.remove(id);
+          lastKnownNodeBounds.delete(id);
+        }
         const view = nodeViews.get(id);
         if (view && displayNode) {
           const collapsedGroup = visibleGraph.isCollapsedGroup(id);
@@ -4551,11 +4672,16 @@ export function createFlowchartRenderer(
       lastCameraBounds = null;
       lastOverscanBounds = null;
       syncVisibleViews();
-      if (groupOcclusionRefreshBounds.length > 0) {
-        refreshNodeTextOverlaps(groupOcclusionRefreshBounds, [...groupOcclusionRefreshIds]);
-      }
-      for (const id of changedNodes) {
-        if (overscanNodeIds.has(id)) updateNodeText(id, true);
+      const occlusionRefreshBounds = [
+        ...nodeOcclusionRefreshBounds,
+        ...groupOcclusionRefreshBounds,
+      ];
+      const occlusionRefreshIds = new Set([
+        ...nodeOcclusionRefreshIds,
+        ...groupOcclusionRefreshIds,
+      ]);
+      if (occlusionRefreshBounds.length > 0) {
+        refreshNodeTextOverlaps(occlusionRefreshBounds, [...occlusionRefreshIds]);
       }
       syncGroupViews(getCameraBounds());
       invalidate();
@@ -4759,7 +4885,12 @@ export function createFlowchartRenderer(
     canvasOrder.ensure(node.id, 'node');
     cacheNodePorts(node);
     lastKnownNodePositions.set(node.id, { x: node.x, y: node.y });
-    if (getDisplayNode(node.id)) nodeSpatial.insert(node.id, nodeBounds(node), node.id);
+    const displayNode = getDisplayNode(node.id);
+    if (displayNode) {
+      const bounds = nodeBounds(displayNode, getDisplayPosition(node.id, displayNode));
+      nodeSpatial.insert(node.id, bounds, node.id);
+      lastKnownNodeBounds.set(node.id, bounds);
+    }
   }
   for (const edge of graph.getEdges()) {
     edgeOrder.set(edge.id, nextEdgeOrder++);

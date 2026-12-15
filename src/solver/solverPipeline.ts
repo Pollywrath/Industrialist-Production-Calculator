@@ -16,7 +16,7 @@ import {
 } from './temperaturePropagator';
 import { computeResolvedProducts } from '../utils/productResolver';
 import { createGraphResolutionContext } from '../utils/graphResolutionContext';
-import { buildHandleId } from '../utils/idGenerator';
+import { buildHandleId, parseHandleId } from '../utils/idGenerator';
 import {
   areRatesEquivalent as areRateValuesEquivalent,
   normalizeSolverRate,
@@ -131,7 +131,8 @@ function hasMeaningfulOverrides(
 
 function hasFlowDependentRecipes(nodes: ReactFlowNode[]): boolean {
   for (let i = 0; i < nodes.length; i++) {
-    if (getSpecialRecipe(nodes[i].data.recipeId)?.flowDependentInputs) {
+    const specialRecipe = getSpecialRecipe(nodes[i].data.recipeId, nodes[i].data.gameVersion);
+    if (specialRecipe?.flowDependentInputs || specialRecipe?.linkedFlowStreams?.length) {
       return true;
     }
   }
@@ -388,14 +389,33 @@ export function solveFlowPipeline(
     const settings =
       nodeOverrides || node.data.settings ? { ...node.data.settings, ...nodeOverrides } : undefined;
 
+    const resolutionHelpers = resolutionContext.createHelpers(nodeId);
     const helpers = {
+      flowRatesResolved: true,
+      machineCount: node.data.machineCount ?? 1,
       resolveProduct: (side: 'input' | 'output', index: number): string => {
         const handleId = buildHandleId(nodeId, side, index);
         return finalResult.resolvedProducts[handleId] ?? '';
       },
       hasConnection: (side: 'input' | 'output', index: number): boolean => {
+        return resolutionHelpers.hasConnection(side, index);
+      },
+      getConnectionOrder: resolutionHelpers.getConnectionOrder,
+      getConnectedRate: (side: 'input' | 'output', index: number): number => {
         const handleId = buildHandleId(nodeId, side, index);
-        return (resolutionContext.edgeLookup.get(handleId)?.length ?? 0) > 0;
+        const connectedEdges = resolutionContext.edgeLookup.get(handleId) ?? [];
+        return connectedEdges.reduce((total, edge) => {
+          const otherHandleId = side === 'input' ? edge.sourceHandle : edge.targetHandle;
+          if (!otherHandleId) return total;
+          const parsed = parseHandleId(otherHandleId);
+          if (!parsed) return total;
+          const otherFlows = finalResult.results.get(side === 'input' ? edge.source : edge.target);
+          const flow =
+            side === 'input'
+              ? otherFlows?.outputFlows[parsed.index]
+              : otherFlows?.inputFlows[parsed.index];
+          return total + (flow?.rate ?? 0);
+        }, 0);
       },
       getFlowRate: (side: 'input' | 'output', index: number): number => {
         const handleId = buildHandleId(nodeId, side, index);
@@ -408,6 +428,7 @@ export function solveFlowPipeline(
       temperatureInputOverrides: finalResult.inputTemps[nodeId],
       suppressStoreTemperatureOverrides: true,
       globalSettings,
+      gameVersion: node.data.gameVersion,
     });
 
     if (recipe) {

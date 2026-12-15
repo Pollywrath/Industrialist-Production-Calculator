@@ -7,7 +7,10 @@ import type {
   RecipeOutput,
   Research,
 } from '../types/data';
-import { CANONICAL_CATEGORY_MAP, isValidTaxonomy } from './taxonomyData';
+import { DEFAULT_GAME_VERSION, isGameVersion } from '../data/gameVersions';
+import type { GameVersion } from '../data/gameVersions';
+import { getDifficultyOptionsForVersion } from '../data/versionManifest';
+import { getTaxonomyForVersion, isValidTaxonomy } from './taxonomyData';
 import { validateModularConsistency } from './modularMachineFactory';
 
 export interface ValidationError {
@@ -87,6 +90,13 @@ export function validateProduct(product: unknown): ValidationResult {
     });
   }
 
+  if (p.shc !== undefined && (typeof p.shc !== 'number' || !Number.isFinite(p.shc) || p.shc <= 0)) {
+    errors.push({
+      field: 'shc',
+      message: 'Specific heat capacity must be a finite number greater than 0',
+    });
+  }
+
   if (p.type !== 'Item' && p.type !== 'Fluid') {
     errors.push({
       field: 'type',
@@ -113,6 +123,7 @@ export function validateMachine(
   validResearchIds?: Set<string>,
   validMachineIds?: Set<string>,
   isVirtualModular = false,
+  targetVersion?: GameVersion,
 ): ValidationResult {
   const errors: ValidationError[] = [];
 
@@ -124,6 +135,9 @@ export function validateMachine(
   }
 
   const m = machine as Partial<Machine> & Record<string, unknown>;
+  const taxonomyVersion =
+    targetVersion ?? (isGameVersion(m.version) ? m.version : DEFAULT_GAME_VERSION);
+  const categoryMap = getTaxonomyForVersion(taxonomyVersion);
 
   if (typeof m.id !== 'string' || !m.id.trim()) {
     errors.push({ field: 'id', message: 'ID must be a non-empty string' });
@@ -214,6 +228,43 @@ export function validateMachine(
     errors.push({ field: 'sandboxPlusOnly', message: 'Sandbox+ Only must be a boolean' });
   }
 
+  if (m.availability !== undefined) {
+    if (!m.availability || typeof m.availability !== 'object' || Array.isArray(m.availability)) {
+      errors.push({ field: 'availability', message: 'Availability rules must be an object' });
+    } else {
+      const availability = m.availability as Record<string, unknown>;
+      if (
+        availability.requiresOreNodesEnabled !== undefined &&
+        typeof availability.requiresOreNodesEnabled !== 'boolean'
+      ) {
+        errors.push({
+          field: 'availability.requiresOreNodesEnabled',
+          message: 'Requires Ore Nodes Enabled must be a boolean',
+        });
+      }
+      if (availability.unavailableIn !== undefined) {
+        if (!Array.isArray(availability.unavailableIn)) {
+          errors.push({
+            field: 'availability.unavailableIn',
+            message: 'Unavailable Difficulties must be an array',
+          });
+        } else {
+          const availableDifficulties = new Set<string>(
+            getDifficultyOptionsForVersion(taxonomyVersion).map(({ value }) => value),
+          );
+          availability.unavailableIn.forEach((difficulty, index) => {
+            if (typeof difficulty !== 'string' || !availableDifficulties.has(difficulty)) {
+              errors.push({
+                field: `availability.unavailableIn[${index}]`,
+                message: `Difficulty "${String(difficulty)}" is not defined for V${taxonomyVersion}`,
+              });
+            }
+          });
+        }
+      }
+    }
+  }
+
   if (m.requiresManualOperation !== undefined && typeof m.requiresManualOperation !== 'boolean') {
     errors.push({
       field: 'requiresManualOperation',
@@ -236,10 +287,10 @@ export function validateMachine(
       message: 'Category must be a non-empty string',
     });
   } else if (m.category !== 'Removed') {
-    if (!Object.prototype.hasOwnProperty.call(CANONICAL_CATEGORY_MAP, m.category)) {
+    if (!Object.prototype.hasOwnProperty.call(categoryMap, m.category)) {
       errors.push({
         field: 'category',
-        message: `Category "${m.category}" is invalid. Must be one of: ${Object.keys(CANONICAL_CATEGORY_MAP).join(', ')}`,
+        message: `Category "${m.category}" is invalid. Must be one of: ${Object.keys(categoryMap).join(', ')}`,
       });
     } else {
       if (typeof m.subcategory !== 'string' || !m.subcategory.trim()) {
@@ -247,8 +298,8 @@ export function validateMachine(
           field: 'subcategory',
           message: 'Subcategory must be a non-empty string',
         });
-      } else if (!isValidTaxonomy(m.category, m.subcategory)) {
-        const allowedSubs = CANONICAL_CATEGORY_MAP[m.category];
+      } else if (!isValidTaxonomy(m.category, m.subcategory, taxonomyVersion)) {
+        const allowedSubs = categoryMap[m.category];
         errors.push({
           field: 'subcategory',
           message: `Subcategory "${m.subcategory}" is invalid for category "${m.category}". Must be one of: ${allowedSubs.join(', ')}`,
@@ -450,10 +501,15 @@ export function validateRecipe(
           message: `Product ID "${inp.product_id}" does not exist in product database`,
         });
       }
-      if (typeof inp.quantity !== 'number' || !Number.isFinite(inp.quantity) || inp.quantity <= 0) {
+      if (
+        typeof inp.quantity !== 'number' ||
+        !Number.isFinite(inp.quantity) ||
+        inp.quantity < 0 ||
+        (inp.quantity === 0 && inp.allowZeroQuantity !== true)
+      ) {
         errors.push({
           field: `inputs[${idx}].quantity`,
-          message: 'Quantity must be a number greater than 0',
+          message: 'Quantity must be greater than 0 unless zero is explicitly allowed',
         });
       }
       if (
@@ -544,10 +600,15 @@ export function validateRecipe(
           message: `Product ID "${out.product_id}" does not exist in product database`,
         });
       }
-      if (typeof out.quantity !== 'number' || !Number.isFinite(out.quantity) || out.quantity <= 0) {
+      if (
+        typeof out.quantity !== 'number' ||
+        !Number.isFinite(out.quantity) ||
+        out.quantity < 0 ||
+        (out.quantity === 0 && out.allowZeroQuantity !== true)
+      ) {
         errors.push({
           field: `outputs[${idx}].quantity`,
-          message: 'Quantity must be a number greater than 0',
+          message: 'Quantity must be greater than 0 unless zero is explicitly allowed',
         });
       }
       if (typeof out.temperature !== 'number' || !Number.isFinite(out.temperature)) {

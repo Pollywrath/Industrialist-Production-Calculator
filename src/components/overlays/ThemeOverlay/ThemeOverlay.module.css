@@ -117,6 +117,12 @@
   gap: 12px;
 }
 
+.renderer-option-indicators {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .renderer-option-label {
   font-size: 12px;
   font-weight: 700;
@@ -126,6 +132,18 @@
 .renderer-option-status {
   font-size: 10px;
   color: var(--theme-color-text-dim);
+}
+
+.renderer-option-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--theme-color-primary-dark);
+  background: var(--theme-color-primary);
+  border-radius: 4px;
 }
 
 .renderer-option-description {

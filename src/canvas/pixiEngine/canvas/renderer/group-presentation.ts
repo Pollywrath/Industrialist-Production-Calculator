@@ -273,7 +273,7 @@ export class GroupPresentationController {
         .moveTo(0, GROUP_HEADER_HEIGHT)
         .lineTo(bounds.width, GROUP_HEADER_HEIGHT)
         .stroke({ color: themeColors.divider, width: 1, alpha: themeColors.dividerAlpha });
-      drawMenuControl(view.chrome, bounds.width - 34, 9, themeColors);
+      drawMenuControl(view.chrome, bounds.width - 34, (GROUP_HEADER_HEIGHT - 24) / 2, themeColors);
     }
     view.title.text = group.label;
     view.title.position.set(12, GROUP_HEADER_HEIGHT / 2);
@@ -299,7 +299,13 @@ export class GroupPresentationController {
           drawVisualShape(view.selectionOutline, shape, control.fill ?? 'buttonBackground', false);
           drawVisualShape(view.selectionOutline, shape, control.stroke ?? 'buttonBorder', true);
         }
-      } else drawMenuControl(view.selectionOutline, bounds.width - 34, 9, themeColors);
+      } else
+        drawMenuControl(
+          view.selectionOutline,
+          bounds.width - 34,
+          (GROUP_HEADER_HEIGHT - 24) / 2,
+          themeColors,
+        );
     }
   }
 
@@ -315,6 +321,7 @@ export class GroupPresentationController {
           fontFamily: item.fontFamily ?? 'system-ui, sans-serif',
           fontSize: item.fontSize,
           fontWeight: String(item.fontWeight ?? '400') as TextStyleFontWeight,
+          align: item.align ?? 'left',
           wordWrap: item.width !== undefined,
           wordWrapWidth: item.width,
         },
@@ -438,7 +445,7 @@ function drawVisualShape(
 
 export function isExpandedGroupMenuAtPoint(bounds: GroupBounds, point: Point) {
   const controlX = bounds.x + bounds.width - 34;
-  const controlY = bounds.y + 9;
+  const controlY = bounds.y + (GROUP_HEADER_HEIGHT - 24) / 2;
   return (
     point.x >= controlX &&
     point.x <= controlX + 24 &&

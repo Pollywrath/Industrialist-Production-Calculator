@@ -1,5 +1,6 @@
 import type { Machine } from '../types/data';
 import { getSpecialRecipe } from '../data/registry';
+import type { GameVersion } from '../data/gameVersions';
 
 export function createVirtualModularMachine(
   subcategory: string,
@@ -68,7 +69,7 @@ export function validateModularConsistency(machines: Machine[]): {
   };
 }
 
-export function buildVirtualModularMachines(machines: Machine[]): Machine[] {
+export function buildVirtualModularMachines(machines: Machine[], version?: GameVersion): Machine[] {
   const modularSubcategories = ['Modular Diesel Engine', 'Modular Turbine', 'Tree Farm'];
   const modularComponents = machines.filter((m) => m.category === 'Modular');
 
@@ -76,7 +77,7 @@ export function buildVirtualModularMachines(machines: Machine[]): Machine[] {
     const componentMachines = modularComponents.filter((m) => m.subcategory === subcategory);
     const virtualMachineId = `m_${subcategory.toLowerCase().replace(/\s+/g, '_')}`;
     const specialRecipeId = virtualMachineId.replace('m_', 'r_') + '_01';
-    const specialRecipe = getSpecialRecipe(specialRecipeId);
+    const specialRecipe = getSpecialRecipe(specialRecipeId, version);
     const defaultRecipeCost = specialRecipe?.computeMachineCost
       ? specialRecipe.computeMachineCost(
           Object.entries(specialRecipe.settings).reduce(

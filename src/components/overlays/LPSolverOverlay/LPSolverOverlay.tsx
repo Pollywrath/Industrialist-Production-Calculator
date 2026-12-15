@@ -23,6 +23,7 @@ import {
   type AutocompletePlan,
 } from '../../../solver/autocomplete';
 import { getMachine, getProductName, resolveActiveRecipe } from '../../../data/lookup';
+import { LEGACY_GAME_VERSION } from '../../../data/gameVersions';
 import { INDUS_LOGO_SRC } from '../../../data/productIcons';
 import {
   formatCurrency,
@@ -35,6 +36,7 @@ import {
 import { ceilMachineCount, hasMeaningfulMachineCountDifference } from '../../../utils/precision';
 import { isRecipeNode } from '../../../types/nodes';
 import { constrainMachineCount } from '../../../utils/machineCountConstraint';
+import { addProductVersionLabel } from '../../../utils/productVersionLabel';
 import styles from './LPSolverOverlay.module.css';
 import { ALL_TIPS } from '../HelpOverlay/tips';
 import { OptimizationConfigurePanel } from './OptimizationConfigurePanel';
@@ -112,6 +114,8 @@ function summarizeObjectives(
 export function LPSolverOverlay() {
   const isLPSolverOpen = useUIStore((s) => s.isLPSolverOpen);
   const setIsLPSolverOpen = useUIStore((s) => s.setIsLPSolverOpen);
+  const currentGameVersion = useGlobalSettingsStore((s) => s.settings.gameVersion);
+  const nodesMap = useFlowStore((s) => s.nodesMap);
 
   const [solverState, setSolverState] = useState<'configure' | 'solving' | 'results' | 'failed'>(
     'configure',
@@ -121,6 +125,9 @@ export function LPSolverOverlay() {
   const [tipIndex, setTipIndex] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [autocompleteDebugReport, setAutocompleteDebugReport] = useState<string | null>(null);
+  const [roundedCountRefinementWarning, setRoundedCountRefinementWarning] = useState<string | null>(
+    null,
+  );
   const [failureDiagnostics, setFailureDiagnostics] = useState<RatioFailureDiagnostics | null>(
     null,
   );
@@ -131,6 +138,18 @@ export function LPSolverOverlay() {
   const [resultMode, setResultMode] = useState<OptimizationConfiguration['mode']>('ratios');
   const [resultMachineCountBasis, setResultMachineCountBasis] =
     useState<OptimizationConfiguration['machineCountBasis']>('whole');
+
+  const formatDiagnosticProduct = (nodeId: string, productId: string) => {
+    const node = nodesMap.get(nodeId);
+    const productVersion = isRecipeNode(node)
+      ? (node.data.gameVersion ?? LEGACY_GAME_VERSION)
+      : LEGACY_GAME_VERSION;
+    return addProductVersionLabel(
+      getProductName(productId, productVersion),
+      productVersion,
+      currentGameVersion,
+    );
+  };
 
   const [objectiveSummary, setObjectiveSummary] = useState<ObjectiveSummaryComparison | null>(null);
 
@@ -149,6 +168,7 @@ export function LPSolverOverlay() {
       setTipIndex(0);
       setErrorMsg('');
       setAutocompleteDebugReport(null);
+      setRoundedCountRefinementWarning(null);
       setFailureDiagnostics(null);
       setSolverProgress(null);
       setChanges([]);
@@ -197,6 +217,7 @@ export function LPSolverOverlay() {
     setSolverProgress(null);
     setErrorMsg('');
     setAutocompleteDebugReport(null);
+    setRoundedCountRefinementWarning(null);
     setFailureDiagnostics(null);
     setAutocompletePlan(null);
     setResultMode(configuration.mode);
@@ -235,7 +256,12 @@ export function LPSolverOverlay() {
           if (res.telemetry) {
             console.info('[Autocomplete Overlay] Solver telemetry:', res.telemetry);
           }
-          if (!res.feasible || res.debugTrace) {
+          if (
+            !res.feasible ||
+            res.debugTrace ||
+            res.roundedCountRefinementApplied ||
+            res.roundedCountRefinementWarning
+          ) {
             setAutocompleteDebugReport(
               JSON.stringify(
                 {
@@ -260,7 +286,10 @@ export function LPSolverOverlay() {
                     })),
                   },
                   solverTelemetry: res.telemetry,
+                  roundedCountRefinementApplied: res.roundedCountRefinementApplied,
+                  roundedCountRefinementWarning: res.roundedCountRefinementWarning,
                   failureDiagnostics: res.diagnostics,
+                  verificationDeficits: res.verificationDeficits,
                   coupledRecipePasses: res.debugTrace,
                   coupledStateCycle: res.debugCycle,
                   cycleRecoveryAttempts: res.cycleRecoveryAttempts,
@@ -278,6 +307,10 @@ export function LPSolverOverlay() {
             setSolverState('failed');
             return;
           }
+          setResultMachineCountBasis(
+            res.roundedCountRefinementApplied ? 'whole' : configuration.machineCountBasis,
+          );
+          setRoundedCountRefinementWarning(res.roundedCountRefinementWarning ?? null);
           if (res.plan.warnings.length > 0) {
             console.warn('[Autocomplete Overlay] Candidate warnings:', res.plan.warnings);
           }
@@ -296,12 +329,16 @@ export function LPSolverOverlay() {
               proposedNode.data.recipeId,
               proposedNode.data.settings,
               proposedNode.id,
+              undefined,
+              { gameVersion: proposedNode.data.gameVersion },
             );
             if (!recipe) continue;
             nodeChanges.push({
               id: node.id,
               recipeName: recipe.name,
-              machineName: getMachine(recipe.machine_id)?.name ?? recipe.machine_id,
+              machineName:
+                getMachine(recipe.machine_id, proposedNode.data.gameVersion)?.name ??
+                recipe.machine_id,
               currentCount,
               proposedCount,
             });
@@ -309,12 +346,21 @@ export function LPSolverOverlay() {
           for (const nodeId of res.plan.addedNodeIds) {
             const node = planNodeMap.get(nodeId);
             if (!node) continue;
-            const recipe = resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id);
+            const recipe = resolveActiveRecipe(
+              node.data.recipeId,
+              node.data.settings,
+              node.id,
+              undefined,
+              {
+                gameVersion: node.data.gameVersion,
+              },
+            );
             if (!recipe) continue;
             nodeChanges.push({
               id: node.id,
               recipeName: recipe.name,
-              machineName: getMachine(recipe.machine_id)?.name ?? recipe.machine_id,
+              machineName:
+                getMachine(recipe.machine_id, node.data.gameVersion)?.name ?? recipe.machine_id,
               currentCount: 0,
               proposedCount: node.data.machineCount ?? 0,
               isNew: true,
@@ -433,14 +479,22 @@ export function LPSolverOverlay() {
         const machineCountsToApply: Record<string, number> = {};
 
         for (const node of nodes) {
-          const recipe = resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id);
+          const recipe = resolveActiveRecipe(
+            node.data.recipeId,
+            node.data.settings,
+            node.id,
+            undefined,
+            {
+              gameVersion: node.data.gameVersion,
+            },
+          );
           if (!recipe) continue;
 
           const currentCount = node.data.machineCount ?? 0;
           const propCount = constrainMachineCount(node.data, res.machineCounts[node.id] ?? 0);
 
           if (hasMeaningfulMachineCountDifference(currentCount, propCount)) {
-            const machine = getMachine(recipe.machine_id);
+            const machine = getMachine(recipe.machine_id, node.data.gameVersion);
             nodeChanges.push({
               id: node.id,
               recipeName: recipe.name || 'Unknown',
@@ -575,6 +629,7 @@ export function LPSolverOverlay() {
     setTipIndex(0);
     setErrorMsg('');
     setAutocompleteDebugReport(null);
+    setRoundedCountRefinementWarning(null);
     setFailureDiagnostics(null);
     setSolverProgress(null);
     setChanges([]);
@@ -725,7 +780,9 @@ export function LPSolverOverlay() {
                             </div>
                             <div className={styles['deficiency-card-meta']}>
                               <span>Cause: {formatCauseLabel(cause.kind)}</span>
-                              <span>Product: {getProductName(cause.productId)}</span>
+                              <span>
+                                Product: {formatDiagnosticProduct(cause.nodeId, cause.productId)}
+                              </span>
                               <span>{formatRootCauseRate(cause)}</span>
                               <span>
                                 Blocks: {formatNodeLabel(cause.blockedInputNodeId)} input{' '}
@@ -779,6 +836,13 @@ export function LPSolverOverlay() {
             </div>
 
             <div className={styles['results-content']}>
+              {roundedCountRefinementWarning && (
+                <div className={styles['config-validation']}>
+                  <span className={styles['validation-warning']}>
+                    {roundedCountRefinementWarning}
+                  </span>
+                </div>
+              )}
               {changes.length === 0 ? (
                 <div className={styles['no-changes-msg']}>
                   {resultMode === 'autocomplete'

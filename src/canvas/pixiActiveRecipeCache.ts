@@ -5,13 +5,15 @@ export interface PixiRecipeResolutionHelpers {
   resolveProduct(side: 'input' | 'output', index: number): string;
   hasConnection(side: 'input' | 'output', index: number): boolean;
   getFlowRate(side: 'input' | 'output', index: number): number;
+  getConnectionOrder(side: 'input' | 'output', index: number): number | undefined;
+  flowRatesResolved?: boolean;
 }
 
 interface RecipeDependency {
-  readonly method: keyof PixiRecipeResolutionHelpers;
+  readonly method: 'resolveProduct' | 'hasConnection' | 'getFlowRate' | 'getConnectionOrder';
   readonly side: 'input' | 'output';
   readonly index: number;
-  readonly value: string | boolean | number;
+  readonly value: string | boolean | number | undefined;
 }
 
 interface CacheEntry {
@@ -88,6 +90,8 @@ export function createPixiActiveRecipeCache() {
           dependencies.push({ method: 'getFlowRate', side, index, value });
           return value;
         },
+        getConnectionOrder: helpers.getConnectionOrder,
+        flowRatesResolved: helpers.flowRatesResolved,
       };
       const recipe = resolve(trackedHelpers);
       if (recipe) {

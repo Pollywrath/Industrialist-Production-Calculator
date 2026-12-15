@@ -1,4 +1,5 @@
-import { calculateBalancedRate } from '../solver/systemicBalancer';
+import { calculateBalancedMachineCount } from '../solver/systemicBalancer';
+import { getSpecialRecipe } from '../data/registry';
 import { useDataStore } from '../stores/useDataStore';
 import { useFlowResultStore } from '../stores/useFlowResultStore';
 import { useFlowStore } from '../stores/useFlowStore';
@@ -6,7 +7,7 @@ import { useGlobalSettingsStore } from '../stores/useGlobalSettingsStore';
 import { isRecipeNode, type HandleRef } from '../types/nodes';
 import { buildHandleId } from '../utils/idGenerator';
 import { constrainMachineCount } from '../utils/machineCountConstraint';
-import { calculateMachineCountFromRate } from '../utils/recipeComputation';
+import { getLinkedFlowStreamForPort } from '../utils/linkedFlow';
 
 export function applyConnectedPortRate(nodeId: string, ref: HandleRef): boolean {
   const flow = useFlowStore.getState();
@@ -26,7 +27,13 @@ export function applyConnectedPortRate(nodeId: string, ref: HandleRef): boolean 
 
   const entries = ref.side === 'input' ? recipe.inputs : recipe.outputs;
   const entry = entries[ref.index];
-  if (!entry || entry.quantity <= 0) return false;
+  const linkedFlowStream = getLinkedFlowStreamForPort(
+    recipe,
+    getSpecialRecipe(node.data.recipeId, node.data.gameVersion),
+    ref.side,
+    ref.index,
+  );
+  if (!entry || (entry.quantity <= 0 && !linkedFlowStream)) return false;
 
   const recipeNodes = flow.nodes.filter(isRecipeNode);
   const recipeNodeIds = new Set(recipeNodes.map((recipeNode) => recipeNode.id));
@@ -44,19 +51,19 @@ export function applyConnectedPortRate(nodeId: string, ref: HandleRef): boolean 
     string,
     unknown
   >;
-  const balancedRate = calculateBalancedRate(
-    nodeId,
-    ref,
-    recipe,
-    recipeNodes,
-    recipeEdges,
-    result.results,
-    result.resolvedProducts,
-    globalSettings,
-  );
   const machineCount = constrainMachineCount(
     node.data,
-    calculateMachineCountFromRate(balancedRate, recipe.cycle_time, entry.quantity),
+    calculateBalancedMachineCount(
+      nodeId,
+      ref,
+      recipe,
+      recipeNodes,
+      recipeEdges,
+      result.results,
+      result.resolvedProducts,
+      globalSettings,
+      result.nodeRecipes,
+    ),
   );
   useFlowStore.getState().updateNodeData(nodeId, { machineCount });
   return true;

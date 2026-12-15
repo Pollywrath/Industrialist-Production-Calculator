@@ -7,6 +7,7 @@ import { RecipeNodeIO } from './RecipeNodeIO';
 import styles from './RecipeNode.module.css';
 import { useUIStore } from '../../../../stores/useUIStore';
 import { useFlowStore } from '../../../../stores/useFlowStore';
+import { useGlobalSettingsStore } from '../../../../stores/useGlobalSettingsStore';
 import { LoadingScreen } from '../../../shared/LoadingScreen';
 import { overlayPrefetchCache, type NodeEditorProps } from '../../overlayPrefetchCache';
 
@@ -37,6 +38,11 @@ import {
 import { useDataStore } from '../../../../stores/useDataStore';
 import { useFlowResultStore } from '../../../../stores/useFlowResultStore';
 import { getSpecialRecipe } from '../../../../data/registry';
+import {
+  requiresManualRecipeNodeVersionUpdate,
+  updateRecipeNodeToVersion,
+} from '../../../../utils/recipeNodeVersion';
+import { needsRecipeNodeWarningBackground } from '../../../../utils/recipeNodeWarning';
 
 export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
   const isEditorOpen = useUIStore((s) => s.nodeEditorOpenId === id);
@@ -47,10 +53,21 @@ export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
   const NodeEditor = overlayPrefetchCache.NodeEditor;
 
   const dbVersion = useDataStore((s) => s.dbVersion);
+  const globalSettings = useGlobalSettingsStore((s) => s.settings);
+  const currentGameVersion = globalSettings.gameVersion;
+  const needsManualVersionUpdate = requiresManualRecipeNodeVersionUpdate(
+    { id, data },
+    currentGameVersion,
+  );
+  const needsWarningBackground = needsRecipeNodeWarningBackground({ id, data }, globalSettings);
 
   const committedRecipe = useFlowResultStore((s) => s.nodeRecipes[id]);
   const liveRecipe =
-    dbVersion !== -1 ? resolveActiveRecipe(data.recipeId, data.settings, id) : undefined;
+    dbVersion !== -1
+      ? resolveActiveRecipe(data.recipeId, data.settings, id, undefined, {
+          gameVersion: data.gameVersion,
+        })
+      : undefined;
   const flowResultGraphVersion = useFlowResultStore((s) => s.graphVersion);
   const flowResultDataDbVersion = useFlowResultStore((s) => s.dataDbVersion);
   const currentGraphVersion = useFlowStore((s) => s.graphVersion);
@@ -68,7 +85,7 @@ export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
   } else if (recipe && typeof recipe.runtime?.hxTemp === 'number') {
     receivedTemp = recipe.runtime.hxTemp;
   } else {
-    const sr = recipe ? getSpecialRecipe(recipe.id) : null;
+    const sr = recipe ? getSpecialRecipe(recipe.id, data.gameVersion) : null;
     if (recipe && sr && sr.inputTemperatureSettings) {
       const tempInputIndices = Object.keys(sr.inputTemperatureSettings).map(Number);
       if (tempInputIndices.length > 0) {
@@ -121,14 +138,15 @@ export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
         className={styles['recipe-node']}
         style={{ '--node-height': `${displayHeight}px` } as React.CSSProperties}
         data-target={data.isTarget ? 'true' : undefined}
+        data-warning-background={needsWarningBackground ? 'true' : undefined}
         data-multi-selected={data.isMultiSelected ? 'true' : undefined}
         data-tutorial-node-id={id}
       >
         <RecipeNodeInfo
           recipe={recipe}
-          machineName={recipe ? getMachineName(recipe.machine_id) : '\u2014'}
+          machineName={recipe ? getMachineName(recipe.machine_id, data.gameVersion) : '\u2014'}
           machineCount={data.machineCount}
-          machineTier={recipe ? getMachine(recipe.machine_id)?.tier : 1}
+          machineTier={recipe ? getMachine(recipe.machine_id, data.gameVersion)?.tier : 1}
           onOpenEditor={() => {
             setIsEditorOpen(true);
           }}
@@ -136,6 +154,11 @@ export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
           isTarget={!!data.isTarget}
           machineCountConstraint={data.machineCountConstraint}
           nodeId={id}
+          gameVersion={data.gameVersion}
+          currentGameVersion={currentGameVersion}
+          canUpdateVersion={needsManualVersionUpdate}
+          needsVersionMigration={needsManualVersionUpdate}
+          onUpdateVersion={() => updateRecipeNodeToVersion(id, currentGameVersion)}
         />
         <RecipeNodeIO
           leftHandles={leftHandles}

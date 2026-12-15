@@ -46,6 +46,7 @@ const NODE_PALETTE_VARIABLES = [
   THEME_COLOR.nodeTargetBorder,
   THEME_COLOR.inputPortDeficient,
   THEME_COLOR.outputPortExcess,
+  THEME_COLOR.nodeWarningBackground,
 ] as const;
 
 const nodePaletteTextures = new Map<string, Texture>();
@@ -435,6 +436,9 @@ export function createNodeGeometry(
     NODE_BORDER_WIDTH,
     11,
   );
+  const warningOverlay = node.data.needsWarningBackground
+    ? roundedRectangle(position.x, position.y, width, height, 12)
+    : { positions: new Float32Array(0), indices: new Uint32Array(0) };
   const headerDivider = rectangle(
     position.x + NODE_HEADER_DIVIDER_INSET,
     position.y + BASE_INFO_HEIGHT - 0.5,
@@ -444,6 +448,7 @@ export function createNodeGeometry(
 
   return mergeColoredGeometries([
     { geometry: body, colorIndex: node.data.isTarget ? 13 : 0 },
+    { geometry: warningOverlay, colorIndex: 17 },
     { geometry: mergeGeometries(inputRows), colorIndex: 1 },
     { geometry: mergeGeometries(outputRows), colorIndex: 2 },
     { geometry: nodeBorder, colorIndex: node.data.isTarget ? 14 : 3 },

@@ -3,6 +3,7 @@ import { isRecipeNode } from '../../../../types/nodes';
 import type { HandleRef } from '../../../../types/nodes';
 import type { HandleDataType, Recipe } from '../../../../types/data';
 import { getProduct, getProductName } from '../../../../data/lookup';
+import { getSpecialRecipe } from '../../../../data/registry';
 import { useUIStore, getEffectiveToggleId } from '../../../../stores/useUIStore';
 import { useFlowStore } from '../../../../stores/useFlowStore';
 import { useFlowResultStore } from '../../../../stores/useFlowResultStore';
@@ -15,12 +16,14 @@ import {
 } from '../../../../stores/useTutorialStore';
 import {
   getRateMultiplier,
-  calculateMachineCountFromRate,
+  getLinkedVariablePortRate,
+  isLinkedVariablePort,
   getNormalizedCycleTime,
 } from '../../../../utils/recipeComputation';
 import { buildHandleId } from '../../../../utils/idGenerator';
-import { calculateBalancedRate } from '../../../../solver/systemicBalancer';
+import { calculateBalancedMachineCount } from '../../../../solver/systemicBalancer';
 import { constrainMachineCount } from '../../../../utils/machineCountConstraint';
+import { getLinkedFlowStreamForPort } from '../../../../utils/linkedFlow';
 import {
   getRecipeEntryHandleType,
   getRecipeEntryProductId,
@@ -29,6 +32,7 @@ import {
 import styles from './RecipeNode.module.css';
 import { useShallow } from 'zustand/react/shallow';
 import { PortSummaryRect } from './PortSummaryRect';
+import { addProductVersionLabel } from '../../../../utils/productVersionLabel';
 
 import {
   RECT_HEIGHT,
@@ -200,6 +204,7 @@ interface RecipeNodeIORectProps {
   onClick: (ref: HandleRef) => void;
   label: string;
   actualFlow: number;
+  solverRate: number;
   nodeId: string;
 }
 
@@ -212,6 +217,7 @@ function RecipeNodeIORect({
   onClick,
   label,
   actualFlow,
+  solverRate,
   nodeId,
 }: RecipeNodeIORectProps) {
   const qty = resolveQuantity(refVal, recipe);
@@ -219,7 +225,11 @@ function RecipeNodeIORect({
   const entry = list?.[refVal.index];
   const isVariable = !!entry?.variable;
   const scale = entry?.independentOfMachineCount ? 1 : machineCount;
-  const totalQty = isVariable ? actualFlow : qty * scale * multiplier;
+  const totalQty = isVariable
+    ? recipe
+      ? (getLinkedVariablePortRate(recipe, refVal.side, refVal.index, solverRate) ?? actualFlow)
+      : actualFlow
+    : qty * scale * multiplier;
 
   return (
     <PortSummaryRect
@@ -316,6 +326,11 @@ export function RecipeNodeIO({
   const flowResultGraphVersion = useFlowResultStore((s) => s.graphVersion);
   const flowResultDataDbVersion = useFlowResultStore((s) => s.dataDbVersion);
   const currentGraphVersion = useFlowStore((s) => s.graphVersion);
+  const currentGameVersion = useGlobalSettingsStore((s) => s.settings.gameVersion);
+  const gameVersion = useFlowStore((s) => {
+    const node = s.nodes.find((entry) => entry.id === nodeId);
+    return isRecipeNode(node) ? node.data.gameVersion : undefined;
+  });
   const hasFreshSolveSnapshot =
     flowResultGraphVersion === currentGraphVersion && flowResultDataDbVersion === dbVersion;
   const resolvedProducts = useFlowResultStore(
@@ -334,8 +349,9 @@ export function RecipeNodeIO({
   const isFlipped = (ref: HandleRef): boolean => {
     if (!recipe) return false;
     const list = ref.side === 'input' ? recipe.inputs : recipe.outputs;
-    const entry = list[ref.index];
-    if (entry?.variable) return false;
+    if (list[ref.index]?.variable && !isLinkedVariablePort(recipe, ref.side, ref.index)) {
+      return false;
+    }
 
     if (!hasFreshSolveSnapshot || !flowResult) return false;
     if (ref.side === 'input') {
@@ -389,7 +405,7 @@ export function RecipeNodeIO({
     const fallbackProductId = getRecipeEntryProductId(recipe, ref.side, ref.index) || '';
     const productId =
       (hasFreshSolveSnapshot ? resolvedProducts[handleId] : '') || fallbackProductId;
-    return productTypeToHandleDataType(getProduct(productId)?.type) ?? '';
+    return productTypeToHandleDataType(getProduct(productId, gameVersion)?.type) ?? '';
   };
 
   const handleRectClick = (ref: HandleRef) => {
@@ -496,21 +512,27 @@ export function RecipeNodeIO({
       unknown
     >;
 
-    const targetRate = calculateBalancedRate(
-      nodeId,
-      ref,
-      solvedRecipe,
-      recipeNodes,
-      recipeEdges,
-      flowResultState.results,
-      flowResultState.resolvedProducts,
-      globalSettings,
-    );
     const q = resolveQuantity(ref, solvedRecipe);
-    if (q <= 0) return;
+    const linkedFlowStream = getLinkedFlowStreamForPort(
+      solvedRecipe,
+      getSpecialRecipe(solvedRecipe.id, gameVersion),
+      ref.side,
+      ref.index,
+    );
+    if (q <= 0 && !linkedFlowStream) return;
     const newMachineCount = constrainMachineCount(
       targetNode.data,
-      calculateMachineCountFromRate(targetRate, solvedRecipe.cycle_time, q),
+      calculateBalancedMachineCount(
+        nodeId,
+        ref,
+        solvedRecipe,
+        recipeNodes,
+        recipeEdges,
+        flowResultState.results,
+        flowResultState.resolvedProducts,
+        globalSettings,
+        flowResultState.nodeRecipes,
+      ),
     );
     useFlowStore.getState().updateNodeData(nodeId, { machineCount: newMachineCount });
     completeTutorialAction({
@@ -550,10 +572,21 @@ export function RecipeNodeIO({
                       ? flowResult.inputFlows[refVal.index]?.connected
                       : flowResult.outputFlows[refVal.index]?.connected) ?? 0)
                   : 0;
+              const solverRate =
+                hasFreshSolveSnapshot && flowResult
+                  ? ((refVal.side === 'input'
+                      ? flowResult.inputFlows[refVal.index]?.rate
+                      : flowResult.outputFlows[refVal.index]?.rate) ?? 0)
+                  : 0;
               const actualFlowScaled = actualFlow * scaleFactor;
+              const solverRateScaled = solverRate * scaleFactor;
               const productId =
                 (hasFreshSolveSnapshot ? resolvedProducts[handleId] : '') || fallbackProductId;
-              const label = getProductName(productId);
+              const label = addProductVersionLabel(
+                getProductName(productId, gameVersion),
+                gameVersion,
+                currentGameVersion,
+              );
               return (
                 <RecipeNodeIORect
                   key={`left-${refVal.index}`}
@@ -565,6 +598,7 @@ export function RecipeNodeIO({
                   onClick={handleRectClick}
                   label={label}
                   actualFlow={actualFlowScaled}
+                  solverRate={solverRateScaled}
                   nodeId={nodeId}
                 />
               );
@@ -588,10 +622,21 @@ export function RecipeNodeIO({
                       ? flowResult.inputFlows[refVal.index]?.connected
                       : flowResult.outputFlows[refVal.index]?.connected) ?? 0)
                   : 0;
+              const solverRate =
+                hasFreshSolveSnapshot && flowResult
+                  ? ((refVal.side === 'input'
+                      ? flowResult.inputFlows[refVal.index]?.rate
+                      : flowResult.outputFlows[refVal.index]?.rate) ?? 0)
+                  : 0;
               const actualFlowScaled = actualFlow * scaleFactor;
+              const solverRateScaled = solverRate * scaleFactor;
               const productId =
                 (hasFreshSolveSnapshot ? resolvedProducts[handleId] : '') || fallbackProductId;
-              const label = getProductName(productId);
+              const label = addProductVersionLabel(
+                getProductName(productId, gameVersion),
+                gameVersion,
+                currentGameVersion,
+              );
               return (
                 <RecipeNodeIORect
                   key={`right-${refVal.index}`}
@@ -603,6 +648,7 @@ export function RecipeNodeIO({
                   onClick={handleRectClick}
                   label={label}
                   actualFlow={actualFlowScaled}
+                  solverRate={solverRateScaled}
                   nodeId={nodeId}
                 />
               );

@@ -15,20 +15,19 @@ export function buildSolverGraph(
   const graph: SolverGraph = { nodes: {}, products: {} };
   const resolutionContext = createGraphResolutionContext(nodes, edges);
   const { nodesMap, edgeLookup } = resolutionContext;
+  const activeFlowRateLookups = new Set<string>();
 
   const makeHelpers = (nodeId: string) => {
     const baseHelpers = resolutionContext.createHelpers(nodeId);
-    return {
-      ...baseHelpers,
-      getFlowRate: (s: 'input' | 'output', idx: number) => {
+    const getConnectedRate = (s: 'input' | 'output', idx: number): number => {
+      const flowRateKey = buildHandleId(nodeId, s, idx);
+      if (activeFlowRateLookups.has(flowRateKey)) return 0;
+      activeFlowRateLookups.add(flowRateKey);
+      try {
         const handleId = buildHandleId(nodeId, s, idx);
         const connectedEdges = edgeLookup.get(handleId) ?? [];
+        let totalRate = 0;
 
-        if (resolvedEdgeFlows) {
-          return sumConnectedEdgeFlows(connectedEdges, resolvedEdgeFlows, false);
-        }
-
-        let totalFlow = 0;
         for (const edge of connectedEdges) {
           if (s === 'input') {
             const sourceNode = nodesMap.get(edge.source);
@@ -41,17 +40,19 @@ export function buildSolverGraph(
               sourceNode.data.settings,
               sourceNode.id,
               sourceHelpers,
-              { suppressStoreTemperatureOverrides: true, globalSettings },
+              {
+                suppressStoreTemperatureOverrides: true,
+                globalSettings,
+                gameVersion: sourceNode.data.gameVersion,
+              },
             );
-            if (!sourceRecipe) continue;
-            const sourceOutput = sourceRecipe.outputs[sourceParsed.index];
-            if (!sourceOutput) continue;
+            const sourceOutput = sourceRecipe?.outputs[sourceParsed.index];
+            if (!sourceRecipe || !sourceOutput) continue;
             const sourceMultiplier = getRateMultiplier(sourceRecipe.cycle_time, 'second');
             const sourceScale = sourceOutput.independentOfMachineCount
               ? 1
               : (sourceNode.data.machineCount ?? 1);
-            const sourceRate = sourceOutput.quantity * sourceScale * sourceMultiplier;
-            totalFlow += sourceRate;
+            totalRate += sourceOutput.quantity * sourceScale * sourceMultiplier;
           } else {
             const targetNode = nodesMap.get(edge.target);
             if (!targetNode || !edge.targetHandle) continue;
@@ -63,20 +64,39 @@ export function buildSolverGraph(
               targetNode.data.settings,
               targetNode.id,
               targetHelpers,
-              { suppressStoreTemperatureOverrides: true, globalSettings },
+              {
+                suppressStoreTemperatureOverrides: true,
+                globalSettings,
+                gameVersion: targetNode.data.gameVersion,
+              },
             );
-            if (!targetRecipe) continue;
-            const targetInput = targetRecipe.inputs[targetParsed.index];
-            if (!targetInput) continue;
+            const targetInput = targetRecipe?.inputs[targetParsed.index];
+            if (!targetRecipe || !targetInput) continue;
             const targetMultiplier = getRateMultiplier(targetRecipe.cycle_time, 'second');
             const targetScale = targetInput.independentOfMachineCount
               ? 1
               : (targetNode.data.machineCount ?? 1);
-            const targetRate = targetInput.quantity * targetScale * targetMultiplier;
-            totalFlow += targetRate;
+            totalRate += targetInput.quantity * targetScale * targetMultiplier;
           }
         }
-        return totalFlow;
+
+        return totalRate;
+      } finally {
+        activeFlowRateLookups.delete(flowRateKey);
+      }
+    };
+
+    return {
+      ...baseHelpers,
+      flowRatesResolved: resolvedEdgeFlows !== undefined,
+      machineCount: nodesMap.get(nodeId)?.data.machineCount ?? 1,
+      getConnectedRate,
+      getFlowRate: (s: 'input' | 'output', idx: number) => {
+        const handleId = buildHandleId(nodeId, s, idx);
+        const connectedEdges = edgeLookup.get(handleId) ?? [];
+        return resolvedEdgeFlows
+          ? sumConnectedEdgeFlows(connectedEdges, resolvedEdgeFlows, false)
+          : getConnectedRate(s, idx);
       },
     };
   };
@@ -90,6 +110,7 @@ export function buildSolverGraph(
     const recipe = resolveActiveRecipe(data.recipeId, settings, node.id, helpers, {
       suppressStoreTemperatureOverrides: true,
       globalSettings,
+      gameVersion: node.data.gameVersion,
     });
     if (!recipe) continue;
 
@@ -100,7 +121,16 @@ export function buildSolverGraph(
       const hasConn = helpers.hasConnection('input', idx);
       const isVariable = !!inp.variable;
       const scale = inp.independentOfMachineCount ? 1 : machineCount;
-      const rate = isVariable && !hasConn ? 0 : inp.quantity * scale * multiplier;
+      const hasConnectedLinkedPort =
+        !!inp.product_link_id?.trim() &&
+        recipe.outputs.some(
+          (output, outputIndex) =>
+            output.variable &&
+            output.product_link_id?.trim() === inp.product_link_id?.trim() &&
+            helpers.hasConnection('output', outputIndex),
+        );
+      const rate =
+        isVariable && !hasConn && !hasConnectedLinkedPort ? 0 : inp.quantity * scale * multiplier;
       return {
         productId: helpers.resolveProduct('input', idx),
         rate,
@@ -111,7 +141,16 @@ export function buildSolverGraph(
       const hasConn = helpers.hasConnection('output', idx);
       const isVariable = !!out.variable;
       const scale = out.independentOfMachineCount ? 1 : machineCount;
-      const rate = isVariable && !hasConn ? 0 : out.quantity * scale * multiplier;
+      const hasConnectedLinkedPort =
+        !!out.product_link_id?.trim() &&
+        recipe.inputs.some(
+          (input, inputIndex) =>
+            input.variable &&
+            input.product_link_id?.trim() === out.product_link_id?.trim() &&
+            helpers.hasConnection('input', inputIndex),
+        );
+      const rate =
+        isVariable && !hasConn && !hasConnectedLinkedPort ? 0 : out.quantity * scale * multiplier;
       return {
         productId: helpers.resolveProduct('output', idx),
         rate,

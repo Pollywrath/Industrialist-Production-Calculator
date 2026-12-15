@@ -1,3 +1,5 @@
+import { THEME_PRESETS } from './themePresets';
+
 export type ThemeVariableCategory = 'color' | 'layout';
 
 export interface ThemeVariableDefinition {
@@ -13,6 +15,8 @@ const THEME_PERSIST_DEBOUNCE_MS = 120;
 
 let overridesCache: ThemeOverrideMap | null = null;
 let persistTimeoutId: number | null = null;
+const DEFAULT_THEME_OVERRIDES =
+  THEME_PRESETS.find((preset) => preset.id === 'default')?.overrides ?? {};
 
 function isThemeVariableName(name: string): boolean {
   return name.startsWith('--theme-');
@@ -149,6 +153,7 @@ export function applyThemeOverrides(overrides: ThemeOverrideMap): void {
 }
 
 export function initializeStoredTheme(): void {
+  applyThemeOverrides(DEFAULT_THEME_OVERRIDES);
   applyThemeOverrides(loadThemeOverrides());
 }
 
@@ -162,7 +167,9 @@ export function setThemeVariableOverride(name: string, value: string): ThemeOver
     document.documentElement.style.setProperty(name, trimmed);
   } else {
     delete overrides[name];
-    document.documentElement.style.removeProperty(name);
+    const defaultValue = DEFAULT_THEME_OVERRIDES[name];
+    if (defaultValue) document.documentElement.style.setProperty(name, defaultValue);
+    else document.documentElement.style.removeProperty(name);
   }
 
   schedulePersist();
@@ -173,7 +180,9 @@ export function resetThemeVariableOverride(name: string): ThemeOverrideMap {
   const overrides = getOverridesCache();
   if (!isThemeVariableName(name)) return { ...overrides };
   delete overrides[name];
-  document.documentElement.style.removeProperty(name);
+  const defaultValue = DEFAULT_THEME_OVERRIDES[name];
+  if (defaultValue) document.documentElement.style.setProperty(name, defaultValue);
+  else document.documentElement.style.removeProperty(name);
   schedulePersist();
   return { ...overrides };
 }
@@ -183,7 +192,9 @@ export function resetAllThemeOverrides(definitions: ThemeVariableDefinition[]): 
   const rootStyle = document.documentElement.style;
   for (let i = 0; i < definitions.length; i++) {
     const name = definitions[i].name;
-    rootStyle.removeProperty(name);
+    const defaultValue = DEFAULT_THEME_OVERRIDES[name];
+    if (defaultValue) rootStyle.setProperty(name, defaultValue);
+    else rootStyle.removeProperty(name);
     delete overrides[name];
   }
 
@@ -203,7 +214,9 @@ export function replaceThemeOverridesForVariables(
     if (!isThemeVariableName(name)) continue;
 
     delete overrides[name];
-    rootStyle.removeProperty(name);
+    const defaultValue = DEFAULT_THEME_OVERRIDES[name];
+    if (defaultValue) rootStyle.setProperty(name, defaultValue);
+    else rootStyle.removeProperty(name);
   }
 
   const sanitizedReplacements = sanitizeOverrideMap(replacements);

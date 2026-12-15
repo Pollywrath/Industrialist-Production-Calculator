@@ -1,7 +1,7 @@
 {
   "name": "industrialist-calculator",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,10 +10,11 @@
     "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,css,json}\"",
     "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx,css,json}\" && npm run format:check:tooling",
     "format:check:tooling": "prettier --check \"package.json\" \".github/workflows/quality.yml\" \"tools/*.mjs\" \"tools/design-rules-baseline.json\"",
-    "test:persistence": "node --test --test-concurrency=1 tools/save-migration.test.mjs tools/persistence-storage.test.mjs tools/autosave-schema.test.mjs",
+    "test:persistence": "node --test --test-concurrency=1 tools/save-migration.test.mjs tools/persistence-storage.test.mjs tools/autosave-schema.test.mjs tools/versioned-data-entries.test.mjs",
     "test:graph": "node --test --test-concurrency=1 tools/flow-store-history.test.mjs",
     "test:canvas": "node --test --test-concurrency=1 tools/pixi-canvas-adapter.test.mjs tools/canvas-renderer-preference.test.mjs",
     "test:layout": "node --test --test-concurrency=1 tools/layout-groups.test.mjs",
+    "test:solver": "node --test --test-concurrency=1 tools/autocomplete.test.mjs tools/systemic-balancer.test.mjs",
     "test:calculation": "node --test tools/calculation-validation.test.mjs && node --test tools/production-flow.test.mjs",
     "check:design-rules": "node tools/check-design-rules.mjs",
     "preview": "vite preview"

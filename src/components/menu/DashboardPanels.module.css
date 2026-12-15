@@ -150,6 +150,22 @@
   gap: 8px;
 }
 
+.global-var-toggle {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 11px;
+  color: var(--theme-color-text-secondary);
+  cursor: pointer;
+}
+
+.global-var-toggle input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--theme-color-primary);
+}
+
 .global-var-input {
   box-sizing: border-box;
   width: 100%;

@@ -36,6 +36,18 @@ export function validateRecipeNodeData(nodeId: string, data: RecipeNodeData) {
   if (data.isTarget !== undefined && typeof data.isTarget !== 'boolean') {
     throw new Error(`Node "${nodeId}" target state must be a boolean.`);
   }
+  if (data.needsVersionMigration !== undefined && typeof data.needsVersionMigration !== 'boolean') {
+    throw new Error(`Node "${nodeId}" version migration state must be a boolean.`);
+  }
+  if (data.canUpdateVersion !== undefined && typeof data.canUpdateVersion !== 'boolean') {
+    throw new Error(`Node "${nodeId}" version update state must be a boolean.`);
+  }
+  if (
+    data.needsWarningBackground !== undefined &&
+    typeof data.needsWarningBackground !== 'boolean'
+  ) {
+    throw new Error(`Node "${nodeId}" warning background state must be a boolean.`);
+  }
 }
 
 export interface RecipeNodeTypeDefinition {

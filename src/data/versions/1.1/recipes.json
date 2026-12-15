@@ -1,0 +1,1273 @@
+{
+  "upserts": [
+    {
+      "id": "r_natural_gas_well_01",
+      "name": "Raw Gas",
+      "machine_id": "m_natural_gas_well",
+      "cycle_time": 1,
+      "power_use": 45000,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [],
+      "outputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 30,
+          "port_ids": ["m_natural_gas_well_port_4", "m_natural_gas_well_port_3"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_oil_fracking_tower_01",
+      "name": "Fracking Oil Extraction",
+      "machine_id": "m_oil_fracking_tower",
+      "cycle_time": 8,
+      "power_use": 62500,
+      "power_type": "MV",
+      "pollution": 0.0013,
+      "inputs": [
+        {
+          "product_id": "p_sand",
+          "quantity": 16,
+          "port_ids": ["m_oil_fracking_tower_port_5"]
+        },
+        {
+          "product_id": "p_hydrofluoric_acid",
+          "quantity": 20,
+          "port_ids": ["m_oil_fracking_tower_port_4"]
+        },
+        {
+          "product_id": "p_water",
+          "quantity": 40,
+          "port_ids": ["m_oil_fracking_tower_port_3"]
+        },
+        {
+          "product_id": "p_steam",
+          "quantity": 200,
+          "port_ids": ["m_oil_fracking_tower_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_fracking_oil",
+          "quantity": 100,
+          "temperature": 18,
+          "voidable": true,
+          "port_ids": ["m_oil_fracking_tower_port_6"]
+        }
+      ]
+    },
+    {
+      "id": "r_oil_fracking_tower_02",
+      "name": "Fracking Oil Extraction",
+      "machine_id": "m_oil_fracking_tower",
+      "cycle_time": 8,
+      "power_use": 62500,
+      "power_type": "MV",
+      "pollution": 0.0013,
+      "inputs": [
+        {
+          "product_id": "p_sand",
+          "quantity": 16,
+          "port_ids": ["m_oil_fracking_tower_port_5"]
+        },
+        {
+          "product_id": "p_acetic_acid",
+          "quantity": 20,
+          "port_ids": ["m_oil_fracking_tower_port_4"]
+        },
+        {
+          "product_id": "p_water",
+          "quantity": 40,
+          "port_ids": ["m_oil_fracking_tower_port_3"]
+        },
+        {
+          "product_id": "p_steam",
+          "quantity": 200,
+          "port_ids": ["m_oil_fracking_tower_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_fracking_oil",
+          "quantity": 100,
+          "temperature": 18,
+          "voidable": true,
+          "port_ids": ["m_oil_fracking_tower_port_6"]
+        }
+      ]
+    },
+    {
+      "id": "r_advanced_oxidation_plant_05",
+      "name": "Ethanol Production",
+      "machine_id": "m_advanced_oxidation_plant",
+      "cycle_time": 6,
+      "power_use": 2000000,
+      "power_type": "HV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_methane",
+          "quantity": 120,
+          "port_ids": ["m_advanced_oxidation_plant_port_1"]
+        },
+        {
+          "product_id": "p_oxygen",
+          "quantity": 60,
+          "port_ids": ["m_advanced_oxidation_plant_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_ethanol",
+          "quantity": 60,
+          "temperature": 18,
+          "port_ids": ["m_advanced_oxidation_plant_port_6"]
+        },
+        {
+          "product_id": "p_hydrogen",
+          "quantity": 30,
+          "temperature": 18,
+          "port_ids": ["m_advanced_oxidation_plant_port_5"]
+        }
+      ]
+    },
+    {
+      "id": "r_gas_burner_01",
+      "name": "Water Heating (Methane)",
+      "machine_id": "m_gas_burner",
+      "cycle_time": 1,
+      "power_use": 0,
+      "power_type": "MV",
+      "pollution": 0.173,
+      "inputs": [
+        {
+          "product_id": "p_methane",
+          "quantity": 30,
+          "port_ids": ["m_gas_burner_port_2"]
+        },
+        {
+          "product_id": "p_water",
+          "quantity": 30,
+          "port_ids": ["m_gas_burner_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_water",
+          "quantity": 30,
+          "temperature": 410,
+          "port_ids": ["m_gas_burner_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_gas_burner_02",
+      "name": "Water Heating (Hydrogen)",
+      "machine_id": "m_gas_burner",
+      "cycle_time": 1,
+      "power_use": 0,
+      "power_type": "MV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_hydrogen",
+          "quantity": 120,
+          "port_ids": ["m_gas_burner_port_2"]
+        },
+        {
+          "product_id": "p_water",
+          "quantity": 30,
+          "port_ids": ["m_gas_burner_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_water",
+          "quantity": 30,
+          "temperature": 410,
+          "port_ids": ["m_gas_burner_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_gas_burner_03",
+      "name": "Filtered Water Heating (Methane)",
+      "machine_id": "m_gas_burner",
+      "cycle_time": 1,
+      "power_use": 0,
+      "power_type": "MV",
+      "pollution": 0.173,
+      "inputs": [
+        {
+          "product_id": "p_methane",
+          "quantity": 30,
+          "port_ids": ["m_gas_burner_port_2"]
+        },
+        {
+          "product_id": "p_filtered_water",
+          "quantity": 30,
+          "port_ids": ["m_gas_burner_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_filtered_water",
+          "quantity": 30,
+          "temperature": 390,
+          "port_ids": ["m_gas_burner_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_gas_burner_04",
+      "name": "Filtered Water Heating (Hydrogen)",
+      "machine_id": "m_gas_burner",
+      "cycle_time": 1,
+      "power_use": 0,
+      "power_type": "MV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_hydrogen",
+          "quantity": 120,
+          "port_ids": ["m_gas_burner_port_2"]
+        },
+        {
+          "product_id": "p_filtered_water",
+          "quantity": 30,
+          "port_ids": ["m_gas_burner_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_filtered_water",
+          "quantity": 30,
+          "temperature": 390,
+          "port_ids": ["m_gas_burner_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_gas_burner_05",
+      "name": "Distilled Water Heating (Methane)",
+      "machine_id": "m_gas_burner",
+      "cycle_time": 1,
+      "power_use": 0,
+      "power_type": "MV",
+      "pollution": 0.173,
+      "inputs": [
+        {
+          "product_id": "p_methane",
+          "quantity": 30,
+          "port_ids": ["m_gas_burner_port_2"]
+        },
+        {
+          "product_id": "p_distilled_water",
+          "quantity": 30,
+          "port_ids": ["m_gas_burner_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_distilled_water",
+          "quantity": 30,
+          "temperature": 390,
+          "port_ids": ["m_gas_burner_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_gas_burner_06",
+      "name": "Distilled Water Heating (Hydrogen)",
+      "machine_id": "m_gas_burner",
+      "cycle_time": 1,
+      "power_use": 0,
+      "power_type": "MV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_hydrogen",
+          "quantity": 120,
+          "port_ids": ["m_gas_burner_port_2"]
+        },
+        {
+          "product_id": "p_distilled_water",
+          "quantity": 30,
+          "port_ids": ["m_gas_burner_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_distilled_water",
+          "quantity": 30,
+          "temperature": 390,
+          "port_ids": ["m_gas_burner_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_gas_burner_07",
+      "name": "Water Heating (Tail Gas)",
+      "machine_id": "m_gas_burner",
+      "cycle_time": 1,
+      "power_use": 0,
+      "power_type": "MV",
+      "pollution": 0.173,
+      "inputs": [
+        {
+          "product_id": "p_tail_gas",
+          "quantity": 75,
+          "port_ids": ["m_gas_burner_port_2"]
+        },
+        {
+          "product_id": "p_water",
+          "quantity": 30,
+          "port_ids": ["m_gas_burner_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_water",
+          "quantity": 30,
+          "temperature": 410,
+          "port_ids": ["m_gas_burner_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_gas_burner_08",
+      "name": "Filtered Water Heating (Tail Gas)",
+      "machine_id": "m_gas_burner",
+      "cycle_time": 1,
+      "power_use": 0,
+      "power_type": "MV",
+      "pollution": 0.173,
+      "inputs": [
+        {
+          "product_id": "p_tail_gas",
+          "quantity": 75,
+          "port_ids": ["m_gas_burner_port_2"]
+        },
+        {
+          "product_id": "p_filtered_water",
+          "quantity": 30,
+          "port_ids": ["m_gas_burner_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_filtered_water",
+          "quantity": 30,
+          "temperature": 390,
+          "port_ids": ["m_gas_burner_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_gas_burner_09",
+      "name": "Distilled Water Heating (Tail Gas)",
+      "machine_id": "m_gas_burner",
+      "cycle_time": 1,
+      "power_use": 0,
+      "power_type": "MV",
+      "pollution": 0.173,
+      "inputs": [
+        {
+          "product_id": "p_tail_gas",
+          "quantity": 75,
+          "port_ids": ["m_gas_burner_port_2"]
+        },
+        {
+          "product_id": "p_distilled_water",
+          "quantity": 30,
+          "port_ids": ["m_gas_burner_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_distilled_water",
+          "quantity": 30,
+          "temperature": 390,
+          "port_ids": ["m_gas_burner_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_natural_gas_well_02",
+      "name": "Raw Gas /w Nitrogen",
+      "machine_id": "m_natural_gas_well",
+      "cycle_time": 1,
+      "power_use": 78750,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [
+        {
+          "product_id": "p_nitrogen",
+          "quantity": 20,
+          "port_ids": ["m_natural_gas_well_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 50.1,
+          "port_ids": ["m_natural_gas_well_port_4", "m_natural_gas_well_port_3"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_natural_gas_well_03",
+      "name": "Raw Gas /w Pressurized N2",
+      "machine_id": "m_natural_gas_well",
+      "cycle_time": 1,
+      "power_use": 112500,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [
+        {
+          "product_id": "p_pressurized_nitrogen",
+          "quantity": 2,
+          "port_ids": ["m_natural_gas_well_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 75,
+          "port_ids": ["m_natural_gas_well_port_4", "m_natural_gas_well_port_3"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_natural_gas_well_04",
+      "name": "Raw Gas /w Machine Oil",
+      "machine_id": "m_natural_gas_well",
+      "cycle_time": 1,
+      "power_use": 180000,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [
+        {
+          "product_id": "p_machine_oil",
+          "quantity": 1,
+          "port_ids": ["m_natural_gas_well_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 96,
+          "port_ids": ["m_natural_gas_well_port_4", "m_natural_gas_well_port_3"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_natural_gas_well_05",
+      "name": "Raw Gas /w Sand",
+      "machine_id": "m_natural_gas_well",
+      "cycle_time": 1,
+      "power_use": 90000,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [
+        {
+          "product_id": "p_sand",
+          "quantity": 1,
+          "port_ids": ["m_natural_gas_well_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 37.5,
+          "port_ids": ["m_natural_gas_well_port_4", "m_natural_gas_well_port_3"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_natural_gas_well_06",
+      "name": "Raw Gas /w Aggregate",
+      "machine_id": "m_natural_gas_well",
+      "cycle_time": 1,
+      "power_use": 90000,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [
+        {
+          "product_id": "p_aggregate",
+          "quantity": 1,
+          "port_ids": ["m_natural_gas_well_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 75,
+          "port_ids": ["m_natural_gas_well_port_4", "m_natural_gas_well_port_3"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_natural_gas_well_07",
+      "name": "Raw Gas /w N2 + Sand",
+      "machine_id": "m_natural_gas_well",
+      "cycle_time": 1,
+      "power_use": 157500,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [
+        {
+          "product_id": "p_nitrogen",
+          "quantity": 10,
+          "port_ids": ["m_natural_gas_well_port_1"]
+        },
+        {
+          "product_id": "p_sand",
+          "quantity": 1,
+          "port_ids": ["m_natural_gas_well_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 62.63,
+          "port_ids": ["m_natural_gas_well_port_4", "m_natural_gas_well_port_3"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_natural_gas_well_08",
+      "name": "Raw Gas /w Pressurized N2 + Sand",
+      "machine_id": "m_natural_gas_well",
+      "cycle_time": 1,
+      "power_use": 225000,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [
+        {
+          "product_id": "p_pressurized_nitrogen",
+          "quantity": 1,
+          "port_ids": ["m_natural_gas_well_port_1"]
+        },
+        {
+          "product_id": "p_sand",
+          "quantity": 1,
+          "port_ids": ["m_natural_gas_well_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 93.75,
+          "port_ids": ["m_natural_gas_well_port_4", "m_natural_gas_well_port_3"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_natural_gas_well_09",
+      "name": "Raw Gas /w Machine Oil + Sand",
+      "machine_id": "m_natural_gas_well",
+      "cycle_time": 1,
+      "power_use": 360000,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [
+        {
+          "product_id": "p_machine_oil",
+          "quantity": 0.5,
+          "port_ids": ["m_natural_gas_well_port_1"]
+        },
+        {
+          "product_id": "p_sand",
+          "quantity": 1,
+          "port_ids": ["m_natural_gas_well_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 120,
+          "port_ids": ["m_natural_gas_well_port_4", "m_natural_gas_well_port_3"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_natural_gas_well_10",
+      "name": "Raw Gas /w N2 + Aggregate",
+      "machine_id": "m_natural_gas_well",
+      "cycle_time": 1,
+      "power_use": 157500,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [
+        {
+          "product_id": "p_nitrogen",
+          "quantity": 20,
+          "port_ids": ["m_natural_gas_well_port_1"]
+        },
+        {
+          "product_id": "p_aggregate",
+          "quantity": 1,
+          "port_ids": ["m_natural_gas_well_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 125.25,
+          "port_ids": ["m_natural_gas_well_port_4", "m_natural_gas_well_port_3"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_natural_gas_well_11",
+      "name": "Raw Gas /w Pressurized N2 + Aggregate",
+      "machine_id": "m_natural_gas_well",
+      "cycle_time": 1,
+      "power_use": 225000,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [
+        {
+          "product_id": "p_pressurized_nitrogen",
+          "quantity": 2,
+          "port_ids": ["m_natural_gas_well_port_1"]
+        },
+        {
+          "product_id": "p_aggregate",
+          "quantity": 1,
+          "port_ids": ["m_natural_gas_well_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 187.5,
+          "port_ids": ["m_natural_gas_well_port_4", "m_natural_gas_well_port_3"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_natural_gas_well_12",
+      "name": "Raw Gas /w Machine Oil + Aggregate",
+      "machine_id": "m_natural_gas_well",
+      "cycle_time": 1,
+      "power_use": 360000,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [
+        {
+          "product_id": "p_machine_oil",
+          "quantity": 1,
+          "port_ids": ["m_natural_gas_well_port_1"]
+        },
+        {
+          "product_id": "p_aggregate",
+          "quantity": 1,
+          "port_ids": ["m_natural_gas_well_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 240,
+          "port_ids": ["m_natural_gas_well_port_4", "m_natural_gas_well_port_3"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_oil_fracking_tower_03",
+      "name": "Fracking Oil Extraction",
+      "machine_id": "m_oil_fracking_tower",
+      "cycle_time": 8,
+      "power_use": 62500,
+      "power_type": "MV",
+      "pollution": 0.0013,
+      "inputs": [
+        {
+          "product_id": "p_sand",
+          "quantity": 16,
+          "port_ids": ["m_oil_fracking_tower_port_5"]
+        },
+        {
+          "product_id": "p_hydrochloric_acid",
+          "quantity": 20,
+          "port_ids": ["m_oil_fracking_tower_port_4"]
+        },
+        {
+          "product_id": "p_water",
+          "quantity": 40,
+          "port_ids": ["m_oil_fracking_tower_port_3"]
+        },
+        {
+          "product_id": "p_steam",
+          "quantity": 200,
+          "port_ids": ["m_oil_fracking_tower_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_fracking_oil",
+          "quantity": 100,
+          "port_ids": ["m_oil_fracking_tower_port_6"],
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_atmospheric_distillation_plant_01",
+      "name": "Fracking Oil Distillation",
+      "machine_id": "m_atmospheric_distillation_plant",
+      "cycle_time": 8,
+      "power_use": 625000,
+      "power_type": "MV",
+      "pollution": 6.48,
+      "inputs": [
+        {
+          "product_id": "p_fracking_oil",
+          "quantity": 200,
+          "port_ids": [
+            "m_atmospheric_distillation_plant_port_9",
+            "m_atmospheric_distillation_plant_port_8"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_residue",
+          "quantity": 10,
+          "temperature": 18,
+          "port_ids": ["m_atmospheric_distillation_plant_port_7"]
+        },
+        {
+          "product_id": "p_heavy_oil",
+          "quantity": 40,
+          "temperature": 18,
+          "port_ids": ["m_atmospheric_distillation_plant_port_6"]
+        },
+        {
+          "product_id": "p_light_oil",
+          "quantity": 40,
+          "temperature": 18,
+          "port_ids": ["m_atmospheric_distillation_plant_port_5"]
+        },
+        {
+          "product_id": "p_naphtha",
+          "quantity": 10,
+          "temperature": 18,
+          "port_ids": ["m_atmospheric_distillation_plant_port_4"]
+        },
+        {
+          "product_id": "p_gasoline",
+          "quantity": 20,
+          "temperature": 18,
+          "port_ids": ["m_atmospheric_distillation_plant_port_2"]
+        },
+        {
+          "product_id": "p_water-free_gas",
+          "quantity": 720,
+          "temperature": 18,
+          "port_ids": ["m_atmospheric_distillation_plant_port_2"]
+        },
+        {
+          "product_id": "p_crude_oil",
+          "quantity": 20,
+          "temperature": 18,
+          "port_ids": ["m_atmospheric_distillation_plant_port_1"]
+        }
+      ]
+    },
+    {
+      "id": "r_chemical_reactor_05",
+      "name": "GasolineE10 Blending",
+      "machine_id": "m_chemical_reactor",
+      "cycle_time": 1,
+      "power_use": 500000,
+      "power_type": "MV",
+      "pollution": 1.62,
+      "inputs": [
+        {
+          "product_id": "p_gasoline",
+          "quantity": 9,
+          "port_ids": [
+            "m_chemical_reactor_port_3",
+            "m_chemical_reactor_port_4",
+            "m_chemical_reactor_port_5"
+          ]
+        },
+        {
+          "product_id": "p_ethanol",
+          "quantity": 1,
+          "port_ids": [
+            "m_chemical_reactor_port_3",
+            "m_chemical_reactor_port_4",
+            "m_chemical_reactor_port_5"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_gasolinee10",
+          "quantity": 10,
+          "temperature": 18,
+          "port_ids": ["m_chemical_reactor_port_7"]
+        }
+      ]
+    },
+    {
+      "id": "r_chemical_reactor_06",
+      "name": "Leaded Gasoline Blending",
+      "machine_id": "m_chemical_reactor",
+      "cycle_time": 3,
+      "power_use": 500000,
+      "power_type": "MV",
+      "pollution": 1.62,
+      "inputs": [
+        {
+          "product_id": "p_gasoline",
+          "quantity": 9,
+          "port_ids": [
+            "m_chemical_reactor_port_3",
+            "m_chemical_reactor_port_4",
+            "m_chemical_reactor_port_5"
+          ]
+        },
+        {
+          "product_id": "p_tetraethyllead",
+          "quantity": 1,
+          "port_ids": [
+            "m_chemical_reactor_port_3",
+            "m_chemical_reactor_port_4",
+            "m_chemical_reactor_port_5"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_leaded_gasoline",
+          "quantity": 10,
+          "temperature": 18,
+          "port_ids": ["m_chemical_reactor_port_7"]
+        }
+      ]
+    },
+    {
+      "id": "r_chemical_reactor_23",
+      "name": "Hydrofluoric Acid Extraction",
+      "machine_id": "m_chemical_reactor",
+      "cycle_time": 4,
+      "power_use": 750000,
+      "power_type": "MV",
+      "pollution": 1.62,
+      "inputs": [
+        {
+          "product_id": "p_sulfuric_acid",
+          "quantity": 1.6,
+          "port_ids": [
+            "m_chemical_reactor_port_3",
+            "m_chemical_reactor_port_4",
+            "m_chemical_reactor_port_5"
+          ]
+        },
+        {
+          "product_id": "p_deep_earth_fragment",
+          "quantity": 2,
+          "port_ids": ["m_chemical_reactor_port_2", "m_chemical_reactor_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_residue",
+          "quantity": 4,
+          "temperature": 18,
+          "port_ids": ["m_chemical_reactor_port_7"]
+        },
+        {
+          "product_id": "p_hydrofluoric_acid",
+          "quantity": 3.6,
+          "temperature": 18,
+          "port_ids": ["m_chemical_reactor_port_6"]
+        }
+      ]
+    },
+    {
+      "id": "r_chemical_reactor_24",
+      "name": "NGL Separation",
+      "machine_id": "m_chemical_reactor",
+      "cycle_time": 4,
+      "power_use": 750000,
+      "power_type": "MV",
+      "pollution": 1.62,
+      "inputs": [
+        {
+          "product_id": "p_ngl",
+          "quantity": 20
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_hydrogen",
+          "quantity": 10,
+          "temperature": 18
+        },
+        {
+          "product_id": "p_paraxylene",
+          "quantity": 6,
+          "temperature": 18
+        }
+      ]
+    },
+    {
+      "id": "r_liquid_boiler_01",
+      "name": "Crude Oil Heating",
+      "machine_id": "m_liquid_boiler",
+      "cycle_time": 1,
+      "power_use": 10000,
+      "power_type": "MV",
+      "pollution": 0.184,
+      "inputs": [
+        {
+          "product_id": "p_crude_oil",
+          "quantity": 0.75,
+          "port_ids": ["m_liquid_boiler_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_crude_oil",
+          "quantity": 0.75,
+          "temperature": 600,
+          "port_ids": ["m_liquid_boiler_port_4"]
+        }
+      ]
+    },
+    {
+      "id": "r_filtration_plant_03",
+      "name": "Gasoline to Crude Diesel",
+      "machine_id": "m_filtration_plant",
+      "cycle_time": 2,
+      "power_use": 7500,
+      "power_type": "MV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_gasoline",
+          "quantity": 4,
+          "port_ids": ["m_filtration_plant_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_crude_diesel",
+          "quantity": 2,
+          "temperature": 18,
+          "port_ids": ["m_filtration_plant_port_2"]
+        }
+      ]
+    },
+    {
+      "id": "r_industrial_diesel_refinery_01",
+      "name": "Crude Diesel to Poor Diesel",
+      "machine_id": "m_industrial_diesel_refinery",
+      "cycle_time": 1,
+      "power_use": 130000,
+      "power_type": "MV",
+      "pollution": 0.32,
+      "inputs": [
+        {
+          "product_id": "p_crude_diesel",
+          "quantity": 2,
+          "port_ids": ["m_industrial_diesel_refinery_port_3"]
+        },
+        {
+          "product_id": "p_machine_oil",
+          "quantity": 0.1,
+          "port_ids": ["m_industrial_diesel_refinery_port_4"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_poor_quality_diesel",
+          "quantity": 1.85,
+          "temperature": 18,
+          "port_ids": ["m_industrial_diesel_refinery_port_2"]
+        },
+        {
+          "product_id": "p_residue",
+          "quantity": 0.2,
+          "temperature": 18,
+          "port_ids": ["m_industrial_diesel_refinery_port_1"]
+        }
+      ]
+    },
+    {
+      "id": "r_industrial_diesel_refinery_02",
+      "name": "Poor Diesel to Diesel",
+      "machine_id": "m_industrial_diesel_refinery",
+      "cycle_time": 1,
+      "power_use": 130000,
+      "power_type": "MV",
+      "pollution": 0.32,
+      "inputs": [
+        {
+          "product_id": "p_poor_quality_diesel",
+          "quantity": 1.85,
+          "port_ids": ["m_industrial_diesel_refinery_port_3"]
+        },
+        {
+          "product_id": "p_machine_oil",
+          "quantity": 0.1,
+          "port_ids": ["m_industrial_diesel_refinery_port_4"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_diesel",
+          "quantity": 1.71,
+          "temperature": 18,
+          "port_ids": ["m_industrial_diesel_refinery_port_2"]
+        },
+        {
+          "product_id": "p_residue",
+          "quantity": 0.2,
+          "temperature": 18,
+          "port_ids": ["m_industrial_diesel_refinery_port_1"]
+        }
+      ]
+    },
+    {
+      "id": "r_industrial_diesel_refinery_03",
+      "name": "Diesel to Refined Diesel",
+      "machine_id": "m_industrial_diesel_refinery",
+      "cycle_time": 1,
+      "power_use": 130000,
+      "power_type": "MV",
+      "pollution": 0.32,
+      "inputs": [
+        {
+          "product_id": "p_diesel",
+          "quantity": 1.71,
+          "port_ids": ["m_industrial_diesel_refinery_port_3"]
+        },
+        {
+          "product_id": "p_machine_oil",
+          "quantity": 0.1,
+          "port_ids": ["m_industrial_diesel_refinery_port_4"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_refined_diesel",
+          "quantity": 1.58,
+          "temperature": 18,
+          "port_ids": ["m_industrial_diesel_refinery_port_2"]
+        },
+        {
+          "product_id": "p_residue",
+          "quantity": 0.2,
+          "temperature": 18,
+          "port_ids": ["m_industrial_diesel_refinery_port_1"]
+        }
+      ]
+    },
+    {
+      "id": "r_industrial_diesel_refinery_04",
+      "name": "Refined Diesel to Gasoline",
+      "machine_id": "m_industrial_diesel_refinery",
+      "cycle_time": 1,
+      "power_use": 130000,
+      "power_type": "MV",
+      "pollution": 0.32,
+      "inputs": [
+        {
+          "product_id": "p_refined_diesel",
+          "quantity": 1.58,
+          "port_ids": ["m_industrial_diesel_refinery_port_3"]
+        },
+        {
+          "product_id": "p_machine_oil",
+          "quantity": 0.1,
+          "port_ids": ["m_industrial_diesel_refinery_port_4"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_gasoline",
+          "quantity": 1.46,
+          "temperature": 18,
+          "port_ids": ["m_industrial_diesel_refinery_port_2"]
+        },
+        {
+          "product_id": "p_residue",
+          "quantity": 0.2,
+          "temperature": 18,
+          "port_ids": ["m_industrial_diesel_refinery_port_1"]
+        }
+      ]
+    },
+    {
+      "id": "r_industrial_oil_separator_02",
+      "name": "Light Oil Separation",
+      "machine_id": "m_industrial_oil_separator",
+      "cycle_time": 5,
+      "power_use": 100000,
+      "power_type": "MV",
+      "pollution": 0.32,
+      "inputs": [
+        {
+          "product_id": "p_light_oil",
+          "quantity": 12,
+          "port_ids": ["m_industrial_oil_separator_port_2"]
+        },
+        {
+          "product_id": "p_steam",
+          "quantity": 20,
+          "port_ids": ["m_industrial_oil_separator_port_3"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_residue",
+          "quantity": 4.5,
+          "temperature": 18,
+          "port_ids": ["m_industrial_oil_separator_port_7"]
+        },
+        {
+          "product_id": "p_diesel",
+          "quantity": 6,
+          "temperature": 18,
+          "port_ids": ["m_industrial_oil_separator_port_5"]
+        },
+        {
+          "product_id": "p_crude_oil",
+          "quantity": 1.5,
+          "temperature": 18,
+          "port_ids": ["m_industrial_oil_separator_port_4"]
+        }
+      ]
+    },
+    {
+      "id": "r_vaporizer_01",
+      "name": "Liquid Nitrogen Vaporization",
+      "machine_id": "m_vaporizer",
+      "cycle_time": 1,
+      "power_use": 15000,
+      "power_type": "MV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_liquid_nitrogen",
+          "quantity": 4,
+          "port_ids": ["m_vaporizer_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_nitrogen",
+          "quantity": 32,
+          "temperature": 18,
+          "port_ids": ["m_vaporizer_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_vaporizer_02",
+      "name": "Liquid Oxygen Vaporization",
+      "machine_id": "m_vaporizer",
+      "cycle_time": 1,
+      "power_use": 15000,
+      "power_type": "MV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_liquid_oxygen",
+          "quantity": 3,
+          "port_ids": ["m_vaporizer_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_oxygen",
+          "quantity": 24,
+          "temperature": 18,
+          "port_ids": ["m_vaporizer_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_vaporizer_03",
+      "name": "Liquid Argon Vaporization",
+      "machine_id": "m_vaporizer",
+      "cycle_time": 1,
+      "power_use": 15000,
+      "power_type": "MV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_liquid_argon",
+          "quantity": 3,
+          "port_ids": ["m_vaporizer_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_argon",
+          "quantity": 24,
+          "temperature": 18,
+          "port_ids": ["m_vaporizer_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_gas_condenser_01",
+      "name": "Raw Gas Condensation",
+      "machine_id": "m_gas_condenser",
+      "cycle_time": 1,
+      "power_use": 50000,
+      "power_type": "MV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_raw_gas",
+          "quantity": 120
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_water-free_gas",
+          "quantity": 60,
+          "temperature": 18
+        },
+        {
+          "product_id": "p_water",
+          "quantity": 9,
+          "temperature": 10
+        },
+        {
+          "product_id": "p_crude_oil",
+          "quantity": 0.8,
+          "temperature": 18
+        },
+        {
+          "product_id": "p_hydrogen_sulfide",
+          "quantity": 0.1,
+          "temperature": 18
+        }
+      ]
+    }
+  ],
+  "deletedIds": ["r_lng_plant_01", "r_gas_refinery_01", "r_condenser_01"]
+}

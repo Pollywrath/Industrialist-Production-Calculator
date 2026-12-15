@@ -39,6 +39,7 @@ import { VirtualList } from '../../../shared/VirtualList';
 import type { Machine, Product, Recipe } from '../../../../types/data';
 import { sortItems } from '../../../../utils/sorting';
 import { toggleSetValue } from '../../../../utils/setToggle';
+import { useDataStore } from '../../../../stores/useDataStore';
 
 interface ComparatorVirtualRow {
   key: string;
@@ -594,6 +595,7 @@ function ComparisonResultView({
 }
 
 export function DataComparatorTab() {
+  const gameVersion = useDataStore((state) => state.dataOverlayVersion);
   const [activeTab, setActiveTab] = useState<ComparatorDataType>('products');
   const [activeFilter, setActiveFilter] = useState<ComparisonFilter>('changed');
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
@@ -717,7 +719,7 @@ export function DataComparatorTab() {
       );
     }
 
-    const result = compareProducts(getAllProducts(), snapshot.rows);
+    const result = compareProducts(getAllProducts(gameVersion), snapshot.rows);
     const rows = buildComparatorRows(
       result,
       activeFilter,
@@ -772,13 +774,13 @@ export function DataComparatorTab() {
     }
 
     const result = compareMachines(
-      getAllMachines(),
+      getAllMachines(gameVersion),
       snapshot.rows,
-      getAllResearches(),
-      getAllMachines(),
+      getAllResearches(gameVersion),
+      getAllMachines(gameVersion),
     );
-    const researchMap = new Map(getAllResearches().map((r) => [r.id, r.name]));
-    const machineIdToNameMap = new Map(getAllMachines().map((m) => [m.id, m.name]));
+    const researchMap = new Map(getAllResearches(gameVersion).map((r) => [r.id, r.name]));
+    const machineIdToNameMap = new Map(getAllMachines(gameVersion).map((m) => [m.id, m.name]));
     const rows = buildComparatorRows(
       result,
       activeFilter,
@@ -843,17 +845,21 @@ export function DataComparatorTab() {
     }
 
     const result = compareRecipes(
-      getAllRecipes(),
+      getAllRecipes(gameVersion),
       infoSnap.rows,
       inputsSnap.rows,
       outputsSnap.rows,
-      getAllMachines(),
-      getAllProducts(),
+      getAllMachines(gameVersion),
+      getAllProducts(gameVersion),
       machinesSnap.rows,
     );
 
-    const productMap = new Map(getAllProducts().map((product) => [product.id, product.name]));
-    const machineMap = new Map(getAllMachines().map((machine) => [machine.id, machine.name]));
+    const productMap = new Map(
+      getAllProducts(gameVersion).map((product) => [product.id, product.name]),
+    );
+    const machineMap = new Map(
+      getAllMachines(gameVersion).map((machine) => [machine.id, machine.name]),
+    );
     const rows = buildComparatorRows(
       result,
       activeFilter,

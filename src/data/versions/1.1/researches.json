@@ -1,0 +1,30 @@
+{
+  "upserts": [
+    {
+      "name": "Air Separation Unit",
+      "rp_cost": 125000,
+      "category": "Production",
+      "prerequisites": ["s_production_plastic_molding", "s_production_advanced_cryogenics"],
+      "id": "s_production_air_separation_unit"
+    },
+    {
+      "id": "s_production_advanced_cryogenics",
+      "name": "Advanced Cryogenics",
+      "rp_cost": 15000,
+      "category": "Production",
+      "prerequisites": ["s_production_gas_refining"]
+    },
+    {
+      "id": "s_energy_gas_turbines",
+      "name": "Gas Turbines",
+      "rp_cost": 350000,
+      "category": "Energy",
+      "prerequisites": [
+        "s_energy_gas_burner",
+        "s_energy_modular_diesel_engines",
+        "s_energy_large_diesel_engine"
+      ]
+    }
+  ],
+  "deletedIds": ["s_production_lng_plant"]
+}

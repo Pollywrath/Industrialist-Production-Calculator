@@ -26,10 +26,13 @@ import {
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { FlaskConical, Lock, Settings, Unlock, X } from 'lucide-react';
 import { getAllMachines, getAllResearches, getMachine } from '../../../data/lookup';
+import type { GameVersion } from '../../../data/gameVersions';
 import { getBlockedResearchIds } from '../../../data/researchRules';
+import { getDifficultyRulesForVersion } from '../../../data/versionManifest';
 import { useUIStore } from '../../../stores/useUIStore';
+import { useFlowStore } from '../../../stores/useFlowStore';
 import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore';
-import { isGameDifficulty, type GameDifficulty } from '../../../types/globalSettings';
+import { isGameDifficulty } from '../../../types/globalSettings';
 import { useDashboardStore } from '../../../stores/useDashboardStore';
 import { useDataStore } from '../../../stores/useDataStore';
 import { ValidatedNumberInput } from '../../shared/ValidatedNumberInput';
@@ -39,6 +42,7 @@ import {
 } from '../../../utils/researchInfrastructure';
 import { getRateSuffix } from '../../../utils/rateFormatting';
 import { formatLongTime, formatQuantity } from '../../../utils/unitFormatting';
+import { isMachineAllowedByDifficulty } from '../../../utils/recipeAvailability';
 import styles from './ResearchOverlay.module.css';
 
 type ResearchCategory = 'Production' | 'Energy' | 'Utility';
@@ -74,88 +78,15 @@ const TARGET_HANDLE_ID = 'target';
 const EMPTY_GRAPH_NODES: Node<ResearchGraphNodeData>[] = [];
 const EMPTY_GRAPH_EDGES: Edge<ResearchGraphEdgeData>[] = [];
 
-const DIFFICULTY_LABELS: Record<GameDifficulty, string> = {
-  normal: 'Normal',
-  hard: 'Hard',
-  impossible: 'Impossible',
-  impossible2: 'Impossible\u00B2',
-  sandbox: 'Sandbox',
-  sandbox_plus: 'Sandbox+',
-};
-
-const DIFFICULTY_OPTIONS: GameDifficulty[] = [
-  'normal',
-  'hard',
-  'impossible',
-  'impossible2',
-  'sandbox',
-  'sandbox_plus',
-];
-
-const ALWAYS_UNLOCKED_SEEDS: Record<GameDifficulty, string[]> = {
-  normal: [
-    's_production_production',
-    's_production_coal_extracting',
-    's_production_research_station_1',
-    's_energy_energy',
-    's_energy_renewables',
-    's_energy_hand_crank',
-    's_energy_solar_panel_1',
-    's_energy_low_capacity_infrastructure',
-    's_energy_lv_pole',
-    's_utility_utility',
-    's_utility_transportation',
-    's_utility_truck_depot',
-    's_utility_pipes',
-  ],
-  hard: [
-    's_production_production',
-    's_production_coal_extracting',
-    's_production_research_station_1',
-    's_energy_energy',
-    's_energy_renewables',
-    's_energy_solar_panel_1',
-    's_energy_low_capacity_infrastructure',
-    's_energy_lv_pole',
-    's_utility_utility',
-    's_utility_transportation',
-    's_utility_truck_depot',
-    's_utility_pipes',
-  ],
-  impossible: [
-    's_production_production',
-    's_production_coal_extracting',
-    's_production_research_station_1',
-    's_energy_energy',
-    's_energy_renewables',
-    's_energy_solar_panel_1',
-    's_energy_low_capacity_infrastructure',
-    's_utility_utility',
-    's_utility_transportation',
-    's_utility_truck_depot',
-    's_utility_pipes',
-  ],
-  impossible2: [
-    's_production_production',
-    's_production_coal_extracting',
-    's_production_research_station_1',
-    's_energy_energy',
-    's_energy_renewables',
-    's_energy_solar_panel_1',
-    's_energy_low_capacity_infrastructure',
-    's_utility_utility',
-    's_utility_transportation',
-    's_utility_truck_depot',
-    's_utility_pipes',
-  ],
-  sandbox: [],
-  sandbox_plus: [],
-};
-
 const elk = new ELK();
-let categoryGraphCache: { dbVersion: number; graphs: CategoryGraphMap } | null = null;
+let categoryGraphCache: {
+  dbVersion: number;
+  gameVersion: GameVersion;
+  graphs: CategoryGraphMap;
+} | null = null;
 let categoryGraphPromise: {
   dbVersion: number;
+  gameVersion: GameVersion;
   promise: Promise<CategoryGraphMap>;
 } | null = null;
 let categoryGraphRequestId = 0;
@@ -657,11 +588,14 @@ const edgeTypes: EdgeTypes = {
   researchEdge: MachineResearchEdge,
 };
 
-function buildCategoryGraph(category: ResearchCategory): {
+function buildCategoryGraph(
+  category: ResearchCategory,
+  gameVersion: GameVersion,
+): {
   nodes: Node<ResearchGraphNodeData>[];
   edges: Edge<ResearchGraphEdgeData>[];
 } {
-  const researches = getAllResearches()
+  const researches = getAllResearches(gameVersion)
     .filter((research) => research.category === category)
     .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -935,10 +869,10 @@ async function layoutGraph(
   }
 }
 
-async function buildAllCategoryGraphs(): Promise<CategoryGraphMap> {
+async function buildAllCategoryGraphs(gameVersion: GameVersion): Promise<CategoryGraphMap> {
   const built = await Promise.all(
     CATEGORY_TABS.map(async (category) => {
-      const { nodes, edges } = buildCategoryGraph(category);
+      const { nodes, edges } = buildCategoryGraph(category, gameVersion);
       const layouted = await layoutGraph(nodes, edges);
       return [category, layouted] as const;
     }),
@@ -947,19 +881,28 @@ async function buildAllCategoryGraphs(): Promise<CategoryGraphMap> {
   return new Map(built);
 }
 
-function ensureCategoryGraphCache(dbVersion: number): Promise<CategoryGraphMap> {
-  if (categoryGraphCache?.dbVersion === dbVersion) {
+function ensureCategoryGraphCache(
+  dbVersion: number,
+  gameVersion: GameVersion,
+): Promise<CategoryGraphMap> {
+  if (
+    categoryGraphCache?.dbVersion === dbVersion &&
+    categoryGraphCache.gameVersion === gameVersion
+  ) {
     return Promise.resolve(categoryGraphCache.graphs);
   }
-  if (categoryGraphPromise?.dbVersion === dbVersion) {
+  if (
+    categoryGraphPromise?.dbVersion === dbVersion &&
+    categoryGraphPromise.gameVersion === gameVersion
+  ) {
     return categoryGraphPromise.promise;
   }
 
   const requestId = ++categoryGraphRequestId;
-  const promise = buildAllCategoryGraphs()
+  const promise = buildAllCategoryGraphs(gameVersion)
     .then((graphMap) => {
       if (categoryGraphRequestId === requestId) {
-        categoryGraphCache = { dbVersion, graphs: graphMap };
+        categoryGraphCache = { dbVersion, gameVersion, graphs: graphMap };
       }
       return graphMap;
     })
@@ -968,7 +911,7 @@ function ensureCategoryGraphCache(dbVersion: number): Promise<CategoryGraphMap> 
         categoryGraphPromise = null;
       }
     });
-  categoryGraphPromise = { dbVersion, promise };
+  categoryGraphPromise = { dbVersion, gameVersion, promise };
 
   return promise;
 }
@@ -976,6 +919,7 @@ function ensureCategoryGraphCache(dbVersion: number): Promise<CategoryGraphMap> 
 interface MachineResearchGraphProps {
   category: ResearchCategory;
   dbVersion: number;
+  gameVersion: GameVersion;
   selectedResearchId: string | null;
   targetResearchIds: Set<string>;
   isSelectingTargets: boolean;
@@ -988,6 +932,7 @@ interface MachineResearchGraphProps {
 function MachineResearchGraph({
   category,
   dbVersion,
+  gameVersion,
   selectedResearchId,
   targetResearchIds,
   isSelectingTargets,
@@ -997,7 +942,9 @@ function MachineResearchGraph({
   onToggleTargetResearch,
 }: MachineResearchGraphProps) {
   const [graphMap, setGraphMap] = useState<CategoryGraphMap | null>(() =>
-    categoryGraphCache?.dbVersion === dbVersion ? categoryGraphCache.graphs : null,
+    categoryGraphCache?.dbVersion === dbVersion && categoryGraphCache.gameVersion === gameVersion
+      ? categoryGraphCache.graphs
+      : null,
   );
   const { fitView } = useReactFlow<Node<ResearchGraphNodeData>, Edge<ResearchGraphEdgeData>>();
   const activeGraph = graphMap?.get(category);
@@ -1008,7 +955,7 @@ function MachineResearchGraph({
   useEffect(() => {
     let isCancelled = false;
 
-    void ensureCategoryGraphCache(dbVersion)
+    void ensureCategoryGraphCache(dbVersion, gameVersion)
       .then((nextGraphMap) => {
         if (!isCancelled) {
           setGraphMap(nextGraphMap);
@@ -1024,7 +971,7 @@ function MachineResearchGraph({
     return () => {
       isCancelled = true;
     };
-  }, [dbVersion]);
+  }, [dbVersion, gameVersion]);
 
   useEffect(() => {
     if (isLayouting || baseNodes.length === 0) {
@@ -1098,6 +1045,11 @@ export function ResearchOverlay() {
 }
 
 function ResearchOverlayModal() {
+  useEffect(() => {
+    useFlowStore.getState().beginTransaction();
+    return () => useFlowStore.getState().endTransaction();
+  }, []);
+
   const rpRateSuffix = getRateSuffix('second');
   const dbVersion = useDataStore((s) => s.dbVersion);
   const researchInfrastructure = useDashboardStore((s) => s.researchInfrastructure);
@@ -1132,20 +1084,17 @@ function ResearchOverlayModal() {
     moved: boolean;
   } | null>(null);
   const projectionChartRef = useRef<SVGSVGElement | null>(null);
-  const storedDifficulty = useGlobalSettingsStore((s) => s.settings.difficulty);
-  const difficulty = isGameDifficulty(storedDifficulty) ? storedDifficulty : 'normal';
-  const oreNodesEnabled = useGlobalSettingsStore((s) => s.settings.oreNodesEnabled);
-  const showVariantLimited = useGlobalSettingsStore((s) => s.settings.showVariantLimited);
-  const unlockedResearchIdsArray = useGlobalSettingsStore((s) => s.settings.unlockedResearchIds);
+  const globalSettings = useGlobalSettingsStore((s) => s.settings);
+  const storedDifficulty = globalSettings.difficulty;
+  const gameVersion = globalSettings.gameVersion;
+  const difficulty = isGameDifficulty(storedDifficulty, gameVersion) ? storedDifficulty : 'normal';
+  const unlockedResearchIdsArray = globalSettings.unlockedResearchIds;
   const unlockedResearchIds = new Set(unlockedResearchIdsArray);
 
-  const setDifficultyInStore = useGlobalSettingsStore((s) => s.setDifficulty);
   const setUnlockedResearchIdsInStore = useGlobalSettingsStore((s) => s.setUnlockedResearchIds);
-  const setOreNodesEnabledInStore = useGlobalSettingsStore((s) => s.setOreNodesEnabled);
-  const setShowVariantLimitedInStore = useGlobalSettingsStore((s) => s.setShowVariantLimited);
 
-  const researches = getAllResearches();
-  const machines = getAllMachines();
+  const researches = getAllResearches(gameVersion);
+  const machines = getAllMachines(gameVersion);
 
   const researchesById = new Map<string, (typeof researches)[number]>();
   for (let i = 0; i < researches.length; i++) {
@@ -1185,30 +1134,24 @@ function ResearchOverlayModal() {
     ? (researchesById.get(selectedResearchId) ?? null)
     : null;
 
-  const isSandboxMode = difficulty === 'sandbox' || difficulty === 'sandbox_plus';
-  const isSandboxPlus = difficulty === 'sandbox_plus';
-
   const unlockedMachines = selectedResearch
     ? machines
         .filter((machine) => {
-          if (machine.sandboxPlusOnly && !isSandboxPlus) {
-            return false;
-          }
-          if (machine.sandboxOnly && !isSandboxMode) {
+          if (!isMachineAllowedByDifficulty(machine, globalSettings)) {
             return false;
           }
           if (machine.research === selectedResearch.id) {
             return true;
           }
           if (machine.variant && machine.variant !== 'none' && machine.variant !== '') {
-            let current = getMachine(machine.variant);
+            let current = getMachine(machine.variant, gameVersion);
             while (current) {
               if (current.research === selectedResearch.id) {
                 return true;
               }
               current =
                 current.variant && current.variant !== 'none' && current.variant !== ''
-                  ? getMachine(current.variant)
+                  ? getMachine(current.variant, gameVersion)
                   : undefined;
             }
           }
@@ -1217,9 +1160,10 @@ function ResearchOverlayModal() {
         .sort((a, b) => a.name.localeCompare(b.name))
     : [];
 
-  const isSandbox = difficulty === 'sandbox' || difficulty === 'sandbox_plus';
-  const alwaysUnlockedIds = new Set(ALWAYS_UNLOCKED_SEEDS[difficulty]);
-  const blockedIds = getBlockedResearchIds(difficulty, dependentsById);
+  const difficultyRules = getDifficultyRulesForVersion(gameVersion, difficulty);
+  const isSandbox = difficultyRules.research.unlockAllResearch;
+  const alwaysUnlockedIds = new Set(difficultyRules.research.alwaysUnlockedResearchIds);
+  const blockedIds = getBlockedResearchIds(gameVersion, difficulty, dependentsById);
 
   const isSelectedAlwaysUnlocked = selectedResearch
     ? alwaysUnlockedIds.has(selectedResearch.id)
@@ -1277,20 +1221,6 @@ function ResearchOverlayModal() {
     researchUnlockChain.push(cheapestAvailableResearchId);
     pendingResearchIds.delete(cheapestAvailableResearchId);
   }
-
-  const handleDifficultyChange = (newDifficulty: GameDifficulty) => {
-    setDifficultyInStore(newDifficulty);
-    useDashboardStore.getState().recompute();
-  };
-
-  const handleOreNodesChange = (enabled: boolean) => {
-    if (difficulty === 'impossible2') return;
-    setOreNodesEnabledInStore(enabled);
-  };
-
-  const handleShowVariantLimitedChange = (enabled: boolean) => {
-    setShowVariantLimitedInStore(enabled);
-  };
 
   const handleStartTargetResearchSelection = () => {
     if (isSandbox) return;
@@ -2037,48 +1967,6 @@ function ResearchOverlayModal() {
         ) : (
           <div className={styles['research-content']}>
             <aside className={styles['research-sidebar']}>
-              <div className={styles['sidebar-section']}>
-                <div className={styles['sidebar-section-title']}>Options</div>
-
-                <label className={styles['option-row']}>
-                  <span className={styles['option-label']}>Difficulty</span>
-                  <select
-                    className={styles['option-select']}
-                    value={difficulty}
-                    onChange={(e) => handleDifficultyChange(e.target.value as GameDifficulty)}
-                  >
-                    {DIFFICULTY_OPTIONS.map((d) => (
-                      <option key={d} value={d}>
-                        {DIFFICULTY_LABELS[d]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className={styles['option-checkbox-row']}>
-                  <input
-                    type="checkbox"
-                    className={styles['option-checkbox']}
-                    checked={oreNodesEnabled}
-                    disabled={difficulty === 'impossible2'}
-                    onChange={(e) => handleOreNodesChange(e.target.checked)}
-                  />
-                  <span className={styles['option-label']}>Ore Nodes</span>
-                </label>
-
-                <label className={styles['option-checkbox-row']}>
-                  <input
-                    type="checkbox"
-                    className={styles['option-checkbox']}
-                    checked={showVariantLimited}
-                    onChange={(e) => handleShowVariantLimitedChange(e.target.checked)}
-                  />
-                  <span className={styles['option-label']}>Variant & Limited Machines</span>
-                </label>
-              </div>
-
-              <div className={styles['sidebar-divider']} />
-
               {selectedResearch ? (
                 <>
                   <div className={styles['sidebar-title']}>{selectedResearch.name}</div>
@@ -2166,9 +2054,10 @@ function ResearchOverlayModal() {
             <div className={styles['research-graph-pane']}>
               <ReactFlowProvider>
                 <MachineResearchGraph
-                  key={`${activeTab}-${dbVersion}`}
+                  key={`${activeTab}-${dbVersion}-${gameVersion}`}
                   category={activeTab}
                   dbVersion={dbVersion}
+                  gameVersion={gameVersion}
                   selectedResearchId={selectedResearchId}
                   targetResearchIds={activeTargetResearchIds}
                   isSelectingTargets={isSelectingTargetResearches}

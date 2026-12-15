@@ -34,11 +34,12 @@ import {
   findDuplicateIdentifiers,
 } from '../../../utils/dataValidation';
 import {
-  getDefaultProducts,
-  getDefaultMachines,
-  getDefaultResearches,
+  getStaticProducts,
+  getStaticMachines,
+  getStaticResearches,
   reloadDatabase,
 } from '../../../data/lookup';
+import { GAME_VERSIONS, parseDataOverrideId, type GameVersion } from '../../../data/gameVersions';
 import type { SavesOverlayState, SaveStatus } from './SavesOverlayContext';
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -54,68 +55,71 @@ export function validateSaveOverrides(overrides: { id: string; data: Record<stri
     );
   }
 
-  const productIds = new Set<string>(getDefaultProducts().map((p) => p.id));
-  const machineIds = new Set<string>(getDefaultMachines().map((m) => m.id));
-  const researchIds = new Set<string>(getDefaultResearches().map((r) => r.id));
-
-  for (let i = 0; i < overrides.length; i++) {
-    const entry = overrides[i];
-    const prefixIdx = entry.id.indexOf(':');
-    if (prefixIdx === -1) continue;
-    const prefix = entry.id.substring(0, prefixIdx + 1);
-    const cleanId = entry.id.substring(prefixIdx + 1);
-
-    if (entry.data._tombstone || entry.data.category === 'Removed') {
-      if (prefix === 'product:') productIds.delete(cleanId);
-      if (prefix === 'machine:') machineIds.delete(cleanId);
-      if (prefix === 'research:') researchIds.delete(cleanId);
-    } else {
-      if (prefix === 'product:') productIds.add(cleanId);
-      if (prefix === 'machine:') machineIds.add(cleanId);
-      if (prefix === 'research:') researchIds.add(cleanId);
-    }
+  const overridesByVersion = new Map<
+    GameVersion,
+    { category: string; id: string; data: Record<string, unknown> }[]
+  >();
+  for (const entry of overrides) {
+    const parsed = parseDataOverrideId(entry.id);
+    if (!parsed) continue;
+    const rows = overridesByVersion.get(parsed.version) ?? [];
+    rows.push({ category: parsed.category, id: parsed.entityId, data: entry.data });
+    overridesByVersion.set(parsed.version, rows);
   }
 
-  for (let i = 0; i < overrides.length; i++) {
-    const entry = overrides[i];
-    if (entry.data._tombstone) {
-      continue;
+  for (const { id: version } of GAME_VERSIONS) {
+    const rows = overridesByVersion.get(version) ?? [];
+    const productIds = new Set(getStaticProducts(version).map((product) => product.id));
+    const machineIds = new Set(getStaticMachines(version).map((machine) => machine.id));
+    const researchIds = new Set(getStaticResearches(version).map((research) => research.id));
+
+    for (const { category, id, data } of rows) {
+      const isDeleted =
+        data._tombstone === true || (category === 'machine' && data.category === 'Removed');
+      const ids =
+        category === 'product'
+          ? productIds
+          : category === 'machine'
+            ? machineIds
+            : category === 'research'
+              ? researchIds
+              : undefined;
+      if (!ids) continue;
+      if (isDeleted) ids.delete(id);
+      else ids.add(id);
     }
 
-    const prefixIdx = entry.id.indexOf(':');
-    if (prefixIdx === -1) continue;
-    const prefix = entry.id.substring(0, prefixIdx + 1);
-    const cleanId = entry.id.substring(prefixIdx + 1);
-
-    const dataWithId = { ...entry.data, id: cleanId };
-
-    if (prefix === 'product:') {
-      const res = validateProduct(dataWithId);
-      if (!res.valid) {
-        res.errors.forEach((err) => {
-          errorMessages.push(`[Product ${cleanId}] ${err.field}: ${err.message}`);
-        });
-      }
-    } else if (prefix === 'machine:') {
-      const res = validateMachine(dataWithId, researchIds, machineIds);
-      if (!res.valid) {
-        res.errors.forEach((err) => {
-          errorMessages.push(`[Machine ${cleanId}] ${err.field}: ${err.message}`);
-        });
-      }
-    } else if (prefix === 'recipe:') {
-      const res = validateRecipe(dataWithId, productIds, machineIds);
-      if (!res.valid) {
-        res.errors.forEach((err) => {
-          errorMessages.push(`[Recipe ${cleanId}] ${err.field}: ${err.message}`);
-        });
-      }
-    } else if (prefix === 'research:') {
-      const res = validateResearch(dataWithId, researchIds);
-      if (!res.valid) {
-        res.errors.forEach((err) => {
-          errorMessages.push(`[Research ${cleanId}] ${err.field}: ${err.message}`);
-        });
+    for (const { category, id, data } of rows) {
+      if (data._tombstone) continue;
+      const dataWithId = { ...data, id };
+      if (category === 'product') {
+        const result = validateProduct(dataWithId);
+        if (!result.valid) {
+          result.errors.forEach((error) => {
+            errorMessages.push(`[Product ${id} in V${version}] ${error.field}: ${error.message}`);
+          });
+        }
+      } else if (category === 'machine') {
+        const result = validateMachine(dataWithId, researchIds, machineIds, false, version);
+        if (!result.valid) {
+          result.errors.forEach((error) => {
+            errorMessages.push(`[Machine ${id} in V${version}] ${error.field}: ${error.message}`);
+          });
+        }
+      } else if (category === 'recipe') {
+        const result = validateRecipe(dataWithId, productIds, machineIds);
+        if (!result.valid) {
+          result.errors.forEach((error) => {
+            errorMessages.push(`[Recipe ${id} in V${version}] ${error.field}: ${error.message}`);
+          });
+        }
+      } else if (category === 'research') {
+        const result = validateResearch(dataWithId, researchIds);
+        if (!result.valid) {
+          result.errors.forEach((error) => {
+            errorMessages.push(`[Research ${id} in V${version}] ${error.field}: ${error.message}`);
+          });
+        }
       }
     }
   }
@@ -344,8 +348,11 @@ export function createSavesOverlayStore() {
             await delay(200);
             await commitSaveCustomData(customDataPlan);
             await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-            applySaveSettings(globalSettings);
-            useFlowStore.getState().setNodesAndEdges(nodes, edges);
+            const flowStore = useFlowStore.getState();
+            flowStore.runTransaction(() => {
+              applySaveSettings(globalSettings);
+              flowStore.setNodesAndEdges(nodes, edges);
+            });
             useUIStore.getState().setSavesOverlayOpen(false);
             useUIStore.getState().requestFitView();
           } catch (error) {
@@ -390,8 +397,11 @@ export function createSavesOverlayStore() {
             );
 
             await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-            applySaveSettings(globalSettings);
-            setNodesAndEdges(nodes, edges);
+            const flowStore = useFlowStore.getState();
+            flowStore.runTransaction(() => {
+              applySaveSettings(globalSettings);
+              setNodesAndEdges(nodes, edges);
+            });
             useUIStore.getState().setSavesOverlayOpen(false);
             useUIStore.getState().requestFitView();
           } catch (error) {

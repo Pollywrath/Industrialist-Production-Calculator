@@ -34,6 +34,10 @@ export {
   CANONICAL_CATEGORY_MAP,
   UNIQUE_CATEGORIES,
   UNIQUE_SUBCATEGORIES,
+  getTaxonomyForVersion,
+  getTaxonomyCategories,
+  getTaxonomySubcategories,
+  getTaxonomySubcategoriesForCategory,
   isValidTaxonomy,
 } from './taxonomyData';
 export {

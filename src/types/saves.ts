@@ -1,10 +1,13 @@
 import type { MachineCountConstraint } from './nodes';
 import type { GameDifficulty, GameMonth } from './globalSettings';
+import type { GameVersion } from '../data/gameVersions';
 
 export interface SavedRecipeNode {
   id: string;
   type?: 'recipe';
   recipeId: string;
+  gameVersion: GameVersion;
+  needsVersionMigration?: boolean;
   machineCount: number;
   machineCountConstraint?: MachineCountConstraint;
   inputOrder?: number[];
@@ -41,6 +44,7 @@ export interface SavedEdge {
 }
 
 export interface GlobalSettings {
+  gameVersion?: GameVersion;
   global_pollution: number;
   current_month?: GameMonth;
   difficulty?: GameDifficulty;

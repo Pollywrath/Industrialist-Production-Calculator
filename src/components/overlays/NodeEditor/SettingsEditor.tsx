@@ -1,4 +1,5 @@
 import type { Recipe } from '../../../types/data';
+import type { GameVersion } from '../../../data/gameVersions';
 import type {
   ProductSettingDefinition,
   SelectSettingDefinition,
@@ -20,6 +21,7 @@ import styles from './NodeEditor.module.css';
 interface SettingsEditorProps {
   recipe: Recipe;
   nodeId: string;
+  gameVersion?: GameVersion;
 }
 
 interface SettingItemProps {
@@ -33,11 +35,12 @@ interface SettingItemProps {
   resolvedSettings: Record<string, unknown>;
   globalSettings: Record<string, unknown>;
   researchInfrastructure: ResearchInfrastructureStats;
+  gameVersion?: GameVersion;
 }
 
-function getProductOptions(def: ProductSettingDefinition) {
+function getProductOptions(def: ProductSettingDefinition, gameVersion?: GameVersion) {
   const productType = def.productType ?? 'Fluid';
-  return getAllProducts().filter((p) => p.type === productType);
+  return getAllProducts(gameVersion).filter((p) => p.type === productType);
 }
 
 function getSelectOptions(
@@ -59,6 +62,7 @@ function SettingItem({
   resolvedSettings,
   globalSettings,
   researchInfrastructure,
+  gameVersion,
 }: SettingItemProps) {
   const propagatedTemp = useFlowResultStore((s) => s.inputTemps[nodeId]?.[inputIndex ?? -1]);
   const displayValue = isConnected && propagatedTemp !== undefined ? propagatedTemp : value;
@@ -66,7 +70,9 @@ function SettingItem({
   const labelText = def.dynamicLabel
     ? def.dynamicLabel(resolvedSettings, globalSettings, { researchInfrastructure })
     : def.label;
-  const productOptions = def.type === 'product' ? getProductOptions(def) : [];
+  const maxValue =
+    def.type === 'number' ? (def.getMax?.(resolvedSettings, globalSettings) ?? def.max) : undefined;
+  const productOptions = def.type === 'product' ? getProductOptions(def, gameVersion) : [];
   const productDropdownOptions = productOptions.map((product) => ({
     value: product.id,
     label: product.name,
@@ -104,7 +110,7 @@ function SettingItem({
           allowDecimals={def.step !== 1}
           allowNegatives={true}
           min={def.min}
-          max={def.max}
+          max={maxValue}
           step={def.step}
           className={styles['node-editor-input']}
           disabled={isConnected}
@@ -146,8 +152,8 @@ function SettingItem({
   );
 }
 
-export function SettingsEditor({ recipe, nodeId }: SettingsEditorProps) {
-  const sr = getSpecialRecipe(recipe.id);
+export function SettingsEditor({ recipe, nodeId, gameVersion }: SettingsEditorProps) {
+  const sr = getSpecialRecipe(recipe.id, gameVersion);
   const settings = useNodeEditorStore((s) => s.settings);
   const updateSetting = useNodeEditorStore((s) => s.updateSetting);
   const globalSettings = useGlobalSettingsStore((s) => s.settings);
@@ -209,6 +215,7 @@ export function SettingsEditor({ recipe, nodeId }: SettingsEditorProps) {
             resolvedSettings={resolvedSettings}
             globalSettings={globalSettings as unknown as Record<string, unknown>}
             researchInfrastructure={researchInfrastructure}
+            gameVersion={gameVersion}
           />
         );
       })}

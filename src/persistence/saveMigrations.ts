@@ -6,6 +6,13 @@ import type {
   SavedRecipeNode,
 } from '../types/saves';
 import { isGameDifficulty } from '../types/globalSettings';
+import {
+  LEGACY_GAME_VERSION,
+  isGameVersion,
+  makeDataOverrideId,
+  normalizeGameVersion,
+  parseDataOverrideId,
+} from '../data/gameVersions';
 
 export class SaveMigrationError extends Error {
   constructor(message: string) {
@@ -55,6 +62,7 @@ const RECIPE_NODE_KEYS_V2 = [
   'hidden',
 ];
 const RECIPE_NODE_KEYS_V3 = [...RECIPE_NODE_KEYS_V2, 'machineCountConstraint'];
+const RECIPE_NODE_KEYS_V5 = [...RECIPE_NODE_KEYS_V3, 'gameVersion', 'needsVersionMigration'];
 const GROUP_NODE_KEYS = [
   'id',
   'type',
@@ -209,6 +217,7 @@ function requireGlobalSettings(value: unknown, version: number): GlobalSettings 
     'showVariantLimited',
   ];
   if (version >= 3) allowed.push('current_month');
+  if (version >= 5) allowed.push('gameVersion');
   requireKeys(settings, allowed, 'globalSettings');
 
   if (
@@ -217,7 +226,11 @@ function requireGlobalSettings(value: unknown, version: number): GlobalSettings 
   ) {
     fail('globalSettings.global_pollution', 'must be a finite number');
   }
-  if (settings.difficulty !== undefined && !isGameDifficulty(settings.difficulty)) {
+  const settingsGameVersion = normalizeGameVersion(settings.gameVersion, LEGACY_GAME_VERSION);
+  if (
+    settings.difficulty !== undefined &&
+    !isGameDifficulty(settings.difficulty, settingsGameVersion)
+  ) {
     fail(
       'globalSettings.difficulty',
       'must be a supported game mode (normal, hard, impossible, impossible2, sandbox, or sandbox_plus)',
@@ -242,8 +255,12 @@ function requireGlobalSettings(value: unknown, version: number): GlobalSettings 
   ) {
     fail('globalSettings.current_month', 'must be a valid game month');
   }
+  if (version >= 5 && settings.gameVersion !== undefined && !isGameVersion(settings.gameVersion)) {
+    fail('globalSettings.gameVersion', 'must be a supported game-data version');
+  }
 
   return {
+    gameVersion: normalizeGameVersion(settings.gameVersion, LEGACY_GAME_VERSION),
     global_pollution: settings.global_pollution,
     ...(settings.current_month === undefined
       ? {}
@@ -282,6 +299,42 @@ function migrateV3ToV4(data: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
+function migrateV4ToV5(data: Record<string, unknown>): Record<string, unknown> {
+  const globalSettings = data.globalSettings;
+  const migratedGlobalSettings =
+    globalSettings === undefined
+      ? undefined
+      : {
+          ...(globalSettings as Record<string, unknown>),
+          gameVersion: LEGACY_GAME_VERSION,
+        };
+  const nodes = Array.isArray(data.nodes)
+    ? data.nodes.map((rawNode) => {
+        if (!isRecord(rawNode) || rawNode.type === 'group') return rawNode;
+        return { ...rawNode, gameVersion: LEGACY_GAME_VERSION };
+      })
+    : data.nodes;
+  const dataOverrides = Array.isArray(data.dataOverrides)
+    ? data.dataOverrides.map((rawEntry) => {
+        if (!isRecord(rawEntry) || typeof rawEntry.id !== 'string') return rawEntry;
+        const parsed = parseDataOverrideId(rawEntry.id);
+        return parsed
+          ? {
+              ...rawEntry,
+              id: makeDataOverrideId(parsed.category, parsed.entityId, parsed.version),
+            }
+          : rawEntry;
+      })
+    : data.dataOverrides;
+  return {
+    ...data,
+    version: 5,
+    ...(migratedGlobalSettings === undefined ? {} : { globalSettings: migratedGlobalSettings }),
+    nodes,
+    ...(dataOverrides === undefined ? {} : { dataOverrides }),
+  };
+}
+
 function parseHandleId(
   value: string,
 ): { nodeId: string; side: 'input' | 'output'; index: number } | null {
@@ -309,7 +362,11 @@ function requireOverrides(value: unknown): SaveData['dataOverrides'] {
     const path = `dataOverrides[${index}]`;
     const entry = requireRecord(rawEntry, path);
     requireKeys(entry, ['id', 'data'], path);
-    const id = requireId(entry.id, `${path}.id`);
+    const rawId = requireId(entry.id, `${path}.id`);
+    const parsed = parseDataOverrideId(rawId);
+    const id = parsed
+      ? makeDataOverrideId(parsed.category, parsed.entityId, parsed.version)
+      : rawId;
     if (seen.has(id)) fail(path, `duplicates override ID "${id}"`);
     seen.add(id);
     const data = requireRecord(entry.data, `${path}.data`);
@@ -347,7 +404,11 @@ function normalizeNode(rawNode: unknown, index: number, version: number): SavedN
   if (node.type !== undefined && node.type !== 'recipe') {
     fail(`${path}.type`, `has unsupported node type "${String(node.type)}"`);
   }
-  requireKeys(node, version >= 3 ? RECIPE_NODE_KEYS_V3 : RECIPE_NODE_KEYS_V2, path);
+  requireKeys(
+    node,
+    version >= 5 ? RECIPE_NODE_KEYS_V5 : version >= 3 ? RECIPE_NODE_KEYS_V3 : RECIPE_NODE_KEYS_V2,
+    path,
+  );
   const id = requireId(node.id, `${path}.id`);
   const recipeId = requireId(node.recipeId, `${path}.recipeId`);
   if (
@@ -360,11 +421,20 @@ function normalizeNode(rawNode: unknown, index: number, version: number): SavedN
   if (node.groupId !== undefined && (typeof node.groupId !== 'string' || !node.groupId)) {
     fail(`${path}.groupId`, 'must refer to a group ID');
   }
+  if (node.gameVersion !== undefined && !isGameVersion(node.gameVersion)) {
+    fail(`${path}.gameVersion`, 'must be a supported game-data version');
+  }
+  const needsVersionMigration = optionalBoolean(
+    node.needsVersionMigration,
+    `${path}.needsVersionMigration`,
+  );
 
   return {
     id,
     type: 'recipe',
     recipeId,
+    gameVersion: normalizeGameVersion(node.gameVersion, LEGACY_GAME_VERSION),
+    ...(needsVersionMigration === undefined ? {} : { needsVersionMigration }),
     machineCount: node.machineCount,
     ...(version >= 3 && node.machineCountConstraint !== undefined
       ? {
@@ -431,7 +501,15 @@ function validateVersionedFields(data: Record<string, unknown>, version: number)
     if (node.type === 'group') {
       requireKeys(node, GROUP_NODE_KEYS, path);
     } else {
-      requireKeys(node, version >= 3 ? RECIPE_NODE_KEYS_V3 : RECIPE_NODE_KEYS_V2, path);
+      requireKeys(
+        node,
+        version >= 5
+          ? RECIPE_NODE_KEYS_V5
+          : version >= 3
+            ? RECIPE_NODE_KEYS_V3
+            : RECIPE_NODE_KEYS_V2,
+        path,
+      );
     }
   }
 
@@ -572,6 +650,10 @@ export function migrateSaveData(
     requireGlobalSettings(data.globalSettings, 3);
     data = migrateV3ToV4(data);
     version = 4;
+  }
+  if (version === 4 && version < currentVersion) {
+    data = migrateV4ToV5(data);
+    version = 5;
   }
   if (version !== currentVersion) {
     fail('version', `is ${sourceVersion}; no migration path to version ${currentVersion} exists`);

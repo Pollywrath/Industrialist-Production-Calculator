@@ -1,6 +1,10 @@
 import { getMachine } from '../data/lookup';
 import { getSpecialRecipe } from '../data/registry';
 import type { Recipe } from '../types/data';
+import type { GameVersion } from '../data/gameVersions';
+import { useFlowStore } from '../stores/useFlowStore';
+import { useGlobalSettingsStore } from '../stores/useGlobalSettingsStore';
+import { isRecipeNode } from '../types/nodes';
 import { estimatePowerModelCount, getRecipePowerTotals } from './recipePower';
 
 export interface RecipeOptimizationMetrics {
@@ -26,8 +30,9 @@ function toFinite(value: number): number {
 export function resolveOptimizationSettings(
   recipeId: string,
   nodeSettings: Record<string, unknown> | undefined,
+  version: GameVersion = useGlobalSettingsStore.getState().settings.gameVersion,
 ): Record<string, unknown> {
-  const specialRecipe = getSpecialRecipe(recipeId);
+  const specialRecipe = getSpecialRecipe(recipeId, version);
   if (!specialRecipe) return { ...(nodeSettings ?? {}) };
 
   const defaultSettings: Record<string, unknown> = {};
@@ -47,9 +52,17 @@ export function getRecipeOptimizationMetrics(
   globalSettings: Record<string, unknown> | undefined,
   nodeId?: string,
 ): RecipeOptimizationMetrics {
-  const specialRecipe = getSpecialRecipe(recipe.id);
-  const resolvedSettings = resolveOptimizationSettings(recipe.id, nodeSettings);
-  const machine = getMachine(recipe.machine_id);
+  const candidateNode = nodeId
+    ? useFlowStore.getState().nodes.find((node) => node.id === nodeId)
+    : undefined;
+  const nodeVersion = isRecipeNode(candidateNode) ? candidateNode.data.gameVersion : undefined;
+  const version =
+    nodeVersion ??
+    (globalSettings?.gameVersion as GameVersion | undefined) ??
+    useGlobalSettingsStore.getState().settings.gameVersion;
+  const specialRecipe = getSpecialRecipe(recipe.id, version);
+  const resolvedSettings = resolveOptimizationSettings(recipe.id, nodeSettings, version);
+  const machine = getMachine(recipe.machine_id, version);
 
   const machineCost = machine
     ? specialRecipe?.computeMachineCost

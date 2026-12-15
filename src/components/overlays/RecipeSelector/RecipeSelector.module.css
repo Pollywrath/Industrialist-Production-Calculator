@@ -21,6 +21,17 @@
   border-radius: 8px;
 }
 
+.recipe-selector-availability-footer {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  padding: 9px 14px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--theme-color-text-dim);
+  background: var(--theme-color-secondary);
+  border-top: 1px solid var(--theme-color-border-light);
+}
+
 .recipe-selector-header {
   box-sizing: border-box;
   display: flex;

@@ -1,4 +1,5 @@
 import { type Node } from '@xyflow/react';
+import type { GameVersion } from '../data/gameVersions';
 
 export type HandleRef = {
   side: 'input' | 'output';
@@ -14,6 +15,8 @@ export interface MachineCountConstraint {
 
 export type RecipeNodeData = {
   recipeId: string;
+  gameVersion: GameVersion;
+  needsVersionMigration?: boolean;
   machineCount: number;
   machineCountConstraint?: MachineCountConstraint;
   inputOrder?: number[];

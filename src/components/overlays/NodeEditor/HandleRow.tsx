@@ -3,11 +3,13 @@ import type { RateMode } from '../../../types/ui';
 import { ChevronUp, ChevronDown } from 'lucide-react';
 import { getProductName } from '../../../data/lookup';
 import { useFlowStore } from '../../../stores/useFlowStore';
+import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore';
 import { createGraphResolutionContext } from '../../../utils/graphResolutionContext';
 import { isRecipeNode } from '../../../types/nodes';
 import { getRateSuffix } from '../../../utils/rateFormatting';
 import styles from './NodeEditor.module.css';
 import { useNodeEditorStore } from './NodeEditorContext';
+import { addProductVersionLabel } from '../../../utils/productVersionLabel';
 
 interface HandleRowProps {
   nodeId: string;
@@ -34,6 +36,7 @@ export function HandleRow({
   const handleMove = useNodeEditorStore((s) => s.handleMove);
   const handleQtyChange = useNodeEditorStore((s) => s.handleQtyChange);
   const handleQtyBlur = useNodeEditorStore((s) => s.handleQtyBlur);
+  const currentGameVersion = useGlobalSettingsStore((s) => s.settings.gameVersion);
 
   const list = side === 'input' ? recipe.inputs : recipe.outputs;
   const entry = list[index];
@@ -52,6 +55,8 @@ export function HandleRow({
   }
 
   const { nodes, edges } = useFlowStore.getState();
+  const currentNode = nodes.find((node) => node.id === nodeId);
+  const gameVersion = isRecipeNode(currentNode) ? currentNode.data.gameVersion : undefined;
   const recipeNodes = nodes.filter(isRecipeNode);
   const recipeNodeIds = new Set(recipeNodes.map((node) => node.id));
   const recipeEdges = edges.filter(
@@ -60,7 +65,11 @@ export function HandleRow({
   const resolutionContext = createGraphResolutionContext(recipeNodes, recipeEdges);
   const helpers = resolutionContext.createHelpers(nodeId);
   const resolvedProductId = helpers.resolveProduct(side, index);
-  const name = getProductName(resolvedProductId);
+  const name = addProductVersionLabel(
+    getProductName(resolvedProductId, gameVersion),
+    gameVersion,
+    currentGameVersion,
+  );
   const baseQuantity = entry.quantity;
   const normalizedBaseQuantity = baseQuantity * multiplier;
 

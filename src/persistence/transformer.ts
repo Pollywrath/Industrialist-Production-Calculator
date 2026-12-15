@@ -3,8 +3,15 @@ import { isGroupNode, isRecipeNode } from '../types/nodes';
 import type { CanvasNode } from '../types/nodes';
 import type { EdgeControlPoint } from '../types/edges';
 import { parseHandleId, buildHandleId } from '../utils/idGenerator';
-import { getAllResearches, getRecipe, resolveActiveRecipe } from '../data/lookup';
+import {
+  getAllResearches,
+  getStaticResearches,
+  getRecipe,
+  resolveActiveRecipe,
+} from '../data/lookup';
+import { LEGACY_GAME_VERSION, parseDataOverrideId } from '../data/gameVersions';
 import { getBlockedResearchIds } from '../data/researchRules';
+import { getDifficultyRulesForVersion } from '../data/versionManifest';
 import { useGlobalSettingsStore } from '../stores/useGlobalSettingsStore';
 import type {
   SavedNode,
@@ -19,7 +26,7 @@ import {
   type RecipePortCounts,
 } from './saveMigrations';
 
-export const CURRENT_SAVE_VERSION = 4;
+export const CURRENT_SAVE_VERSION = 5;
 
 function sanitizeSavedPoints(raw: unknown): EdgeControlPoint[] | undefined {
   if (raw === undefined) return undefined;
@@ -53,21 +60,14 @@ function sanitizeSavedPoints(raw: unknown): EdgeControlPoint[] | undefined {
 function resolveRecipePorts(
   node: SavedRecipeNode,
   globalSettings: GlobalSettings | undefined,
-  overrides: SaveData['dataOverrides'],
 ): RecipePortCounts | undefined {
-  const override = overrides?.find((entry) => entry.id === `recipe:${node.recipeId}`);
-  if (override?.data._tombstone) return undefined;
-
   const recipe =
-    resolveActiveRecipe(
-      node.recipeId,
-      node.settings,
-      undefined,
-      undefined,
-      globalSettings ? { globalSettings: { ...globalSettings } } : undefined,
-    ) ?? getRecipe(node.recipeId);
-  const inputs = override?.data.inputs ?? recipe?.inputs;
-  const outputs = override?.data.outputs ?? recipe?.outputs;
+    resolveActiveRecipe(node.recipeId, node.settings, undefined, undefined, {
+      globalSettings: { ...(globalSettings ?? {}), gameVersion: node.gameVersion },
+      gameVersion: node.gameVersion,
+    }) ?? getRecipe(node.recipeId, node.gameVersion);
+  const inputs = recipe?.inputs;
+  const outputs = recipe?.outputs;
   if (!Array.isArray(inputs) || !Array.isArray(outputs)) return undefined;
   return { inputs: inputs.length, outputs: outputs.length };
 }
@@ -79,7 +79,7 @@ export function migrateSaveData(
   const migrated = migrateSaveDataStrict(
     rawData,
     CURRENT_SAVE_VERSION,
-    (node, globalSettings, overrides) => resolveRecipePorts(node, globalSettings, overrides),
+    (node, globalSettings) => resolveRecipePorts(node, globalSettings),
     recipeOverridesForValidation,
   );
 
@@ -93,16 +93,19 @@ function validateUnlockedResearches(
 ): void {
   const currentSettings = useGlobalSettingsStore.getState().settings;
   const difficulty = settings?.difficulty ?? currentSettings.difficulty;
-  if (difficulty === 'sandbox' || difficulty === 'sandbox_plus') return;
+  const gameVersion = settings?.gameVersion ?? currentSettings.gameVersion;
+  if (getDifficultyRulesForVersion(gameVersion, difficulty).research.unlockAllResearch) return;
 
   const unlockedIds = new Set(settings?.unlockedResearchIds ?? currentSettings.unlockedResearchIds);
   const prerequisitesByResearchId = new Map<string, unknown>(
-    getAllResearches().map((research) => [research.id, research.prerequisites]),
+    getStaticResearches(gameVersion).map((research) => [research.id, research.prerequisites]),
   );
 
-  for (const override of overrides ?? []) {
-    if (!override.id.startsWith('research:')) continue;
-    const researchId = override.id.slice('research:'.length);
+  const versionOverrides = (overrides ?? [])
+    .map((override) => ({ override, parsed: parseDataOverrideId(override.id) }))
+    .filter(({ parsed }) => parsed?.category === 'research' && parsed.version === gameVersion);
+  for (const { override, parsed } of versionOverrides) {
+    const researchId = parsed!.entityId;
     if (!researchId) continue;
     if (override.data._tombstone) {
       prerequisitesByResearchId.delete(researchId);
@@ -125,7 +128,7 @@ function validateUnlockedResearches(
       dependentsByResearchId.get(prerequisite)?.push(researchId);
     }
   }
-  const blockedResearchIds = getBlockedResearchIds(difficulty, dependentsByResearchId);
+  const blockedResearchIds = getBlockedResearchIds(gameVersion, difficulty, dependentsByResearchId);
 
   const fail = (reason: string): never => {
     throw new SaveMigrationError(
@@ -178,6 +181,8 @@ export function serializeCanvas(
         id: n.id,
         type: 'recipe',
         recipeId: n.data.recipeId,
+        gameVersion: n.data.gameVersion ?? LEGACY_GAME_VERSION,
+        needsVersionMigration: n.data.needsVersionMigration || undefined,
         machineCount: n.data.machineCount,
         machineCountConstraint: n.data.machineCountConstraint,
         inputOrder: n.data.inputOrder,
@@ -239,7 +244,12 @@ export function serializeCanvas(
   }
 
   const globalSettings: GlobalSettings = { ...useGlobalSettingsStore.getState().settings };
-  if (globalSettings.difficulty === 'sandbox' || globalSettings.difficulty === 'sandbox_plus') {
+  if (
+    getDifficultyRulesForVersion(
+      globalSettings.gameVersion ?? useGlobalSettingsStore.getState().settings.gameVersion,
+      globalSettings.difficulty ?? 'normal',
+    ).research.unlockAllResearch
+  ) {
     delete globalSettings.unlockedResearchIds;
   }
 
@@ -287,6 +297,8 @@ export function deserializeCanvas(
       hidden: savedNode.hidden || undefined,
       data: {
         recipeId: savedNode.recipeId,
+        gameVersion: savedNode.gameVersion,
+        needsVersionMigration: savedNode.needsVersionMigration,
         machineCount: savedNode.machineCount,
         machineCountConstraint: savedNode.machineCountConstraint,
         inputOrder: savedNode.inputOrder,
@@ -328,14 +340,22 @@ export function deserializeCanvas(
 }
 
 export function applySaveSettings(settings: GlobalSettings | undefined): void {
-  if (!settings) return;
+  if (!settings) {
+    useGlobalSettingsStore.getState().importSettings({ gameVersion: LEGACY_GAME_VERSION });
+    return;
+  }
 
   const store = useGlobalSettingsStore.getState();
   const difficulty = settings.difficulty ?? store.settings.difficulty;
-  const unlockedResearchIds =
-    difficulty === 'sandbox' || difficulty === 'sandbox_plus'
-      ? getAllResearches().map((research) => research.id)
-      : settings.unlockedResearchIds;
+  const versionResearchIds = getAllResearches(
+    settings.gameVersion ?? store.settings.gameVersion,
+  ).map((research) => research.id);
+  const unlockedResearchIds = getDifficultyRulesForVersion(
+    settings.gameVersion ?? store.settings.gameVersion,
+    difficulty,
+  ).research.unlockAllResearch
+    ? versionResearchIds
+    : settings.unlockedResearchIds;
 
   store.importSettings({
     ...settings,

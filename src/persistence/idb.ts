@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction } from 'idb';
 import type { SaveData, SaveRecord, AutosaveRecord } from '../types/saves';
+import { makeDataOverrideId, parseDataOverrideId } from '../data/gameVersions';
 
 interface SavesDB extends DBSchema {
   saves: {
@@ -404,7 +405,30 @@ export async function getDataOverrides(): Promise<{ id: string; data: Record<str
   }
 
   try {
-    return await db.getAll('data_overrides');
+    const records = await db.getAll('data_overrides');
+    const canonicalIds = new Set(records.map((record) => record.id));
+    const legacyRecords = records.filter((record) => {
+      const parsed = parseDataOverrideId(record.id);
+      return (
+        parsed && makeDataOverrideId(parsed.category, parsed.entityId, parsed.version) !== record.id
+      );
+    });
+    if (legacyRecords.length > 0) {
+      const tx = db.transaction('data_overrides', 'readwrite');
+      for (const record of legacyRecords) {
+        const parsed = parseDataOverrideId(record.id);
+        if (!parsed) continue;
+        const migratedId = makeDataOverrideId(parsed.category, parsed.entityId, parsed.version);
+        if (!canonicalIds.has(migratedId)) {
+          await tx.store.put({ ...record, id: migratedId });
+          canonicalIds.add(migratedId);
+        }
+        await tx.store.delete(record.id);
+      }
+      await tx.done;
+      return db.getAll('data_overrides');
+    }
+    return records;
   } catch (err) {
     console.warn('Failed to get data overrides from IndexedDB:', err);
     throw new Error(

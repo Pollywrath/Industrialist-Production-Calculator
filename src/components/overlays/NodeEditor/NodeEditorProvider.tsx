@@ -35,7 +35,7 @@ export function NodeEditorProvider({
     const initialSettings =
       initialData.settings ??
       (() => {
-        const sr = getSpecialRecipe(recipe.id);
+        const sr = getSpecialRecipe(recipe.id, initialData.gameVersion);
         if (!sr) return {};
         return Object.entries(sr.settings).reduce(
           (acc, [key, def]) => {
@@ -46,7 +46,10 @@ export function NodeEditorProvider({
         );
       })();
 
-    const initialRecipe = resolveActiveRecipe(recipe.id, initialSettings, nodeId) ?? recipe;
+    const initialRecipe =
+      resolveActiveRecipe(recipe.id, initialSettings, nodeId, undefined, {
+        gameVersion: initialData.gameVersion,
+      }) ?? recipe;
     const initialConstraint = sanitizeMachineCountConstraint(initialData.machineCountConstraint);
 
     return createStore<NodeEditorState>((set, get) => ({
@@ -67,7 +70,11 @@ export function NodeEditorProvider({
 
       getCurrentRecipe: () => {
         const { settings } = get();
-        return resolveActiveRecipe(recipe.id, settings, nodeId) ?? recipe;
+        return (
+          resolveActiveRecipe(recipe.id, settings, nodeId, undefined, {
+            gameVersion: initialData.gameVersion,
+          }) ?? recipe
+        );
       },
 
       setInputs: (inputs) => set({ inputs }),
@@ -83,7 +90,10 @@ export function NodeEditorProvider({
       updateSetting: (key, value) => {
         const { settings, inputs, outputs, machineCount } = get();
         const newSettings = { ...settings, [key]: value };
-        const currentRecipe = resolveActiveRecipe(recipe.id, newSettings, nodeId) ?? recipe;
+        const currentRecipe =
+          resolveActiveRecipe(recipe.id, newSettings, nodeId, undefined, {
+            gameVersion: initialData.gameVersion,
+          }) ?? recipe;
 
         set({
           settings: newSettings,

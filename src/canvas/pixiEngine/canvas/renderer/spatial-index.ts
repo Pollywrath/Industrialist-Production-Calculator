@@ -198,6 +198,63 @@ export class SpatialIndex<T> {
     return result;
   }
 
+  queryMany(bounds: readonly Bounds[]) {
+    if (bounds.length === 0) return [];
+    if (bounds.length === 1) return this.query(bounds[0]!);
+    const normalizedBounds = bounds.map((area) => ({
+      minX: Math.min(area.minX, area.maxX),
+      minY: Math.min(area.minY, area.maxY),
+      maxX: Math.max(area.minX, area.maxX),
+      maxY: Math.max(area.minY, area.maxY),
+    }));
+    const matchedIds = new Set<string>();
+    const result: T[] = [];
+    const addIfIntersecting = (id: string, area: Bounds) => {
+      if (matchedIds.has(id)) return;
+      const entry = this.entries.get(id);
+      if (!entry || !intersects(entry.bounds, area)) return;
+      matchedIds.add(id);
+      result.push(entry.value);
+    };
+
+    for (const normalized of normalizedBounds) {
+      const range = this.getCellRange(normalized);
+      const count = (range.maxX - range.minX + 1) * (range.maxY - range.minY + 1);
+      if (count > MAX_CELLS_PER_QUERY) {
+        for (const id of this.entries.keys()) addIfIntersecting(id, normalized);
+        continue;
+      }
+      for (const id of this.superSized) addIfIntersecting(id, normalized);
+      for (let x = range.minX; x <= range.maxX; x++) {
+        for (let y = range.minY; y <= range.maxY; y++) {
+          for (const id of this.buckets.get(this.cellKey(x, y)) ?? [])
+            addIfIntersecting(id, normalized);
+        }
+      }
+      const coarseRange = this.getCellRange(normalized, this.cellSize * COARSE_CELL_MULTIPLIER);
+      for (let x = coarseRange.minX; x <= coarseRange.maxX; x++) {
+        for (let y = coarseRange.minY; y <= coarseRange.maxY; y++) {
+          for (const id of this.coarseBuckets.get(this.cellKey(x, y)) ?? [])
+            addIfIntersecting(id, normalized);
+        }
+      }
+      const expandedRange = this.getCellRange({
+        minX: normalized.minX - this.cellSize,
+        minY: normalized.minY - this.cellSize,
+        maxX: normalized.maxX + this.cellSize,
+        maxY: normalized.maxY + this.cellSize,
+      });
+      for (let x = expandedRange.minX; x <= expandedRange.maxX; x++) {
+        for (let y = expandedRange.minY; y <= expandedRange.maxY; y++) {
+          for (const id of this.centerBuckets.get(this.cellKey(x, y)) ?? [])
+            addIfIntersecting(id, normalized);
+        }
+      }
+    }
+
+    return result;
+  }
+
   private getCellRange(bounds: Bounds, size = this.cellSize) {
     return {
       minX: Math.floor(bounds.minX / size),

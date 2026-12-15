@@ -21,7 +21,7 @@ import { useFlowResultStore } from '../stores/useFlowResultStore';
 import { useDataStore } from '../stores/useDataStore';
 import { useGlobalSettingsStore } from '../stores/useGlobalSettingsStore';
 import type { Recipe } from '../types/data';
-import { getRecipe, resolveActiveRecipe } from '../data/lookup';
+import { getMachine, getRecipe, resolveActiveRecipe } from '../data/lookup';
 import { getSpecialRecipe } from '../data/registry';
 import { isAppConnectionValid, resolveAppConnection } from './connectionValidation';
 import {
@@ -53,8 +53,30 @@ import {
 } from './pixiTutorialGesturePolicy';
 import { applyConnectedPortRate } from './portRateAction';
 import { activatePixiPortRow } from './pixiPortRowActivation';
+import {
+  requiresManualRecipeNodeVersionUpdate,
+  updateRecipeNodeToVersion,
+} from '../utils/recipeNodeVersion';
+import { needsRecipeNodeWarningBackground } from '../utils/recipeNodeWarning';
 import { SNAP_GRID } from '../constants/layoutConstants';
 import { GROUP_HEADER_HEIGHT, GROUP_PADDING_X, GROUP_PADDING_Y } from '../utils/groupBounds';
+import { formatCurrency, formatPollution, formatPower } from '../utils/unitFormatting';
+import { ceilMachineCount } from '../utils/precision';
+import { getRecipeOptimizationMetrics } from '../utils/optimizationMetrics';
+import { getRecipePowerTotals } from '../utils/recipePower';
+import type { NodeVisualDescription } from './pixiEngine/domain/graph/type-registry';
+import {
+  BASE_INFO_HEIGHT,
+  NODE_BORDER_WIDTH,
+  NODE_HEADER_DIVIDER_INSET,
+  NODE_WIDTH,
+  PORT_ROW_BORDER_WIDTH,
+  PORT_ROW_RADIUS,
+  getOrderedPorts,
+  getPortPosition,
+  getPortRowBounds,
+} from './pixiEngine/domain/nodes/recipe/geometry';
+import { createCollapsedGroupNode } from './pixiEngine/domain/nodes/group/geometry';
 import {
   createPixiRecipePresentationCache,
   type PixiRecipePresentation,
@@ -64,6 +86,11 @@ import type { PixiGraphProjectionV1 } from './pixiGraphProjection';
 interface GroupPresentationData {
   bounds: GraphBounds;
   memberPositions: Readonly<Record<string, { x: number; y: number }>>;
+  totals: {
+    cost: string;
+    power: string;
+    pollution: string;
+  };
 }
 
 export interface PixiCanvasAdapterHandle {
@@ -144,6 +171,168 @@ function createGroupTypeDefinition(): GroupTypeDefinition {
         height: Math.max(SNAP_GRID[1], bottom - y),
       };
     },
+    describe(group, mode, context) {
+      if (mode !== 'collapsed') return undefined;
+      const presentationData = context.presentationData;
+      const totals: Record<string, unknown> =
+        isRecord(presentationData) && isRecord(presentationData.totals)
+          ? presentationData.totals
+          : {};
+      const summaryValue = (key: 'cost' | 'power' | 'pollution') =>
+        typeof totals[key] === 'string' ? totals[key] : '0';
+      const proxyNode = createCollapsedGroupNode(group, context.worldBounds, context.proxyPorts);
+      const width = context.localBounds.width;
+      const height = context.localBounds.height;
+      const shapes: NodeVisualDescription['shapes'][number][] = [
+        {
+          kind: 'round-rect',
+          bounds: context.localBounds,
+          radius: 12,
+          fill: 'nodeBackground',
+          stroke: 'nodeBorder',
+          strokeWidth: NODE_BORDER_WIDTH,
+        },
+        {
+          kind: 'rect',
+          bounds: {
+            x: NODE_HEADER_DIVIDER_INSET,
+            y: BASE_INFO_HEIGHT - 0.5,
+            width: Math.max(1, width - NODE_HEADER_DIVIDER_INSET * 2),
+            height: 1,
+          },
+          fill: 'divider',
+        },
+      ];
+      const texts: NodeVisualDescription['texts'][number][] = [
+        {
+          id: 'group-title',
+          text: group.label,
+          x: NODE_WIDTH / 2,
+          y: 24,
+          width: NODE_WIDTH - 110,
+          color: 'textPrimary',
+          fontSize: 15,
+          fontWeight: 700,
+          align: 'center',
+          verticalAlign: 'middle',
+        },
+        {
+          id: 'group-menu-dots',
+          text: '⋯',
+          x: NODE_WIDTH - 22,
+          y: 22,
+          width: 24,
+          height: 24,
+          color: 'buttonDots',
+          fontSize: 14,
+          fontWeight: 700,
+          align: 'center',
+          verticalAlign: 'middle',
+        },
+        {
+          id: 'group-expand-label',
+          text: 'EXPAND  ›',
+          x: NODE_WIDTH - 98,
+          y: 84,
+          width: 164,
+          height: 64,
+          color: 'mutedText',
+          fontSize: 11,
+          fontWeight: 700,
+          align: 'center',
+          verticalAlign: 'middle',
+        },
+      ];
+      const summaryRows = [
+        { key: 'cost', label: 'Cost:', value: summaryValue('cost'), y: 58, valueX: 62 },
+        { key: 'power', label: 'Power:', value: summaryValue('power'), y: 77.5, valueX: 68 },
+        {
+          key: 'pollution',
+          label: 'Pollution:',
+          value: summaryValue('pollution'),
+          y: 97,
+          valueX: 82,
+        },
+      ] as const;
+      for (const row of summaryRows) {
+        texts.push(
+          {
+            id: 'group-' + row.key + '-label',
+            text: row.label,
+            x: NODE_BORDER_WIDTH + 20,
+            y: row.y,
+            color: 'mutedText',
+            fontSize: 11,
+            fontWeight: 600,
+            verticalAlign: 'middle',
+          },
+          {
+            id: 'group-' + row.key + '-value',
+            text: row.value,
+            x: row.valueX,
+            y: row.y,
+            width: Math.max(1, Math.min(118, width - row.valueX - 200)),
+            color: 'machineText',
+            fontSize: 11,
+            fontWeight: 500,
+            verticalAlign: 'middle',
+          },
+        );
+      }
+      for (const direction of ['input', 'output'] as const) {
+        for (const port of getOrderedPorts(proxyNode, direction)) {
+          const rowBounds = getPortRowBounds(proxyNode, port.id);
+          const position = getPortPosition(proxyNode, port.id);
+          if (!rowBounds || !position) continue;
+          shapes.push({
+            kind: 'round-rect',
+            bounds: rowBounds,
+            radius: PORT_ROW_RADIUS,
+            fill: direction === 'input' ? 'inputBackground' : 'outputBackground',
+            stroke: direction === 'input' ? 'inputBorder' : 'outputBorder',
+            strokeWidth: PORT_ROW_BORDER_WIDTH,
+          });
+          texts.push({
+            id: 'group-port-' + port.id,
+            text: port.summary ?? port.label ?? '',
+            x: rowBounds.x + rowBounds.width / 2,
+            y: position.y,
+            width: rowBounds.width - 16,
+            height: rowBounds.height,
+            color: direction === 'input' ? 'inputText' : 'outputText',
+            fontSize: 13,
+            fontWeight: 600,
+            align: 'center',
+            verticalAlign: 'middle',
+          });
+        }
+      }
+      const menuBounds = { x: width - 34, y: 10, width: 24, height: 24 };
+      const expandBounds = { x: NODE_WIDTH - 180, y: 52, width: 164, height: 64 };
+      return {
+        bounds: { x: 0, y: 0, width, height },
+        shapes,
+        texts,
+        controls: [
+          {
+            id: 'group-menu',
+            bounds: menuBounds,
+            label: 'Group actions',
+            action: 'group-menu',
+            shape: 'round-rect',
+          },
+          {
+            id: 'group-expand',
+            bounds: expandBounds,
+            label: 'Expand group',
+            action: 'group-expand',
+            shape: 'round-rect',
+          },
+        ],
+        assets: [],
+        hitShapes: [{ x: 0, y: 0, width, height }],
+      };
+    },
   };
 }
 
@@ -163,6 +352,53 @@ function resolveGroupPresentationData(groupId: string): GroupPresentationData | 
   ) {
     return null;
   }
+  const resultState = useFlowResultStore.getState();
+  const dataDbVersion = useDataStore.getState().dbVersion;
+  const hasFreshSolveSnapshot =
+    resultState.graphVersion === flowState.graphVersion &&
+    resultState.dataDbVersion === dataDbVersion;
+  const worldSettings = useGlobalSettingsStore.getState().settings;
+  const globalSettings = worldSettings as unknown as Record<string, unknown>;
+  let totalMachineCost = 0;
+  let totalPower = 0;
+  let totalPollution = 0;
+  for (const memberId of flowState.groupMemberIds[groupId] ?? []) {
+    const member = flowState.nodesMap.get(memberId);
+    if (!isRecipeNode(member)) continue;
+    const liveRecipe = resolveActiveRecipe(
+      member.data.recipeId,
+      member.data.settings,
+      member.id,
+      undefined,
+      { gameVersion: member.data.gameVersion },
+    );
+    const recipe = hasFreshSolveSnapshot
+      ? (resultState.nodeRecipes[member.id] ?? liveRecipe)
+      : (liveRecipe ?? resultState.nodeRecipes[member.id]);
+    if (!recipe) continue;
+    const machineCount = member.data.machineCount ?? 0;
+    const roundedCount = ceilMachineCount(machineCount);
+    const machine = getMachine(recipe.machine_id, member.data.gameVersion);
+    if (machine) {
+      const metrics = getRecipeOptimizationMetrics(
+        recipe,
+        member.data.settings,
+        globalSettings,
+        member.id,
+      );
+      if (roundedCount > 0 && metrics.hasInfiniteMachineCost) {
+        totalMachineCost = Number.POSITIVE_INFINITY;
+      } else if (Number.isFinite(totalMachineCost)) {
+        totalMachineCost += metrics.machineCostPerWholeMachine * roundedCount;
+      }
+    }
+    totalPower += getRecipePowerTotals(recipe, machineCount).net;
+    const specialRecipe = getSpecialRecipe(recipe.id, member.data.gameVersion);
+    const pollutionMultiplier = specialRecipe?.pollutionIndependentOfMachineCount
+      ? 1
+      : machineCount;
+    totalPollution += (recipe.pollution ?? 0) * pollutionMultiplier;
+  }
   return {
     bounds: {
       x: node.position.x,
@@ -176,6 +412,11 @@ function resolveGroupPresentationData(groupId: string): GroupPresentationData | 
         return isRecipeNode(member) ? [[member.id, { ...member.position }]] : [];
       }),
     ),
+    totals: {
+      cost: formatCurrency(totalMachineCost),
+      power: formatPower(totalPower),
+      pollution: formatPollution(totalPollution),
+    },
   };
 }
 
@@ -264,18 +505,20 @@ function projectCurrentFlow(
     resultState.graphVersion === flowState.graphVersion &&
     resultState.dataDbVersion === dataDbVersion;
   const rateMode = useUIStore.getState().rateMode;
-  const globalSettings = useGlobalSettingsStore.getState().settings as unknown as Record<
-    string,
-    unknown
-  >;
+  const worldSettings = useGlobalSettingsStore.getState().settings;
+  const globalSettings = worldSettings as unknown as Record<string, unknown>;
   const recipePresentationByNodeId = new Map<string, PixiRecipePresentation>();
   const activeRecipeByNodeId = new Map<string, Recipe>();
+  const manualVersionUpdateNodeIds = new Set<string>();
+  const warningBackgroundNodeIds = new Set<string>();
+  const currentGameVersion = worldSettings.gameVersion;
   const recipeNodeIds = new Set<string>();
   const recipeNodes = flowState.nodes.filter(isRecipeNode);
   const recipeNodeIdSet = new Set(recipeNodes.map((node) => node.id));
   const needsSpecialRecipeResolution = recipeNodes.some(
     (node) =>
-      getSpecialRecipe(node.data.recipeId) && !(isSolveFresh && resultState.nodeRecipes[node.id]),
+      getSpecialRecipe(node.data.recipeId, node.data.gameVersion) &&
+      !(isSolveFresh && resultState.nodeRecipes[node.id]),
   );
   const recipeEdges = needsSpecialRecipeResolution
     ? flowState.edges.filter(
@@ -290,8 +533,14 @@ function projectCurrentFlow(
   for (const node of flowState.nodes) {
     if (!isRecipeNode(node)) continue;
     recipeNodeIds.add(node.id);
+    if (requiresManualRecipeNodeVersionUpdate(node, currentGameVersion)) {
+      manualVersionUpdateNodeIds.add(node.id);
+    }
+    if (needsRecipeNodeWarningBackground(node, worldSettings)) {
+      warningBackgroundNodeIds.add(node.id);
+    }
     const solvedRecipe = isSolveFresh ? resultState.nodeRecipes[node.id] : undefined;
-    const specialRecipe = getSpecialRecipe(node.data.recipeId);
+    const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
     let recipe = solvedRecipe;
     if (!recipe && specialRecipe) {
       if (!resolutionContext) throw new Error('Missing special recipe resolution context.');
@@ -305,6 +554,7 @@ function projectCurrentFlow(
             const resolutionHelpers = resolutionContext.createHelpers(node.id);
             const helpers: PixiRecipeResolutionHelpers = {
               ...resolutionHelpers,
+              flowRatesResolved: true,
               resolveProduct: (side, index) => {
                 const handleId = buildHandleId(node.id, side, index);
                 return (
@@ -326,10 +576,11 @@ function projectCurrentFlow(
         (helpers) =>
           resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id, helpers, {
             globalSettings,
+            gameVersion: node.data.gameVersion,
           }),
       );
     } else if (!recipe) {
-      recipe = getRecipe(node.data.recipeId) ?? resultState.nodeRecipes[node.id];
+      recipe = getRecipe(node.data.recipeId, node.data.gameVersion);
     }
     if (!recipe) continue;
     activeRecipeByNodeId.set(node.id, recipe);
@@ -339,6 +590,7 @@ function projectCurrentFlow(
         {
           node,
           recipe,
+          currentGameVersion,
           rateMode,
           flowResult: isSolveFresh ? resultState.results.get(node.id) : undefined,
           isSolveFresh,
@@ -359,6 +611,9 @@ function projectCurrentFlow(
     edgeStyle,
     recipePresentationByNodeId,
     activeRecipeByNodeId,
+    currentGameVersion,
+    manualVersionUpdateNodeIds,
+    warningBackgroundNodeIds,
     previousProjection,
   });
 }
@@ -972,6 +1227,32 @@ export function attachPixiCanvasAdapter(
         return { status: 'committed', id: committed.id };
       },
       onNodeControl(nodeId, _controlId, action) {
+        if (action === 'update-node-version') {
+          updateRecipeNodeToVersion(nodeId, useGlobalSettingsStore.getState().settings.gameVersion);
+          return;
+        }
+        if (action === 'group-menu') {
+          const group = useFlowStore.getState().nodesMap.get(nodeId);
+          if (!isGroupNode(group)) return;
+          if (
+            isTutorialActive() &&
+            !canPerformTutorialAction({ type: 'node-editor-open', nodeId: group.id })
+          ) {
+            return;
+          }
+          if (
+            !isTutorialActive() &&
+            getEffectiveToggleId(useUIStore.getState()) === 'delete_mode'
+          ) {
+            useFlowStore.getState().deleteNode(group.id);
+            return;
+          }
+          useUIStore.getState().setNodeEditorOpenId(group.id);
+          if (isTutorialActive() && useUIStore.getState().nodeEditorOpenId === group.id) {
+            completeTutorialAction({ type: 'node-editor-open', nodeId: group.id });
+          }
+          return;
+        }
         if (action !== 'node-menu') return;
         if (isTutorialActive() && !canPerformTutorialAction({ type: 'node-editor-open', nodeId })) {
           return;

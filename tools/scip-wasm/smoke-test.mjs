@@ -112,6 +112,8 @@ const NATIVE_RESULT_VERSION = 3;
 const NATIVE_RESULT_HEADER_DOUBLES = 38;
 const NATIVE_PAYLOAD_MAGIC = 444926466;
 const NATIVE_PAYLOAD_VERSION = 7;
+const NATIVE_PAYLOAD_HEADER_DOUBLES = 31;
+const NATIVE_PAYLOAD_NODE_DOUBLES = 14;
 const METRIC_IDS = ['powerUse', 'pollution', 'machineCost', 'machineSpace', 'modelCount'];
 
 function readNativeResult(resultPtr) {
@@ -145,12 +147,14 @@ function makeNativePayload({
   excludeAvoidableInfiniteCostMachines = false,
   useWholeMachineCounts = true,
 }) {
+  const payloadHeaderDoubles = NATIVE_PAYLOAD_HEADER_DOUBLES;
+  const payloadNodeDoubles = NATIVE_PAYLOAD_NODE_DOUBLES;
   const flatInputs = nodes.flatMap((node) => node.inputs ?? []);
   const flatOutputs = nodes.flatMap((node) => node.outputs ?? []);
   const flatDependencies = flatInputs.flatMap((input) => input.flowDependencies ?? []);
   const totalDoubles =
-    31 +
-    nodes.length * 14 +
+    payloadHeaderDoubles +
+    nodes.length * payloadNodeDoubles +
     flatInputs.length * 6 +
     flatOutputs.length * 2 +
     connections.length * 4 +
@@ -178,7 +182,7 @@ function makeNativePayload({
     );
   }
 
-  const inputOffset = 31 + nodes.length * 14;
+  const inputOffset = payloadHeaderDoubles + nodes.length * payloadNodeDoubles;
   const outputOffset = inputOffset + flatInputs.length * 6;
   const connectionOffset = outputOffset + flatOutputs.length * 2;
   const dependencyOffset = connectionOffset + connections.length * 4;
@@ -206,7 +210,7 @@ function makeNativePayload({
         node.hasInfiniteMachineCost ? 1 : 0,
         node.isTarget ? 1 : 0,
       ],
-      31 + nodeIndex * 14,
+      payloadHeaderDoubles + nodeIndex * payloadNodeDoubles,
     );
     for (const input of node.inputs ?? []) {
       const dependencies = input.flowDependencies ?? [];
@@ -265,6 +269,7 @@ function makeSingleNodePayload({
   minimumMachineCount,
   maximumMachineCount = null,
   useWholeMachineCounts = true,
+  isTarget = true,
 } = {}) {
   return makeNativePayload({
     nodes: [
@@ -272,7 +277,7 @@ function makeSingleNodePayload({
         currentMachineCount,
         minimumMachineCount,
         maximumMachineCount,
-        isTarget: true,
+        isTarget,
         machineCost,
         machineSpace,
         modelCount,

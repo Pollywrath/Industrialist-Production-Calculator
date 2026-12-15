@@ -1,11 +1,32 @@
 import type { Recipe, Machine, Product, ProductType, Research } from '../types/data';
-import type { SettingDefinition, SpecialRecipe } from '../types/specialRecipes';
+import type {
+  RecipeComputeHelpers,
+  SettingDefinition,
+  SpecialRecipe,
+} from '../types/specialRecipes';
+import recipesV10 from './versions/1.0/recipes.json';
+import machinesV10 from './versions/1.0/machines.json';
+import productsV10 from './versions/1.0/products.json';
+import researchesV10 from './versions/1.0/researches.json';
 import {
   getAllSpecialRecipes,
+  getAllStaticSpecialRecipes,
   getSpecialRecipe,
   isSpecialRecipeDeleted,
+  getStaticSpecialRecipe,
   setSpecialRecipeOverrides,
 } from './registry';
+import {
+  GAME_VERSIONS,
+  getGameVersionLineage,
+  makeDataOverrideId,
+  parseDataOverrideId,
+  resolveVersionedEntities,
+  type GameVersion,
+  type VersionedLayer,
+} from './gameVersions';
+import { getProfitMultiplierForVersion } from './profitMultiplierRegistry';
+import { getDifficultyRulesForVersion, getVersionManifestLineage } from './versionManifest';
 import { getDataOverrides } from '../persistence/idb';
 import { useGlobalSettingsStore } from '../stores/useGlobalSettingsStore';
 import { useFlowStore } from '../stores/useFlowStore';
@@ -16,29 +37,111 @@ import { buildVirtualModularMachines } from '../utils/modularMachineFactory';
 import { buildHandleId } from '../utils/idGenerator';
 import { isRecipeNode } from '../types/nodes';
 
+interface VersionDatabase {
+  recipes: Recipe[];
+  machines: Machine[];
+  products: Product[];
+  researches: Research[];
+  recipeMap: Map<string, Recipe>;
+  machineMap: Map<string, Machine>;
+  productMap: Map<string, Product>;
+  researchMap: Map<string, Research>;
+  filteredProducts: Product[];
+}
+
+interface RawVersionDiff {
+  products: { upserts: Product[]; deletedIds: string[] };
+  machines: { upserts: Machine[]; deletedIds: string[] };
+  recipes: { upserts: Recipe[]; deletedIds: string[] };
+  researches: { upserts: Research[]; deletedIds: string[] };
+}
+
+function emptyVersionDiff(): RawVersionDiff {
+  return {
+    products: { upserts: [], deletedIds: [] },
+    machines: { upserts: [], deletedIds: [] },
+    recipes: { upserts: [], deletedIds: [] },
+    researches: { upserts: [], deletedIds: [] },
+  };
+}
+
+const versionDiffModules = import.meta.glob<unknown>(
+  './versions/*/{products,machines,recipes,researches}.json',
+  { eager: true, import: 'default' },
+);
+const versionDiffs: Record<string, RawVersionDiff> = {};
+for (const [path, rawLayer] of Object.entries(versionDiffModules)) {
+  const match = path.match(/^\.\/versions\/([^/]+)\/(products|machines|recipes|researches)\.json$/);
+  if (!match) continue;
+
+  const [, version, category] = match;
+  if (version === '1.0' || !GAME_VERSIONS.some((entry) => entry.id === version)) continue;
+
+  const versionDiff = (versionDiffs[version] ??= emptyVersionDiff());
+  switch (category) {
+    case 'products':
+      versionDiff.products = rawLayer as RawVersionDiff['products'];
+      break;
+    case 'machines':
+      versionDiff.machines = rawLayer as RawVersionDiff['machines'];
+      break;
+    case 'recipes':
+      versionDiff.recipes = rawLayer as RawVersionDiff['recipes'];
+      break;
+    case 'researches':
+      versionDiff.researches = rawLayer as RawVersionDiff['researches'];
+      break;
+  }
+}
+const versionDatabases = new Map<GameVersion, VersionDatabase>();
 let recipes: Recipe[] = [];
 let machines: Machine[] = [];
 let products: Product[] = [];
 let researches: Research[] = [];
-
-const overriddenProducts = new Set<string>();
-const overriddenMachines = new Set<string>();
-const overriddenResearches = new Set<string>();
-const overriddenRecipes = new Set<string>();
-
 let defaultRecipes: Recipe[] = [];
 let defaultMachines: Machine[] = [];
 let defaultProducts: Product[] = [];
 let defaultResearches: Research[] = [];
-
-const recipeMap = new Map<string, Recipe>();
-const machineMap = new Map<string, Machine>();
-const productMap = new Map<string, Product>();
-const researchMap = new Map<string, Research>();
+let currentVersionContext: GameVersion | null = null;
+let currentOverrideRows: { id: string; data: Record<string, unknown> }[] = [];
 
 let initPromise: Promise<void> | null = null;
-let filteredProducts: Product[] = [];
 const PLACEHOLDER_PRODUCT_IDS = new Set(['any_fluid', 'any_item']);
+
+function activeGameVersion(): GameVersion {
+  return currentVersionContext ?? useGlobalSettingsStore.getState().settings.gameVersion;
+}
+
+function getVersionDatabase(version: GameVersion = activeGameVersion()): VersionDatabase {
+  return (
+    versionDatabases.get(version) ?? {
+      recipes,
+      machines,
+      products,
+      researches,
+      recipeMap: new Map(recipes.map((entry) => [entry.id, entry])),
+      machineMap: new Map(machines.map((entry) => [entry.id, entry])),
+      productMap: new Map(products.map((entry) => [entry.id, entry])),
+      researchMap: new Map(researches.map((entry) => [entry.id, entry])),
+      filteredProducts: products.filter((product) => !PLACEHOLDER_PRODUCT_IDS.has(product.id)),
+    }
+  );
+}
+
+function getLayer<T extends { id: string }>(
+  category: keyof Pick<RawVersionDiff, 'products' | 'machines' | 'recipes' | 'researches'>,
+): VersionedLayer<T>[] {
+  return GAME_VERSIONS.filter((version) => version.id !== '1.0').map((version) => {
+    const change = versionDiffs[version.id]?.[category] as unknown as
+      | { upserts: T[]; deletedIds: string[] }
+      | undefined;
+    return {
+      version: version.id,
+      upserts: change?.upserts ?? [],
+      deletedIds: change?.deletedIds ?? [],
+    };
+  });
+}
 
 function migrateLegacyPowerEffect(raw: unknown): unknown {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
@@ -95,60 +198,6 @@ function getSpecialPotentialProducts(
   return Array.from(new Set([...explicitProductIds, ...typeProductIds]));
 }
 
-function processCategory<T extends { id: string }>(
-  prefix: string,
-  defaults: T[],
-  overrides: { id: string; data: Record<string, unknown> }[],
-  shouldApplyOverride?: (entityId: string, data: Record<string, unknown>) => boolean,
-): T[] {
-  const activeMap = new Map<string, T>(defaults.map((item) => [item.id, item]));
-
-  for (let i = 0; i < overrides.length; i++) {
-    const override = overrides[i];
-    if (override.id.startsWith(prefix)) {
-      const entityId = override.id.substring(prefix.length);
-      const data = override.data;
-      if (shouldApplyOverride && !shouldApplyOverride(entityId, data)) {
-        continue;
-      }
-      if (data._tombstone) {
-        activeMap.delete(entityId);
-      } else {
-        const existing = activeMap.get(entityId);
-        activeMap.set(entityId, {
-          ...(existing || {}),
-          ...data,
-        } as T);
-      }
-    }
-  }
-
-  return Array.from(activeMap.values());
-}
-
-function deepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== typeof b || a === null || b === null) return false;
-  if (typeof a !== 'object') return false;
-  if (Array.isArray(a)) {
-    if (!Array.isArray(b)) return false;
-    if (a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) {
-      if (!deepEqual(a[i], b[i])) return false;
-    }
-    return true;
-  }
-  const objA = a as Record<string, unknown>;
-  const objB = b as Record<string, unknown>;
-  const keysA = Object.keys(objA);
-  if (keysA.length !== Object.keys(objB).length) return false;
-  for (let i = 0; i < keysA.length; i++) {
-    const key = keysA[i];
-    if (!deepEqual(objA[key], objB[key])) return false;
-  }
-  return true;
-}
-
 function normalizeSettings(
   settings: Record<string, unknown>,
   schema: Record<string, SettingDefinition>,
@@ -187,6 +236,9 @@ function normalizeSettings(
         }
       } else {
         let clampedValue = numValue;
+        const configuredMax = def.getMax?.(normalized, globalSettings);
+        const maxValue =
+          configuredMax !== undefined && Number.isFinite(configuredMax) ? configuredMax : def.max;
         if (def.min !== undefined && clampedValue < def.min) {
           clampedValue = def.min;
           hasChanges = true;
@@ -196,12 +248,12 @@ function normalizeSettings(
             );
           }
         }
-        if (def.max !== undefined && clampedValue > def.max) {
-          clampedValue = def.max;
+        if (maxValue !== undefined && clampedValue > maxValue) {
+          clampedValue = maxValue;
           hasChanges = true;
           if (import.meta.env.DEV) {
             console.warn(
-              `[Setting Normalization] Setting "${key}" value ${numValue} above max ${def.max}, clamped to ${def.max}`,
+              `[Setting Normalization] Setting "${key}" value ${numValue} above max ${maxValue}, clamped to ${maxValue}`,
             );
           }
         }
@@ -258,167 +310,350 @@ function normalizeSettings(
   return hasChanges ? normalized : settings;
 }
 
-export function rebuildActiveDatabase(
+function normalizeOverrideRows(
   overrides: { id: string; data: Record<string, unknown> }[],
-): void {
-  clearFlowCache();
+): { id: string; data: Record<string, unknown> }[] {
+  return overrides.map((entry) => {
+    const parsed = parseDataOverrideId(entry.id);
+    if (!parsed) return entry;
+    const data =
+      parsed.category === 'recipe' ? migrateLegacyRecipePowerData(entry.data) : entry.data;
+    return { id: makeDataOverrideId(parsed.category, parsed.entityId, parsed.version), data };
+  });
+}
 
-  recipeMap.clear();
-  machineMap.clear();
-  productMap.clear();
-  researchMap.clear();
+function createDefaultSpecialRecipeRows(
+  version: GameVersion,
+  getSpecialRecipes: (version: GameVersion) => SpecialRecipe[] = getAllSpecialRecipes,
+): Recipe[] {
+  return getSpecialRecipes(version).map((specialRecipe) => {
+    const defaults = Object.entries(specialRecipe.settings).reduce(
+      (settings, [key, definition]) => {
+        settings[key] = definition.default;
+        return settings;
+      },
+      {} as Record<string, unknown>,
+    );
+    const recipe = specialRecipe.compute(defaults);
+    recipe.version = specialRecipe.version ?? '1.0';
+    recipe.potential_outputs = getSpecialPotentialProducts(
+      specialRecipe,
+      'output',
+      defaultProducts,
+    );
+    recipe.potential_inputs = getSpecialPotentialProducts(specialRecipe, 'input', defaultProducts);
+    recipe.isSellTrash = !!specialRecipe.isSellTrash;
+    return recipe;
+  });
+}
 
-  products = processCategory('product:', defaultProducts, overrides);
-  machines = processCategory('machine:', defaultMachines, overrides).map((m) => {
-    const rawCost = m.cost as unknown;
+export function getStaticProducts(version: GameVersion): Product[] {
+  return resolveVersionedEntities(
+    defaultProducts,
+    getLayer<Product>('products'),
+    [],
+    'product',
+    version,
+  );
+}
+
+export function getStaticMachines(version: GameVersion): Machine[] {
+  return resolveVersionedEntities(
+    defaultMachines,
+    getLayer<Machine>('machines'),
+    [],
+    'machine',
+    version,
+  ).map((machine) => ({
+    ...machine,
+    cost: (() => {
+      const rawCost: unknown = machine.cost;
+      return typeof rawCost === 'string' && rawCost.toLowerCase() === 'infinity'
+        ? Infinity
+        : Number(rawCost);
+    })(),
+  }));
+}
+
+export function getStaticResearches(version: GameVersion): Research[] {
+  return resolveVersionedEntities(
+    defaultResearches,
+    getLayer<Research>('researches'),
+    [],
+    'research',
+    version,
+  );
+}
+
+export function getStaticRecipes(version: GameVersion): Recipe[] {
+  const staticSpecialRecipes = getAllStaticSpecialRecipes(version);
+  const staticSpecialRecipeIds = new Set(staticSpecialRecipes.map((recipe) => recipe.id));
+  const recipeBaseline = [
+    ...defaultRecipes.filter(
+      (recipe) =>
+        !getStaticSpecialRecipe(recipe.id, '1.0') && !staticSpecialRecipeIds.has(recipe.id),
+    ),
+    ...createDefaultSpecialRecipeRows(version, () => staticSpecialRecipes),
+  ];
+  return resolveVersionedEntities(
+    recipeBaseline,
+    getLayer<Recipe>('recipes'),
+    [],
+    'recipe',
+    version,
+  );
+}
+
+function getDeletedEntity<T extends { id: string }>(
+  category: 'product' | 'machine' | 'recipe' | 'research',
+  id: string,
+  version: GameVersion,
+  readCurrent: (id: string, version: GameVersion) => T | undefined,
+): T | undefined {
+  const override = currentOverrideRows.find((entry) => {
+    const parsed = parseDataOverrideId(entry.id);
+    const categoryMatches =
+      parsed?.category === category ||
+      (category === 'recipe' && parsed?.category === 'special_recipe');
+    return (
+      categoryMatches &&
+      parsed.entityId === id &&
+      parsed.version === version &&
+      entry.data._tombstone === true
+    );
+  });
+  if (!override && readCurrent(id, version)) return undefined;
+
+  const readStatic = (target: GameVersion): T | undefined => {
+    const entries =
+      category === 'product'
+        ? getStaticProducts(target)
+        : category === 'machine'
+          ? getStaticMachines(target)
+          : category === 'recipe'
+            ? getStaticRecipes(target)
+            : getStaticResearches(target);
+    return entries.find((entry) => entry.id === id) as T | undefined;
+  };
+
+  let source = readStatic(version);
+  if (!source) {
+    for (const sourceVersion of getGameVersionLineage(version).slice().reverse()) {
+      source = readStatic(sourceVersion);
+      if (source) break;
+    }
+  }
+  if (!source && !override) return undefined;
+
+  const overrideData = override?.data ?? {};
+  const cleanOverrideData = { ...overrideData };
+  delete cleanOverrideData._tombstone;
+  delete cleanOverrideData._isNew;
+  return {
+    ...(source ?? {}),
+    ...cleanOverrideData,
+    id,
+    version,
+  } as unknown as T;
+}
+
+export function getDeletedProduct(id: string, version: GameVersion): Product | undefined {
+  return getDeletedEntity('product', id, version, getProduct);
+}
+
+export function getDeletedMachine(id: string, version: GameVersion): Machine | undefined {
+  return getDeletedEntity('machine', id, version, getMachine);
+}
+
+export function getDeletedRecipe(id: string, version: GameVersion): Recipe | undefined {
+  return getDeletedEntity('recipe', id, version, getRecipe);
+}
+
+export function getDeletedResearch(id: string, version: GameVersion): Research | undefined {
+  return getDeletedEntity('research', id, version, getResearch);
+}
+
+export function getDeletedEntityIds(
+  category: 'product' | 'machine' | 'recipe' | 'research',
+  version: GameVersion,
+  options: { includeOverrides?: boolean } = {},
+): string[] {
+  const ids = new Set<string>();
+  const layerCategory =
+    category === 'product'
+      ? 'products'
+      : category === 'machine'
+        ? 'machines'
+        : category === 'recipe'
+          ? 'recipes'
+          : 'researches';
+  for (const layerVersion of getGameVersionLineage(version)) {
+    const layer = versionDiffs[layerVersion]?.[layerCategory];
+    for (const id of layer?.deletedIds ?? []) ids.add(id);
+  }
+  if (category === 'recipe') {
+    for (const manifest of getVersionManifestLineage(version)) {
+      for (const id of manifest.deletedSpecialRecipeIds) ids.add(id);
+    }
+  }
+  if (options.includeOverrides !== false) {
+    for (const entry of currentOverrideRows) {
+      const parsed = parseDataOverrideId(entry.id);
+      const categoryMatches =
+        parsed?.category === category ||
+        (category === 'recipe' && parsed?.category === 'special_recipe');
+      if (categoryMatches && parsed.version === version && entry.data._tombstone === true) {
+        ids.add(parsed.entityId);
+      }
+    }
+  }
+  return Array.from(ids).filter((id) => {
+    if (category === 'product') return !!getDeletedProduct(id, version);
+    if (category === 'machine') return !!getDeletedMachine(id, version);
+    if (category === 'recipe') return !!getDeletedRecipe(id, version);
+    return !!getDeletedResearch(id, version);
+  });
+}
+
+function buildVersionDatabase(
+  version: GameVersion,
+  overrides: { id: string; data: Record<string, unknown> }[],
+): VersionDatabase {
+  const products = resolveVersionedEntities(
+    defaultProducts,
+    getLayer<Product>('products'),
+    overrides,
+    'product',
+    version,
+  );
+  const machines = resolveVersionedEntities(
+    defaultMachines,
+    getLayer<Machine>('machines'),
+    overrides,
+    'machine',
+    version,
+  ).map((machine) => {
+    const rawCost = machine.cost as unknown;
     return {
-      ...m,
+      ...machine,
       cost:
         typeof rawCost === 'string' && rawCost.toLowerCase() === 'infinity'
           ? Infinity
           : Number(rawCost),
     };
   });
-  const migratedOverrides = overrides.map((override) =>
-    override.id.startsWith('recipe:')
-      ? { ...override, data: migrateLegacyRecipePowerData(override.data) }
-      : override,
+  const researches = resolveVersionedEntities(
+    defaultResearches,
+    getLayer<Research>('researches'),
+    overrides,
+    'research',
+    version,
   );
-  const activeDefaultRecipes = defaultRecipes.filter(
-    (recipe) => !isSpecialRecipeDeleted(recipe.id),
-  );
-  recipes = processCategory(
-    'recipe:',
-    activeDefaultRecipes,
-    migratedOverrides,
-    (entityId) => !getSpecialRecipe(entityId) && !isSpecialRecipeDeleted(entityId),
-  );
-  researches = processCategory('research:', defaultResearches, overrides);
 
-  for (let i = 0; i < recipes.length; i++) {
-    const sr = getSpecialRecipe(recipes[i].id);
-    if (sr) {
-      recipes[i].potential_outputs = getSpecialPotentialProducts(sr, 'output', products);
-      recipes[i].potential_inputs = getSpecialPotentialProducts(sr, 'input', products);
-      recipes[i].isSellTrash = !!sr.isSellTrash;
+  const database: VersionDatabase = {
+    recipes: [],
+    machines,
+    products,
+    researches,
+    recipeMap: new Map(),
+    machineMap: new Map(machines.map((machine) => [machine.id, machine])),
+    productMap: new Map(products.map((product) => [product.id, product])),
+    researchMap: new Map(researches.map((research) => [research.id, research])),
+    filteredProducts: products.filter((product) => !PLACEHOLDER_PRODUCT_IDS.has(product.id)),
+  };
+  versionDatabases.set(version, database);
+
+  const specialRecipeIds = new Set(getAllSpecialRecipes(version).map((recipe) => recipe.id));
+  const recipeBaseline = [
+    ...defaultRecipes.filter(
+      (recipe) => !getSpecialRecipe(recipe.id, '1.0') && !specialRecipeIds.has(recipe.id),
+    ),
+    ...createDefaultSpecialRecipeRows(version),
+  ];
+  const recipes = resolveVersionedEntities(
+    recipeBaseline,
+    getLayer<Recipe>('recipes'),
+    overrides,
+    'recipe',
+    version,
+  ).filter((recipe) => !isSpecialRecipeDeleted(recipe.id, version));
+
+  for (const recipe of recipes) {
+    const specialRecipe = getSpecialRecipe(recipe.id, version);
+    if (specialRecipe) {
+      recipe.potential_outputs = getSpecialPotentialProducts(specialRecipe, 'output', products);
+      recipe.potential_inputs = getSpecialPotentialProducts(specialRecipe, 'input', products);
+      recipe.isSellTrash = !!specialRecipe.isSellTrash;
     }
-    recipeMap.set(recipes[i].id, recipes[i]);
+    database.recipeMap.set(recipe.id, recipe);
   }
-  for (let i = 0; i < machines.length; i++) {
-    machineMap.set(machines[i].id, machines[i]);
-  }
-  for (let i = 0; i < products.length; i++) {
-    productMap.set(products[i].id, products[i]);
-  }
-  for (let i = 0; i < researches.length; i++) {
-    researchMap.set(researches[i].id, researches[i]);
-  }
+  database.recipes = recipes;
 
-  const virtualModularMachines = buildVirtualModularMachines(machines);
-  for (const virtualMachine of virtualModularMachines) {
-    machineMap.set(virtualMachine.id, virtualMachine);
+  for (const virtualMachine of buildVirtualModularMachines(machines, version)) {
+    database.machineMap.set(virtualMachine.id, virtualMachine);
   }
+  return database;
+}
 
-  overriddenProducts.clear();
-  overriddenMachines.clear();
-  overriddenResearches.clear();
-  overriddenRecipes.clear();
-
-  const defaultProductMap = new Map(defaultProducts.map((p) => [p.id, p]));
-  for (let i = 0; i < products.length; i++) {
-    const p = products[i];
-    const baseline = defaultProductMap.get(p.id);
-    if (baseline && !deepEqual(baseline, p)) {
-      overriddenProducts.add(p.id);
-    }
-  }
-
-  const defaultMachineMap = new Map(defaultMachines.map((m) => [m.id, m]));
-  for (let i = 0; i < machines.length; i++) {
-    const m = machines[i];
-    const baseline = defaultMachineMap.get(m.id);
-    if (baseline && !deepEqual(baseline, m)) {
-      overriddenMachines.add(m.id);
-    }
-  }
-
-  const defaultResearchMap = new Map(defaultResearches.map((r) => [r.id, r]));
-  for (let i = 0; i < researches.length; i++) {
-    const r = researches[i];
-    const baseline = defaultResearchMap.get(r.id);
-    if (baseline && !deepEqual(baseline, r)) {
-      overriddenResearches.add(r.id);
+export function rebuildActiveDatabase(
+  rawOverrides: { id: string; data: Record<string, unknown> }[],
+): void {
+  clearFlowCache();
+  const overrides = normalizeOverrideRows(rawOverrides);
+  currentOverrideRows = overrides;
+  setSpecialRecipeOverrides(overrides);
+  versionDatabases.clear();
+  for (const version of GAME_VERSIONS) {
+    const previousContext = currentVersionContext;
+    currentVersionContext = version.id;
+    try {
+      buildVersionDatabase(version.id, overrides);
+    } finally {
+      currentVersionContext = previousContext;
     }
   }
-
-  const defaultRecipeMap = new Map(defaultRecipes.map((r) => [r.id, r]));
-  for (let i = 0; i < recipes.length; i++) {
-    const r = recipes[i];
-    const baseline = defaultRecipeMap.get(r.id);
-    if (baseline && !deepEqual(baseline, r)) {
-      overriddenRecipes.add(r.id);
-    }
-  }
-
-  filteredProducts = products.filter((p) => p.id !== 'any_fluid' && p.id !== 'any_item');
+  const active = getVersionDatabase(activeGameVersion());
+  recipes = active.recipes;
+  machines = active.machines;
+  products = active.products;
+  researches = active.researches;
 }
 
 export async function reloadDatabase(): Promise<void> {
   const overrides = await getDataOverrides();
-  applySpecialRecipeOverrides(overrides);
   rebuildActiveDatabase(overrides);
-}
-
-function applySpecialRecipeOverrides(
-  overrides: { id: string; data: Record<string, unknown> }[],
-): void {
-  const specialRecipeEdits: Record<string, SpecialRecipe> = {};
-  const deletedSpecialRecipeIds = new Set<string>();
-  for (const entry of overrides) {
-    if (!entry.id.startsWith('special_recipe:')) continue;
-    const recipeId = entry.id.substring('special_recipe:'.length);
-    if (recipeId === 'r_satellite_dish_01') continue;
-    if (entry.data._tombstone) {
-      deletedSpecialRecipeIds.add(recipeId);
-    } else {
-      specialRecipeEdits[recipeId] = entry.data as unknown as SpecialRecipe;
-    }
-  }
-  setSpecialRecipeOverrides(specialRecipeEdits, deletedSpecialRecipeIds);
 }
 
 export function initializeDatabase(): Promise<void> {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    const [recipesJson, machinesJson, productsJson, researchesJson] = await Promise.all([
-      import('../data/recipes.json'),
-      import('../data/machines.json'),
-      import('../data/products.json'),
-      import('../data/researches.json'),
-    ]);
-
-    defaultRecipes = (recipesJson.default as Record<string, unknown>[]).map(
-      migrateLegacyRecipePowerData,
-    ) as unknown as Recipe[];
-    defaultMachines = (machinesJson.default as Record<string, unknown>[]).map((m) => {
-      const rawCost = m.cost;
+    defaultRecipes = (recipesV10 as { upserts: Record<string, unknown>[] }).upserts.map(
+      (recipe) => migrateLegacyRecipePowerData(recipe) as unknown as Recipe,
+    );
+    defaultMachines = (machinesV10 as { upserts: Machine[] }).upserts.map((machine) => {
+      const rawCost = machine.cost as unknown;
       return {
-        ...m,
+        ...machine,
+        version: '1.0',
         cost:
           typeof rawCost === 'string' && rawCost.toLowerCase() === 'infinity'
             ? Infinity
             : Number(rawCost),
       };
-    }) as Machine[];
+    });
     defaultProducts = [
-      ...(productsJson.default as Product[]),
+      ...(productsV10 as { upserts: Product[] }).upserts.map((product) => ({
+        ...product,
+        version: '1.0' as const,
+      })),
       {
         id: 'any_fluid',
         name: 'Any Fluid',
         sell_price: 0,
         rp_multiplier: 0,
         type: 'Fluid',
+        version: '1.0',
       },
       {
         id: 'any_item',
@@ -426,112 +661,112 @@ export function initializeDatabase(): Promise<void> {
         sell_price: 0,
         rp_multiplier: 0,
         type: 'Item',
+        version: '1.0',
       },
     ];
-    defaultResearches = researchesJson.default as Research[];
-
-    const specialRecipes = getAllSpecialRecipes().map((sr) => {
-      const defaults = Object.entries(sr.settings).reduce(
-        (acc, [key, def]) => {
-          acc[key] = def.default;
-          return acc;
-        },
-        {} as Record<string, unknown>,
-      );
-
-      const computedRecipe = sr.compute(defaults);
-      computedRecipe.potential_outputs = getSpecialPotentialProducts(sr, 'output', defaultProducts);
-      computedRecipe.potential_inputs = getSpecialPotentialProducts(sr, 'input', defaultProducts);
-      computedRecipe.isSellTrash = !!sr.isSellTrash;
-      return computedRecipe;
-    });
-
-    defaultRecipes = [...defaultRecipes, ...specialRecipes];
-
-    const overrides = await getDataOverrides();
-
-    applySpecialRecipeOverrides(overrides);
+    defaultResearches = (researchesV10 as { upserts: Research[] }).upserts.map((research) => ({
+      ...research,
+      version: '1.0',
+    }));
+    products = defaultProducts;
+    machines = defaultMachines;
+    defaultRecipes = [
+      ...defaultRecipes.map((recipe) => ({ ...recipe, version: '1.0' as const })),
+      ...createDefaultSpecialRecipeRows('1.0'),
+    ];
 
     if (import.meta.env.DEV) {
       const { validateFullDatabase } = await import('../utils/dataValidation');
-      const defaultValidation = validateFullDatabase(
+      const validation = validateFullDatabase(
         defaultProducts,
         defaultMachines,
         defaultRecipes,
         defaultResearches,
       );
-      if (!defaultValidation.valid) {
+      if (!validation.valid) {
         console.error(
-          '[Data Validator] Built-in database contains schema violations.',
-          defaultValidation,
+          '[Data Validator] Built-in V1.0 database contains schema violations.',
+          validation,
         );
       }
     }
 
+    const overrides = await getDataOverrides();
     rebuildActiveDatabase(overrides);
-
     const settingsStore = useGlobalSettingsStore.getState();
-    const difficulty = settingsStore.settings.difficulty;
     if (
-      (difficulty === 'sandbox' || difficulty === 'sandbox_plus') &&
+      getDifficultyRulesForVersion(
+        settingsStore.settings.gameVersion,
+        settingsStore.settings.difficulty,
+      ).research.unlockAllResearch &&
       settingsStore.settings.unlockedResearchIds.length === 0
     ) {
-      settingsStore.setUnlockedResearchIds(researches.map((r) => r.id));
+      settingsStore.setUnlockedResearchIds(
+        getAllResearches(settingsStore.settings.gameVersion).map((research) => research.id),
+      );
     }
 
     if (import.meta.env.DEV) {
       const { validateFullDatabase, getDatabaseChecksums } =
         await import('../utils/dataValidation');
-      const checksums = getDatabaseChecksums(products, machines, recipes, researches);
-      const validation = validateFullDatabase(products, machines, recipes, researches);
+      const active = getVersionDatabase(activeGameVersion());
+      const checksums = getDatabaseChecksums(
+        active.products,
+        active.machines,
+        active.recipes,
+        active.researches,
+      );
+      const validation = validateFullDatabase(
+        active.products,
+        active.machines,
+        active.recipes,
+        active.researches,
+      );
       if (!validation.valid) {
         console.error(
-          `[Data Validator] Active database contains structural or format schema violations! [Combined Checksum: ${checksums.combined}]`,
+          `[Data Validator] Active ${activeGameVersion()} database contains schema violations! [Combined Checksum: ${checksums.combined}]`,
           validation,
-        );
-      } else {
-        console.log(
-          `%c[Data Validator] Static JSON database validated successfully [Combined Checksum: ${checksums.combined}]`,
-          'color: #00bb66; font-weight: bold;',
-        );
-        console.log(
-          `%cDatabase Checksums:\n- Products:   ${checksums.products}\n- Machines:   ${checksums.machines}\n- Recipes:    ${checksums.recipes}\n- Researches: ${checksums.researches}`,
-          'color: #9e9e9e; font-family: monospace; font-size: 11px;',
         );
       }
     }
   })();
-
   return initPromise;
 }
 
-export function getRecipe(id: string): Recipe | undefined {
-  return recipeMap.get(id);
+export function getRecipe(
+  id: string,
+  version: GameVersion = activeGameVersion(),
+): Recipe | undefined {
+  return getVersionDatabase(version).recipeMap.get(id);
 }
-
 export function resolveActiveRecipe(
   recipeId: string,
   nodeSettings?: Record<string, unknown>,
   nodeId?: string,
-  helpers?: {
-    resolveProduct: (side: 'input' | 'output', index: number) => string;
-    hasConnection: (side: 'input' | 'output', index: number) => boolean;
-    getFlowRate?: (side: 'input' | 'output', index: number) => number;
-  },
+  helpers?: RecipeComputeHelpers,
   options?: {
     temperatureInputOverrides?: Record<number, number>;
     suppressStoreTemperatureOverrides?: boolean;
     globalSettings?: Record<string, unknown>;
+    gameVersion?: GameVersion;
   },
 ): Recipe | undefined {
-  const recipe = recipeMap.get(recipeId);
+  const candidateNode = nodeId
+    ? useFlowStore.getState().nodes.find((node) => node.id === nodeId)
+    : undefined;
+  const nodeVersion = isRecipeNode(candidateNode) ? candidateNode.data.gameVersion : undefined;
+  const version = options?.gameVersion ?? nodeVersion ?? activeGameVersion();
+  const database = getVersionDatabase(version);
+  const recipe = database.recipeMap.get(recipeId);
   if (!recipe) return undefined;
 
-  const sr = getSpecialRecipe(recipeId);
+  const sr = getSpecialRecipe(recipeId, version);
   if (sr) {
-    const globalSettings =
-      (options?.globalSettings as Record<string, unknown> | undefined) ??
-      (useGlobalSettingsStore.getState().settings as unknown as Record<string, unknown>);
+    const globalSettings = {
+      ...((options?.globalSettings as Record<string, unknown> | undefined) ??
+        (useGlobalSettingsStore.getState().settings as unknown as Record<string, unknown>)),
+      gameVersion: version,
+    };
     const defaultSettings = Object.entries(sr.settings).reduce(
       (acc, [key, def]) => {
         acc[key] = def.default;
@@ -543,7 +778,12 @@ export function resolveActiveRecipe(
       ...defaultSettings,
       ...(nodeSettings || {}),
     };
-    nodeSettings = normalizeSettings(nodeSettings, sr.settings, productMap, globalSettings);
+    nodeSettings = normalizeSettings(
+      nodeSettings,
+      sr.settings,
+      database.productMap,
+      globalSettings,
+    );
     const activeHelpers =
       helpers ??
       (() => {
@@ -556,6 +796,8 @@ export function resolveActiveRecipe(
         const resolutionContext = createGraphResolutionContext(recipeNodes, recipeEdges);
         const fallbackHelpers = nodeId ? resolutionContext.createHelpers(nodeId) : null;
         return {
+          flowRatesResolved: true,
+          machineCount: isRecipeNode(candidateNode) ? (candidateNode.data.machineCount ?? 1) : 1,
           resolveProduct: (side: 'input' | 'output', index: number) => {
             if (!nodeId) return '';
             const handleId = buildHandleId(nodeId, side, index);
@@ -569,6 +811,8 @@ export function resolveActiveRecipe(
             if (!fallbackHelpers) return false;
             return fallbackHelpers.hasConnection(side, index);
           },
+          getConnectionOrder: (side: 'input' | 'output', index: number) =>
+            fallbackHelpers?.getConnectionOrder(side, index),
           getFlowRate: (side: 'input' | 'output', index: number) => {
             if (!nodeId) return 0;
             const handleId = buildHandleId(nodeId, side, index);
@@ -611,11 +855,24 @@ export function resolveActiveRecipe(
         };
       }
     }
-    resolvedSettings = normalizeSettings(resolvedSettings, sr.settings, productMap, globalSettings);
+    resolvedSettings = normalizeSettings(
+      resolvedSettings,
+      sr.settings,
+      database.productMap,
+      globalSettings,
+    );
 
-    const computedRecipe = sr.compute(resolvedSettings, globalSettings, nodeId, activeHelpers);
-    computedRecipe.potential_outputs = getSpecialPotentialProducts(sr, 'output', products);
-    computedRecipe.potential_inputs = getSpecialPotentialProducts(sr, 'input', products);
+    const previousContext = currentVersionContext;
+    currentVersionContext = version;
+    let computedRecipe: Recipe;
+    try {
+      computedRecipe = sr.compute(resolvedSettings, globalSettings, nodeId, activeHelpers);
+    } finally {
+      currentVersionContext = previousContext;
+    }
+    computedRecipe.version = sr.version ?? version;
+    computedRecipe.potential_outputs = getSpecialPotentialProducts(sr, 'output', database.products);
+    computedRecipe.potential_inputs = getSpecialPotentialProducts(sr, 'input', database.products);
     computedRecipe.isSellTrash = !!sr.isSellTrash;
 
     return computedRecipe;
@@ -624,53 +881,69 @@ export function resolveActiveRecipe(
   return recipe;
 }
 
-export function getMachine(id: string): Machine | undefined {
-  return machineMap.get(id);
+export function getMachine(
+  id: string,
+  version: GameVersion = activeGameVersion(),
+): Machine | undefined {
+  return getVersionDatabase(version).machineMap.get(id);
 }
 
-export function isMachineUnlocked(machine: Machine, unlockedResearchIds: Set<string>): boolean {
+export function isMachineUnlocked(
+  machine: Machine,
+  unlockedResearchIds: Set<string>,
+  version: GameVersion = activeGameVersion(),
+): boolean {
   if (machine.research && !unlockedResearchIds.has(machine.research)) {
     return false;
   }
   if (machine.variant && machine.variant !== 'none' && machine.variant !== '') {
-    const parentMachine = getMachine(machine.variant);
+    const parentMachine = getMachine(machine.variant, version);
     if (parentMachine) {
-      return isMachineUnlocked(parentMachine, unlockedResearchIds);
+      return isMachineUnlocked(parentMachine, unlockedResearchIds, version);
     }
   }
   return true;
 }
 
-export function getProduct(id: string): Product | undefined {
-  return productMap.get(id);
+export function getProduct(
+  id: string,
+  version: GameVersion = activeGameVersion(),
+): Product | undefined {
+  return getVersionDatabase(version).productMap.get(id);
 }
 
-export function getResearch(id: string): Research | undefined {
-  return researchMap.get(id);
+export function getResearch(
+  id: string,
+  version: GameVersion = activeGameVersion(),
+): Research | undefined {
+  return getVersionDatabase(version).researchMap.get(id);
 }
 
-export function getProductName(id: string): string {
-  return productMap.get(id)?.name ?? id;
+export function getProductName(id: string, version: GameVersion = activeGameVersion()): string {
+  return getProduct(id, version)?.name ?? id;
 }
 
-export function getMachineName(machineId: string): string {
-  return machineMap.get(machineId)?.name ?? machineId;
+export function getMachineName(
+  machineId: string,
+  version: GameVersion = activeGameVersion(),
+): string {
+  return getMachine(machineId, version)?.name ?? machineId;
 }
 
-export function getAllRecipes(): Recipe[] {
-  return recipes;
+export function getAllRecipes(version: GameVersion = activeGameVersion()): Recipe[] {
+  return getVersionDatabase(version).recipes;
 }
 
-export function getAllProducts(): Product[] {
-  return filteredProducts;
+export function getAllProducts(version: GameVersion = activeGameVersion()): Product[] {
+  return getVersionDatabase(version).filteredProducts;
 }
 
-export function getAllMachines(): Machine[] {
-  return machines;
+export function getAllMachines(version: GameVersion = activeGameVersion()): Machine[] {
+  return getVersionDatabase(version).machines;
 }
 
-export function getAllResearches(): Research[] {
-  return researches;
+export function getAllResearches(version: GameVersion = activeGameVersion()): Research[] {
+  return getVersionDatabase(version).researches;
 }
 
 export function getDefaultProducts(): Product[] {
@@ -689,34 +962,99 @@ export function getDefaultResearches(): Research[] {
   return defaultResearches;
 }
 
-export function isBaselineProduct(id: string): boolean {
-  return defaultProducts.some((p) => p.id === id);
+export function getProfitMultiplier(
+  pollution: number,
+  difficulty: string,
+  version: GameVersion = activeGameVersion(),
+): number {
+  return getProfitMultiplierForVersion(pollution, difficulty, version);
 }
 
-export function isBaselineMachine(id: string): boolean {
-  return defaultMachines.some((m) => m.id === id);
+function hasEffectiveOverride(
+  category: string,
+  entityId: string,
+  targetVersion: GameVersion,
+): boolean {
+  return currentOverrideRows.some((entry) => {
+    const parsed = parseDataOverrideId(entry.id);
+    return (
+      parsed?.category === category &&
+      parsed.entityId === entityId &&
+      parsed.version === targetVersion
+    );
+  });
 }
 
-export function isBaselineResearch(id: string): boolean {
-  return defaultResearches.some((r) => r.id === id);
+function hasGameDefinition(
+  category: keyof Pick<RawVersionDiff, 'products' | 'machines' | 'recipes' | 'researches'>,
+  entityId: string,
+  version: GameVersion,
+): boolean {
+  const source =
+    category === 'products'
+      ? defaultProducts
+      : category === 'machines'
+        ? defaultMachines
+        : category === 'recipes'
+          ? defaultRecipes
+          : defaultResearches;
+  const ids = new Set(
+    source
+      .filter((entry) => category !== 'recipes' || !getStaticSpecialRecipe(entry.id, '1.0'))
+      .map((entry) => entry.id),
+  );
+  for (const layerVersion of getGameVersionLineage(version)) {
+    const layer = versionDiffs[layerVersion]?.[category];
+    for (const deletedId of layer?.deletedIds ?? []) ids.delete(deletedId);
+    for (const entry of layer?.upserts ?? []) ids.add(entry.id);
+  }
+  if (category === 'recipes' && getSpecialRecipe(entityId, version)) return true;
+  return ids.has(entityId);
 }
 
-export function isBaselineRecipe(id: string): boolean {
-  return defaultRecipes.some((r) => r.id === id);
+export function isBaselineProduct(id: string, version: GameVersion = activeGameVersion()): boolean {
+  return hasGameDefinition('products', id, version);
 }
 
-export function hasProductOverride(id: string): boolean {
-  return overriddenProducts.has(id);
+export function isBaselineMachine(id: string, version: GameVersion = activeGameVersion()): boolean {
+  return hasGameDefinition('machines', id, version);
 }
 
-export function hasMachineOverride(id: string): boolean {
-  return overriddenMachines.has(id);
+export function isBaselineResearch(
+  id: string,
+  version: GameVersion = activeGameVersion(),
+): boolean {
+  return hasGameDefinition('researches', id, version);
 }
 
-export function hasResearchOverride(id: string): boolean {
-  return overriddenResearches.has(id);
+export function isBaselineRecipe(id: string, version: GameVersion = activeGameVersion()): boolean {
+  return hasGameDefinition('recipes', id, version);
 }
 
-export function hasRecipeOverride(id: string): boolean {
-  return overriddenRecipes.has(id);
+export function hasProductOverride(
+  id: string,
+  version: GameVersion = activeGameVersion(),
+): boolean {
+  return hasEffectiveOverride('product', id, version);
+}
+
+export function hasMachineOverride(
+  id: string,
+  version: GameVersion = activeGameVersion(),
+): boolean {
+  return hasEffectiveOverride('machine', id, version);
+}
+
+export function hasResearchOverride(
+  id: string,
+  version: GameVersion = activeGameVersion(),
+): boolean {
+  return hasEffectiveOverride('research', id, version);
+}
+
+export function hasRecipeOverride(id: string, version: GameVersion = activeGameVersion()): boolean {
+  return (
+    hasEffectiveOverride('recipe', id, version) ||
+    hasEffectiveOverride('special_recipe', id, version)
+  );
 }

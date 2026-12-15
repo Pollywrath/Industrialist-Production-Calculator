@@ -1,0 +1,251 @@
+{
+  "upserts": [
+    {
+      "id": "m_natural_gas_well",
+      "name": "Natural Gas Well",
+      "cost": 60000,
+      "tier": 2,
+      "size": {
+        "x": 14,
+        "y": 16
+      },
+      "variant": "none",
+      "limited": false,
+      "research": "s_production_natural_gas_well",
+      "category": "Extractor",
+      "subcategory": "Fluid Extractor",
+      "ports": [
+        {
+          "id": "m_natural_gas_well_port_1",
+          "type": "product",
+          "direction": "input",
+          "x": 13,
+          "y": 13,
+          "width": 1,
+          "side": "right",
+          "product_type": "Fluid"
+        },
+        {
+          "id": "m_natural_gas_well_port_2",
+          "type": "product",
+          "direction": "input",
+          "x": 13,
+          "y": 12,
+          "width": 1,
+          "side": "right",
+          "product_type": "Item"
+        },
+        {
+          "id": "m_natural_gas_well_port_3",
+          "type": "product",
+          "direction": "output",
+          "x": 13,
+          "y": 10,
+          "width": 2,
+          "side": "right",
+          "product_type": "Fluid"
+        },
+        {
+          "id": "m_natural_gas_well_port_4",
+          "type": "product",
+          "direction": "output",
+          "x": 13,
+          "y": 9,
+          "width": 1,
+          "side": "right",
+          "product_type": "Fluid"
+        },
+        {
+          "id": "m_natural_gas_well_port_5",
+          "type": "power",
+          "direction": "input",
+          "x": 0.75,
+          "y": 12.25,
+          "width": 1,
+          "power_type": "MV"
+        }
+      ]
+    },
+    {
+      "id": "m_electric_radiator",
+      "name": "Electric Radiator",
+      "cost": 100000,
+      "tier": 1,
+      "size": { "x": 7, "y": 10 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_production_advanced_cryogenics",
+      "category": "Miscellaneous",
+      "subcategory": "Other"
+    },
+    {
+      "id": "m_gas_compressor",
+      "name": "Gas Compressor",
+      "cost": 32500,
+      "tier": 2,
+      "size": { "x": 4, "y": 2 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_production_advanced_cryogenics",
+      "category": "Factory",
+      "subcategory": "Misc"
+    },
+    {
+      "id": "m_gas_condenser",
+      "name": "Gas Condenser",
+      "cost": 75000,
+      "tier": 2,
+      "size": { "x": 16, "y": 10 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_production_gas_refining",
+      "category": "Factory",
+      "subcategory": "Processor"
+    },
+    {
+      "id": "m_gas_cryogenic_plant",
+      "name": "Gas Cryogenic Plant",
+      "cost": 300000,
+      "tier": 2,
+      "size": { "x": 24, "y": 20 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_production_gas_refining",
+      "category": "Factory",
+      "subcategory": "Plant"
+    },
+    {
+      "id": "m_gas_turbine_air_intake_1",
+      "name": "Gas Turbine Air Intake1",
+      "cost": 50000,
+      "tier": 3,
+      "size": { "x": 8, "y": 4 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_energy_gas_turbines",
+      "category": "Modular",
+      "subcategory": "Gas Turbine"
+    },
+    {
+      "id": "m_gas_turbine_air_intake_2",
+      "name": "Gas Turbine Air Intake2",
+      "cost": 100000,
+      "tier": 3,
+      "size": { "x": 8, "y": 4 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_energy_gas_turbines",
+      "category": "Modular",
+      "subcategory": "Gas Turbine"
+    },
+    {
+      "id": "m_gas_turbine_blades",
+      "name": "Gas Turbine Blades",
+      "cost": 600000,
+      "tier": 3,
+      "size": { "x": 8, "y": 6 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_energy_gas_turbines",
+      "category": "Modular",
+      "subcategory": "Gas Turbine"
+    },
+    {
+      "id": "m_gas_turbine_combustion_chamber_1",
+      "name": "Gas Turbine Combustion Chamber1",
+      "cost": 500000,
+      "tier": 3,
+      "size": { "x": 8, "y": 6 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_energy_gas_turbines",
+      "category": "Modular",
+      "subcategory": "Gas Turbine"
+    },
+    {
+      "id": "m_gas_turbine_combustion_chamber_2",
+      "name": "Gas Turbine Combustion Chamber2",
+      "cost": 500000,
+      "tier": 3,
+      "size": { "x": 8, "y": 6 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_energy_gas_turbines",
+      "category": "Modular",
+      "subcategory": "Gas Turbine"
+    },
+    {
+      "id": "m_gas_turbine_exhaust",
+      "name": "Gas Turbine Exhaust",
+      "cost": 500000,
+      "tier": 3,
+      "size": { "x": 8, "y": 6 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_energy_gas_turbines",
+      "category": "Modular",
+      "subcategory": "Gas Turbine"
+    },
+    {
+      "id": "m_gas_turbine_generator",
+      "name": "Gas Turbine Generator",
+      "cost": 2500000,
+      "tier": 3,
+      "size": { "x": 14, "y": 8 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_energy_gas_turbines",
+      "category": "Modular",
+      "subcategory": "Gas Turbine"
+    },
+    {
+      "id": "m_gas_turbine_heat_exchanger",
+      "name": "Gas Turbine Heat Exchanger",
+      "cost": 400000,
+      "tier": 3,
+      "size": { "x": 8, "y": 6 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_energy_gas_turbines",
+      "category": "Modular",
+      "subcategory": "Gas Turbine"
+    },
+    {
+      "id": "m_gas_turbine_large_compressor",
+      "name": "Gas Turbine Large Compressor",
+      "cost": 600000,
+      "tier": 3,
+      "size": { "x": 10, "y": 8 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_energy_gas_turbines",
+      "category": "Modular",
+      "subcategory": "Gas Turbine"
+    },
+    {
+      "id": "m_gas_turbine_medium_compressor",
+      "name": "Gas Turbine Medium Compressor",
+      "cost": 300000,
+      "tier": 3,
+      "size": { "x": 8, "y": 6 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_energy_gas_turbines",
+      "category": "Modular",
+      "subcategory": "Gas Turbine"
+    },
+    {
+      "id": "m_turbo_expander",
+      "name": "Turbo Expander",
+      "cost": 100000,
+      "tier": 2,
+      "size": { "x": 15, "y": 5 },
+      "variant": "none",
+      "limited": false,
+      "research": "s_production_advanced_cryogenics",
+      "category": "Factory",
+      "subcategory": "Misc"
+    }
+  ],
+  "deletedIds": ["m_gas_refinery", "m_lng_plant", "m_condenser"]
+}

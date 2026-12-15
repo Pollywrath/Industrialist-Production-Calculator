@@ -94,12 +94,15 @@ export function GroupNode({ id, data, height, width }: NodeProps<GroupNodeType>)
       if (!isRecipeNode(node)) return;
       const recipe = hasFreshSolveSnapshot
         ? (memberRecipes[index] ??
-          resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id))
-        : (resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id) ??
-          memberRecipes[index]);
+          resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id, undefined, {
+            gameVersion: node.data.gameVersion,
+          }))
+        : (resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id, undefined, {
+            gameVersion: node.data.gameVersion,
+          }) ?? memberRecipes[index]);
       if (!recipe) return;
-      const sr = getSpecialRecipe(recipe.id);
-      const machine = getMachine(recipe.machine_id);
+      const sr = getSpecialRecipe(recipe.id, node.data.gameVersion);
+      const machine = getMachine(recipe.machine_id, node.data.gameVersion);
       const machineCount = node.data.machineCount ?? 0;
       const roundedCount = ceilMachineCount(machineCount);
 

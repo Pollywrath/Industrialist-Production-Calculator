@@ -447,8 +447,8 @@ const BASE_HELP_ARTICLES: HelpArticle[] = [
         title: 'Filters And Settings',
         items: [
           'Choose Production, Energy, or Utility to browse that part of the research tree.',
-          'Difficulty affects which machines and recipes are available.',
-          'Use Ore Nodes and Variant & Limited Machines to show or hide those machines in recipe search.',
+          'Set difficulty and machine availability in World Settings; they affect which recipes are available.',
+          'Use World Settings to show or hide ore nodes, variants, and limited machines in recipe search.',
         ],
       },
       {
@@ -615,8 +615,7 @@ const BASE_HELP_ARTICLES: HelpArticle[] = [
       {
         title: 'Availability Checks',
         items: [
-          'In Research, check the selected difficulty and whether the required research is unlocked.',
-          'Check the Ore Nodes and Variant & Limited Machines filters.',
+          'Check World Settings for difficulty and machine filters, and Research for unlocked recipes.',
           'If you changed the entry in Data Manager, save the change before searching again.',
         ],
       },
@@ -643,7 +642,7 @@ const BASE_HELP_ARTICLES: HelpArticle[] = [
       {
         title: 'Dashboard Diagnostics',
         items: [
-          'Open More Stats. Deficiencies lists connected inputs that need more product than they receive.',
+          'Open Flow Stats. Deficiencies lists connected inputs that need more product than they receive.',
           'Excess Byproducts lists output that is not being used by connected recipes.',
           'Expand a product to see which nodes use or produce it.',
           'Click a row to center the canvas on the related node.',

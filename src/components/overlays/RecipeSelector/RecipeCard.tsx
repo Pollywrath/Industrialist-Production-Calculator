@@ -24,6 +24,7 @@ import { Star } from 'lucide-react';
 import styles from './RecipeSelector.module.css';
 import { findBestProductMatch } from './productMatch';
 import { isTutorialActive } from '../../../stores/useTutorialStore';
+import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore';
 
 interface RecipeCardProps {
   recipe: Recipe;
@@ -37,17 +38,26 @@ interface RecipeCardProps {
   onToggleFavorite: (recipeId: string) => void;
 }
 
-function ProductIcon({ productId, productName }: { productId: string; productName: string }) {
+function ProductIcon({
+  productId,
+  productName,
+  version,
+}: {
+  productId: string;
+  productName: string;
+  version: import('../../../data/gameVersions').GameVersion;
+}) {
   const [error, setError] = useState(false);
+  const iconPath = getProductIconPath(productId, version);
 
-  if (error) {
+  if (error || !iconPath) {
     return <>{productName.charAt(0).toUpperCase()}</>;
   }
 
   return (
     <img
       key={productId}
-      src={getProductIconPath(productId) || ''}
+      src={iconPath}
       alt={productName}
       loading="lazy"
       decoding="async"
@@ -68,23 +78,30 @@ export function RecipeCard({
   isFavorite,
   onToggleFavorite,
 }: RecipeCardProps) {
+  const gameVersion = useGlobalSettingsStore((s) => s.settings.gameVersion);
+  const specialRecipe = getSpecialRecipe(initialRecipe.id, gameVersion);
+  const selectorConfiguration = specialRecipe?.configureRecipeSelector?.(
+    preselectedProductId,
+    clickedRateInfo?.clickedPerSecondRate ?? null,
+  );
+  const productSettings = preselectedProductId
+    ? specialRecipe?.resolveSettings?.(preselectedProductId)
+    : null;
+  const recipeSettings = selectorConfiguration?.settings ?? productSettings;
   let recipe = initialRecipe;
-  if (preselectedProductId) {
-    const sr = getSpecialRecipe(initialRecipe.id);
-    if (sr && sr.resolveSettings) {
-      const customSettings = sr.resolveSettings(preselectedProductId);
-      if (customSettings) {
-        recipe = resolveActiveRecipe(initialRecipe.id, customSettings) || initialRecipe;
-      }
-    }
+  if (recipeSettings) {
+    recipe =
+      resolveActiveRecipe(initialRecipe.id, recipeSettings, undefined, undefined, {
+        gameVersion,
+      }) ?? initialRecipe;
   }
 
   const multiplier = getRateMultiplier(recipe.cycle_time, rateMode);
   const displayCycleTime = getNormalizedCycleTime(recipe.cycle_time, rateMode);
   const machineTier = getMachine(recipe.machine_id)?.tier || 1;
-  let neededMachineCount = 1;
+  let neededMachineCount = selectorConfiguration?.machineCount ?? 1;
 
-  if (clickedRateInfo) {
+  if (!selectorConfiguration && clickedRateInfo) {
     const { clickedPerSecondRate } = clickedRateInfo;
     const targetList = preselectedSourceSide === 'input' ? recipe.outputs : recipe.inputs;
 
@@ -105,9 +122,8 @@ export function RecipeCard({
     }
   }
 
-  const sr = getSpecialRecipe(initialRecipe.id);
   const pollutionMultiplier =
-    recipe.pollutionIndependentOfMachineCount || sr?.pollutionIndependentOfMachineCount
+    recipe.pollutionIndependentOfMachineCount || specialRecipe?.pollutionIndependentOfMachineCount
       ? 1
       : neededMachineCount;
 
@@ -162,9 +178,10 @@ export function RecipeCard({
                   <div className={styles['recipe-card-io-square-wrapper']}>
                     <div className={styles['recipe-card-io-square']}>
                       <ProductIcon
-                        key={inp.product_id}
+                        key={`${gameVersion}:${inp.product_id}`}
                         productId={inp.product_id}
                         productName={productName}
+                        version={gameVersion}
                       />
                     </div>
                     <span className={styles['recipe-card-io-quantity']}>
@@ -203,9 +220,10 @@ export function RecipeCard({
                   <div className={styles['recipe-card-io-square-wrapper']}>
                     <div className={styles['recipe-card-io-square']}>
                       <ProductIcon
-                        key={out.product_id}
+                        key={`${gameVersion}:${out.product_id}`}
                         productId={out.product_id}
                         productName={productName}
+                        version={gameVersion}
                       />
                     </div>
                     <span className={styles['recipe-card-io-quantity']}>

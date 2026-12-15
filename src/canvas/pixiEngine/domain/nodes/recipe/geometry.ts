@@ -4,6 +4,12 @@ import type { RecipeNode as FlowNode } from './model';
 export const NODE_WIDTH = 380;
 export const NODE_BORDER_WIDTH = 2;
 export const NODE_INNER_WIDTH = NODE_WIDTH - NODE_BORDER_WIDTH * 2;
+export const NODE_MENU_BUTTON_X = NODE_WIDTH - 34;
+export const NODE_STATUS_BADGE_GAP = 6;
+export const NODE_UPDATE_BADGE_WIDTH = 24;
+export const NODE_TARGET_BADGE_WIDTH = 60;
+export const NODE_UPDATE_BADGE_X =
+  NODE_MENU_BUTTON_X - NODE_STATUS_BADGE_GAP - NODE_UPDATE_BADGE_WIDTH;
 export const NODE_HANDLE_SIZE = 12;
 export const NODE_INFO_SIDE_PADDING = 20;
 export const NODE_HEADER_DIVIDER_INSET = NODE_BORDER_WIDTH + NODE_INFO_SIDE_PADDING;

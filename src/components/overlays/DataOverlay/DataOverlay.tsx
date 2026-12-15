@@ -24,6 +24,7 @@ import { RecipesTab } from './recipes/RecipesTab';
 import { ResearchesTab } from './researches/ResearchesTab';
 import { DataComparatorTab } from './comparator/DataComparatorTab';
 import styles from './DataOverlay.module.css';
+import { GAME_VERSIONS } from '../../../data/gameVersions';
 
 export function DataOverlay() {
   const isDataOverlayOpen = useUIStore((s) => s.isDataOverlayOpen);
@@ -37,6 +38,8 @@ function DataOverlayModal() {
   const setDataOverlayOpen = useUIStore((s) => s.setDataOverlayOpen);
   const activeMainTab = useDataStore((s) => s.dataOverlayMainTab);
   const activeEditTab = useDataStore((s) => s.dataOverlayEditTab);
+  const dataOverlayVersion = useDataStore((s) => s.dataOverlayVersion);
+  const setDataOverlayVersion = useDataStore((s) => s.setDataOverlayVersion);
   const setActiveMainTab = useDataStore((s) => s.setDataOverlayMainTab);
   const setActiveEditTab = useDataStore((s) => s.setDataOverlayEditTab);
 
@@ -127,6 +130,25 @@ function DataOverlayModal() {
             <Database size={18} />
             <span>Data Manager</span>
           </div>
+          {activeMainTab === 'comparing' && (
+            <div className={styles['version-toolbar']}>
+              <label htmlFor="data-manager-game-version">Compare game version</label>
+              <select
+                id="data-manager-game-version"
+                value={dataOverlayVersion}
+                disabled={hasUnsavedEdits}
+                onChange={(event) => {
+                  setDataOverlayVersion(event.target.value as (typeof GAME_VERSIONS)[number]['id']);
+                }}
+              >
+                {GAME_VERSIONS.map((version) => (
+                  <option key={version.id} value={version.id}>
+                    {version.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <button
             className={styles['data-close']}
             onClick={handleClose}

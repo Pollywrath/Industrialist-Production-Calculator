@@ -30,6 +30,11 @@
   outline-offset: 1px;
 }
 
+.recipe-node[data-warning-background='true'],
+.recipe-node[data-warning-background='true'][data-target='true'] {
+  background-color: var(--theme-color-node-warning-bg);
+}
+
 .recipe-node[data-multi-selected='true'] {
   outline: 2px solid var(--theme-color-node-selected-border);
   outline-offset: 3px;
@@ -55,7 +60,7 @@
 .recipe-node-info__top-right-btn {
   position: absolute;
   top: 10px;
-  right: 10px;
+  right: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -64,7 +69,7 @@
   padding: 0;
   color: var(--theme-color-text-secondary);
   cursor: pointer;
-  background: var(--theme-color-secondary);
+  background: var(--theme-color-bg-secondary);
   border: 1px solid var(--theme-color-border-light);
   border-radius: 6px;
 }
@@ -77,8 +82,9 @@
 .recipe-node-info__badges {
   position: absolute;
   top: 10px;
-  right: 40px;
+  right: 38px;
   display: flex;
+  flex-direction: row;
   gap: 6px;
 }
 
@@ -93,13 +99,45 @@
   align-items: center;
   justify-content: center;
   height: 24px;
-  padding: 0 8px;
+  width: 60px;
+  padding: 0;
   font-size: 11px;
   font-weight: 700;
+  color: var(--theme-color-text-primary);
+  background: var(--theme-color-node-target-bg);
+  border: 1px solid var(--theme-color-node-target-border);
+  border-radius: 6px;
+}
+
+.recipe-node-info__migration-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1;
   color: var(--theme-color-primary-dark);
+  cursor: pointer;
   background: var(--theme-color-primary);
   border: 1px solid var(--theme-color-border-primary);
   border-radius: 6px;
+}
+
+.recipe-node-info__migration-badge:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.recipe-node-info__migration-badge:not(:disabled):hover {
+  background: var(--theme-color-primary-hover);
+}
+
+.recipe-node-info__migration-badge:focus-visible {
+  outline: 2px solid var(--theme-color-border-primary);
+  outline-offset: 2px;
 }
 
 .recipe-node-info__temp-badge {
@@ -127,6 +165,14 @@
   color: var(--theme-color-text-primary);
   text-align: center;
   white-space: nowrap;
+}
+
+.recipe-node-info__title--right-badge {
+  padding-right: 84px;
+}
+
+.recipe-node-info__title--target-and-update {
+  padding-right: 114px;
 }
 
 .recipe-node-info__stats {

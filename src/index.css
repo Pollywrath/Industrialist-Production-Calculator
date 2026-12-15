@@ -92,6 +92,7 @@
   --theme-color-error: #ef4444;
   --theme-color-error-translucent: rgba(239, 68, 68, 0.1);
   --theme-color-warning-translucent: rgba(255, 170, 0, 0.1);
+  --theme-color-node-warning-bg: rgba(255, 170, 0, 0.32);
   --theme-color-info: #60a5fa;
   --theme-color-info-translucent: rgba(96, 165, 250, 0.1);
   --theme-color-success-translucent: rgba(34, 197, 94, 0.1);

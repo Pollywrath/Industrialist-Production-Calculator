@@ -5,7 +5,7 @@ import type { FlowGroup, FlowPort, PortDirection } from '../../graph/types';
 import type { GraphNode } from '../../graph/types';
 import type { RecipeNode as FlowNode } from '../recipe/model';
 
-export const GROUP_HEADER_HEIGHT = 42;
+export const GROUP_HEADER_HEIGHT = 32;
 export const GROUP_PADDING_X = SNAP_GRID_X;
 export const GROUP_PADDING_Y = SNAP_GRID_Y;
 
@@ -125,7 +125,11 @@ export function createCollapsedGroupNode(
   bounds: GroupBounds,
   proxyPorts: readonly GroupProxyPort[],
 ): FlowNode {
-  const ports = proxyPorts.map((item) => item.port);
+  const ports = proxyPorts.map(({ port }) => {
+    const { linkId, ...proxyPort } = port;
+    void linkId;
+    return proxyPort;
+  });
   const inputOrder = proxyPorts
     .filter((item) => item.direction === 'input')
     .map((item) => item.proxyPortId);

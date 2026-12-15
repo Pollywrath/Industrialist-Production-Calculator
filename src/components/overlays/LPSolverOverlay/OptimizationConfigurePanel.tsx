@@ -107,7 +107,7 @@ export function OptimizationConfigurePanel({ onClose, onStart }: OptimizationCon
   const updateMetric = useOptimizationConfigStore((state) => state.updateMetric);
   const reset = useOptimizationConfigStore((state) => state.reset);
   const configuration: OptimizationConfiguration = {
-    version: 4,
+    version: 5,
     mode,
     machineCountBasis,
     metrics,
@@ -116,7 +116,8 @@ export function OptimizationConfigurePanel({ onClose, onStart }: OptimizationCon
   const validation = validateOptimizationConfiguration(configuration);
   const solveImpact = getSolveImpact(configuration);
   const hasCountBasedObjective = metricOrder.some(
-    (id) => metrics[id].enabled && OPTIMIZATION_METRIC_DEFINITIONS[id].rounded,
+    (id) =>
+      metrics[id].enabled && metrics[id].weight > 0 && OPTIMIZATION_METRIC_DEFINITIONS[id].rounded,
   );
 
   return (

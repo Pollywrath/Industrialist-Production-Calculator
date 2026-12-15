@@ -244,6 +244,7 @@ function buildOverrides(colors: PresetColors): ThemeOverrideMap {
     '--theme-color-error': colors.error,
     '--theme-color-error-translucent': rgba(colors.error, 0.12),
     '--theme-color-warning-translucent': rgba(colors.warning, 0.12),
+    '--theme-color-node-warning-bg': rgba(colors.warning, 0.32),
     '--theme-color-success-translucent': rgba(colors.success, 0.12),
     '--theme-color-white': '#ffffff',
     '--theme-color-black': '#000000',

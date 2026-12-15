@@ -11,8 +11,11 @@ interface Position {
 interface ActiveDrag {
   readonly primaryNodeId: string;
   readonly pointerStart: Position;
+  readonly pointerScreenStart?: Position;
+  readonly startedAt: number;
   readonly starts: ReadonlyMap<string, Position>;
   moved: boolean;
+  pointerMoved: boolean;
   positions: Map<string, Position>;
   readonly groupId?: string;
 }
@@ -21,6 +24,9 @@ type PreviewPosition = (id: string, position: Position | null) => void;
 type MoveNodesProposal = Extract<CanvasActionProposal, { readonly type: 'move-nodes' }>;
 type CommitPositions = (proposal: MoveNodesProposal) => CanvasActionDecision;
 type ClickAction = (nodeId: string, groupId?: string) => void;
+
+const CLICK_SLOP_PX = 8;
+const LONG_PRESS_MS = 500;
 
 export function calculateDragPositions(
   starts: ReadonlyMap<string, Position>,
@@ -55,7 +61,10 @@ export function createNodeDragInteraction(
     selectedNodeIds: readonly string[] = [nodeId],
     groupId?: string,
   ) {
-    return startAt(nodeId, world.toLocal(event.global), selectedNodeIds, groupId);
+    return startAt(nodeId, world.toLocal(event.global), selectedNodeIds, groupId, {
+      x: event.global.x,
+      y: event.global.y,
+    });
   }
 
   function startAt(
@@ -63,6 +72,8 @@ export function createNodeDragInteraction(
     pointer: Position,
     selectedNodeIds: readonly string[] = [nodeId],
     groupId?: string,
+    pointerScreen?: Position,
+    pointerAlreadyMoved = false,
   ) {
     if (!graph.getNode(nodeId)) return false;
     const starts = new Map<string, Position>();
@@ -74,8 +85,11 @@ export function createNodeDragInteraction(
     activeDrag = {
       primaryNodeId: nodeId,
       pointerStart: { x: pointer.x, y: pointer.y },
+      ...(pointerScreen ? { pointerScreenStart: { ...pointerScreen } } : {}),
+      startedAt: performance.now(),
       starts,
       moved: false,
+      pointerMoved: pointerAlreadyMoved,
       positions: new Map(),
       groupId,
     };
@@ -86,6 +100,13 @@ export function createNodeDragInteraction(
   function move(event: FederatedPointerEvent) {
     if (!activeDrag) return false;
     const pointer = world.toLocal(event.global);
+    const screenStart = activeDrag.pointerScreenStart;
+    if (
+      screenStart &&
+      Math.hypot(event.global.x - screenStart.x, event.global.y - screenStart.y) > CLICK_SLOP_PX
+    ) {
+      activeDrag.pointerMoved = true;
+    }
     const dx = pointer.x - activeDrag.pointerStart.x;
     const dy = pointer.y - activeDrag.pointerStart.y;
     const positions = calculateDragPositions(activeDrag.starts, dx, dy, !!activeDrag.groupId);
@@ -116,7 +137,11 @@ export function createNodeDragInteraction(
           ...(drag.groupId ? { groupId: drag.groupId } : {}),
         });
       } else graph.moveNodes(drag.positions);
-    } else if (!drag.moved) {
+    } else if (
+      !drag.moved &&
+      !drag.pointerMoved &&
+      performance.now() - drag.startedAt < LONG_PRESS_MS
+    ) {
       onClick?.(drag.primaryNodeId, drag.groupId);
     }
   }

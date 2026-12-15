@@ -6,6 +6,7 @@ import { RECT_HEIGHT, RECT_GAP, SNAP_GRID, NODE_WIDTH } from '../../../constants
 import { calculateMachineCountFromRate } from '../../../utils/recipeComputation';
 import { nextNodeId, nextEdgeId, buildHandleId } from '../../../utils/idGenerator';
 import { findBestProductMatchIndex } from './productMatch';
+import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore';
 
 interface InsertionParams {
   recipe: Recipe;
@@ -19,6 +20,7 @@ interface InsertionParams {
   edges: Edge[];
   screenToFlowPosition: (pos: { x: number; y: number }) => { x: number; y: number };
   resolvedSettings?: Record<string, unknown>;
+  initialMachineCount?: number;
 }
 
 interface InsertionResult {
@@ -67,6 +69,7 @@ export function computeRecipeInsertion({
   edges,
   screenToFlowPosition,
   resolvedSettings,
+  initialMachineCount,
 }: InsertionParams): InsertionResult {
   const newNodeId = nextNodeId();
   const inputOrder = recipe.inputs.map((_, i) => i);
@@ -87,7 +90,7 @@ export function computeRecipeInsertion({
   let targetY = 0;
   let shouldAutoConnect = false;
   let autoEdge: Edge | null = null;
-  let calculatedMachineCount = 1;
+  let calculatedMachineCount = initialMachineCount ?? 1;
   const clickedHandleVerticalOffset =
     preselectedHandleIndex !== null ? preselectedHandleIndex * (RECT_HEIGHT + RECT_GAP) : 0;
 
@@ -109,7 +112,7 @@ export function computeRecipeInsertion({
           preselectedHandleIndex,
         );
 
-        if (derivedRate !== null) {
+        if (initialMachineCount === undefined && derivedRate !== null) {
           const targetIndex =
             preselectedSourceSide === 'input' ? matchingOutputIndex : matchingInputIndex;
           if (targetIndex !== -1) {
@@ -184,6 +187,7 @@ export function computeRecipeInsertion({
     selected: true,
     data: {
       recipeId: recipe.id,
+      gameVersion: useGlobalSettingsStore.getState().settings.gameVersion,
       machineCount: calculatedMachineCount,
       inputOrder,
       outputOrder,

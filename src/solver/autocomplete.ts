@@ -1,9 +1,14 @@
 import type { Edge } from '@xyflow/react';
 import { getProduct, getRecipe, resolveActiveRecipe } from '../data/lookup';
 import { getSpecialRecipe } from '../data/registry';
+import type { GameVersion } from '../data/gameVersions';
 import type { Recipe } from '../types/data';
 import { isRecipeNode, type CanvasNode, type RecipeNodeType } from '../types/nodes';
-import type { AutocompleteTemperatureRange, SpecialRecipe } from '../types/specialRecipes';
+import type {
+  AutocompleteTemperatureRange,
+  SpecialRecipe,
+  SpecialRecipeAutocompleteSizingResult,
+} from '../types/specialRecipes';
 import { buildHandleId, nextEdgeId, nextNodeId, parseHandleId } from '../utils/idGenerator';
 import { resolveOptimizationSettings } from '../utils/optimizationMetrics';
 import {
@@ -19,7 +24,10 @@ import {
   getAvailableAutomationRecipes,
   isRecipeAvailableForAutomation,
 } from '../utils/recipeAvailability';
-import { constrainMachineCount } from '../utils/machineCountConstraint';
+import {
+  constrainMachineCount,
+  sanitizeMachineCountConstraint,
+} from '../utils/machineCountConstraint';
 import { useGlobalSettingsStore, type GlobalSettings } from '../stores/useGlobalSettingsStore';
 import { solveFlowPipeline } from './solverPipeline';
 import {
@@ -33,7 +41,10 @@ import {
   type RatioSolverProgress,
   type RatioSolverTelemetry,
 } from './ratioOptimizer';
-import type { OptimizationConfiguration } from './optimizationConfig';
+import {
+  OPTIMIZATION_METRIC_DEFINITIONS,
+  type OptimizationConfiguration,
+} from './optimizationConfig';
 
 const PLACEHOLDER_PRODUCTS = new Set(['any_fluid', 'any_item']);
 const AUTOCOMPLETE_TEMPERATURE_RANGE_TOLERANCE = 1e-6;
@@ -82,6 +93,7 @@ interface AutocompleteCandidate {
 interface AutocompleteModel {
   candidates: AutocompleteCandidate[];
   edges: Edge[];
+  dynamicTemperatureCache: Map<string, number[]>;
   descriptorCatalog: RecipeDescriptorCatalog;
   initialTemperatureConverged: boolean;
   protectedOutputHandles: Set<string>;
@@ -105,7 +117,7 @@ interface AutocompleteCycleBranch {
   inputRoutes: Record<string, string[]>;
 }
 
-interface AutocompleteVerificationDeficit {
+export interface AutocompleteVerificationDeficit {
   nodeId: string;
   inputIndex: number;
   productId: string;
@@ -127,6 +139,9 @@ interface AutocompleteCycleRecoveryResult {
       telemetry?: RatioSolverTelemetry;
     };
     plan: AutocompletePlan;
+    model: AutocompleteModel;
+    machineCounts: Record<string, number>;
+    connectionFlows: Record<string, number>;
   };
   attempts: AutocompleteCycleRecoveryAttempt[];
   cancelled: boolean;
@@ -230,6 +245,9 @@ export interface AutocompleteResult {
   feasible: boolean;
   error?: string;
   diagnostics?: RatioFailureDiagnostics;
+  verificationDeficits?: AutocompleteVerificationDeficit[];
+  roundedCountRefinementApplied?: boolean;
+  roundedCountRefinementWarning?: string;
   telemetry?: RatioSolverTelemetry;
   debugTrace?: AutocompletePassDebugInfo[];
   debugCycle?: AutocompleteCoupledStateCycle;
@@ -640,9 +658,10 @@ function getInputTemperatureRange(
   settings: Record<string, unknown>,
   inputIndex: number,
   productId: string,
+  gameVersion?: GameVersion,
 ): AutocompleteTemperatureRange | null {
   return (
-    getSpecialRecipe(recipeId)?.getAutocompleteInputTemperatureRange?.(
+    getSpecialRecipe(recipeId, gameVersion)?.getAutocompleteInputTemperatureRange?.(
       settings,
       inputIndex,
       productId,
@@ -654,6 +673,7 @@ function createRecipeNode(
   recipe: Recipe,
   settings: Record<string, unknown>,
   machineCount: number,
+  gameVersion: GlobalSettings['gameVersion'],
   isTarget = false,
 ): RecipeNodeType {
   return {
@@ -662,6 +682,7 @@ function createRecipeNode(
     position: { x: 0, y: 0 },
     data: {
       recipeId: recipe.id,
+      gameVersion,
       machineCount,
       inputOrder: recipe.inputs.map((_, index) => index),
       outputOrder: recipe.outputs.map((_, index) => index),
@@ -937,6 +958,20 @@ function getCandidateRequiredOutputRates(
   return ratesByCandidate;
 }
 
+function isAutocompleteSizingResult(
+  result: Record<string, unknown> | SpecialRecipeAutocompleteSizingResult,
+): result is SpecialRecipeAutocompleteSizingResult {
+  return (
+    'settings' in result &&
+    typeof result.settings === 'object' &&
+    result.settings !== null &&
+    !Array.isArray(result.settings) &&
+    'machineCount' in result &&
+    typeof result.machineCount === 'number' &&
+    Number.isFinite(result.machineCount)
+  );
+}
+
 function refreshSelectedCandidateRecipes(
   model: AutocompleteModel,
   globalSettings: GlobalSettings,
@@ -955,7 +990,10 @@ function refreshSelectedCandidateRecipes(
 
   for (const candidate of model.candidates) {
     if (candidate.kind !== 'generated' || candidate.autocompleteSizingResolved) continue;
-    const specialRecipe = getSpecialRecipe(candidate.node.data.recipeId);
+    const specialRecipe = getSpecialRecipe(
+      candidate.node.data.recipeId,
+      candidate.node.data.gameVersion,
+    );
     if (!specialRecipe?.sizeAutocompleteSettings) continue;
 
     const requiredOutputRates = requiredOutputRatesByCandidate.get(candidate.node.id) ?? [];
@@ -965,12 +1003,24 @@ function refreshSelectedCandidateRecipes(
 
     const currentSettings = candidate.node.data.settings ?? {};
     const baseSettings = candidate.autocompleteBaseSettings ?? currentSettings;
-    const nextSettings = specialRecipe.sizeAutocompleteSettings(baseSettings, {
+    const sizingResult = specialRecipe.sizeAutocompleteSettings(baseSettings, {
       globalSettings: globalSettings as unknown as Record<string, unknown>,
       requiredOutputRates,
+      machineCount: candidate.node.data.machineCount ?? 0,
     });
+    const nextSettings = isAutocompleteSizingResult(sizingResult)
+      ? sizingResult.settings
+      : sizingResult;
+    const nextMachineCount = isAutocompleteSizingResult(sizingResult)
+      ? sizingResult.machineCount
+      : (candidate.node.data.machineCount ?? 0);
     candidate.autocompleteSizingResolved = true;
-    if (stableSettingsKey(currentSettings) === stableSettingsKey(nextSettings)) continue;
+    if (
+      stableSettingsKey(currentSettings) === stableSettingsKey(nextSettings) &&
+      candidate.node.data.machineCount === nextMachineCount
+    ) {
+      continue;
+    }
     sizeSettingChanges.push({
       nodeId: candidate.node.id,
       recipeId: candidate.node.data.recipeId,
@@ -980,7 +1030,11 @@ function refreshSelectedCandidateRecipes(
     });
     candidate.node = {
       ...candidate.node,
-      data: { ...candidate.node.data, settings: nextSettings },
+      data: {
+        ...candidate.node.data,
+        settings: nextSettings,
+        machineCount: nextMachineCount,
+      },
     };
     changed = true;
   }
@@ -1055,7 +1109,10 @@ function refreshSelectedCandidateRecipes(
       resolvedRecipeChanges.push({
         nodeId: candidate.node.id,
         recipeId: candidate.node.data.recipeId,
-        specialRecipe: !!getSpecialRecipe(candidate.node.data.recipeId),
+        specialRecipe: !!getSpecialRecipe(
+          candidate.node.data.recipeId,
+          candidate.node.data.gameVersion,
+        ),
         fields: getResolvedRecipeChangeFields(candidate.recipe, recipe),
       });
     }
@@ -1127,8 +1184,9 @@ function buildRecipeDescriptorCatalog(globalSettings: GlobalSettings): RecipeDes
     .map((baseRecipe) => ({
       recipeId: baseRecipe.id,
       baseRecipe,
-      specialRecipe: getSpecialRecipe(baseRecipe.id),
-    }));
+      specialRecipe: getSpecialRecipe(baseRecipe.id, globalSettings.gameVersion),
+    }))
+    .filter((source) => !source.specialRecipe?.excludeFromAutocomplete);
   const sourcesByOutput = new Map<string, RecipeDescriptorSource[]>();
   for (const source of sources) {
     const products = new Set([
@@ -1151,7 +1209,11 @@ function buildRecipeDescriptorCatalog(globalSettings: GlobalSettings): RecipeDes
     const cached = cache.get(cacheKey);
     if (cached) return cached;
 
-    const defaults = resolveOptimizationSettings(source.recipeId, undefined);
+    const defaults = resolveOptimizationSettings(
+      source.recipeId,
+      undefined,
+      globalSettings.gameVersion,
+    );
     const outputSettings = outputProduct
       ? source.specialRecipe?.resolveSettings?.(outputProduct)
       : null;
@@ -1171,6 +1233,7 @@ function buildRecipeDescriptorCatalog(globalSettings: GlobalSettings): RecipeDes
       const recipe = resolveActiveRecipe(source.recipeId, settings, undefined, undefined, {
         globalSettings: globalSettings as unknown as Record<string, unknown>,
         suppressStoreTemperatureOverrides: true,
+        gameVersion: globalSettings.gameVersion,
       });
       if (
         !recipe ||
@@ -1192,7 +1255,11 @@ function buildRecipeDescriptorCatalog(globalSettings: GlobalSettings): RecipeDes
 
 function getConcreteInputProducts(recipe: Recipe): string[] {
   return recipe.inputs
-    .filter((input) => !input.variable && !PLACEHOLDER_PRODUCTS.has(input.product_id))
+    .filter(
+      (input) =>
+        !PLACEHOLDER_PRODUCTS.has(input.product_id) &&
+        (!input.variable || (Boolean(input.product_link_id) && input.quantity > 0)),
+    )
     .map((input) => input.product_id);
 }
 
@@ -1241,6 +1308,7 @@ function bindLinkedWildcardDescriptor(
       globalSettings: globalSettings as unknown as Record<string, unknown>,
       suppressStoreTemperatureOverrides: true,
       temperatureInputOverrides: { [inputIndex]: inputTemperature },
+      gameVersion: globalSettings.gameVersion,
     },
   );
   if (!recipe || hasUnboundRequiredInput(recipe)) return null;
@@ -1265,17 +1333,19 @@ function getLinkedWildcardBindings(
   const expectedType = wildcardProduct === 'any_fluid' ? 'Fluid' : 'Item';
   const allowedProducts = getSpecialRecipe(
     descriptor.recipeId,
+    globalSettings.gameVersion,
   )?.getAutocompleteLinkedInputProducts?.(descriptor.settings, wildcardInputIndex);
   const bindings: RecipeDescriptor[] = [];
 
   for (const [productId, temperatures] of producedTemperatures) {
-    if (getProduct(productId)?.type !== expectedType) continue;
+    if (getProduct(productId, globalSettings.gameVersion)?.type !== expectedType) continue;
     if (allowedProducts && !allowedProducts.includes(productId)) continue;
     const range = getInputTemperatureRange(
       descriptor.recipeId,
       descriptor.settings,
       wildcardInputIndex,
       productId,
+      globalSettings.gameVersion,
     );
     const compatibleTemperatures = temperatures.filter((temperature) =>
       isTemperatureInRange(temperature, range),
@@ -1307,9 +1377,11 @@ function buildInitialModel(
   );
   const descriptorCatalog = buildRecipeDescriptorCatalog(globalSettings);
 
-  const candidates: AutocompleteCandidate[] = [];
+  let candidates: AutocompleteCandidate[] = [];
   const candidateKeys = new Set<string>();
   const requiredProducts: string[] = [];
+  const fullRouteProducts = new Set<string>();
+  const preferredRouteProducts = new Set<string>();
   const warnings = new Set<string>();
   const protectedOutputHandles = new Set<string>();
 
@@ -1318,26 +1390,36 @@ function buildInitialModel(
     if (!recipe) continue;
     const settings = existingNode.data.settings ?? {};
     const key = candidateKey(existingNode.data.recipeId, settings);
+    const minimumMachineCount = constrainMachineCount(
+      existingNode.data,
+      Number.isFinite(existingNode.data.machineCount) ? existingNode.data.machineCount : 0,
+    );
     candidates.push({
       kind: 'existing',
       key,
       node: existingNode,
       recipe,
-      minimumMachineCount: Math.max(
-        0,
-        Number.isFinite(existingNode.data.machineCount) ? existingNode.data.machineCount : 0,
-      ),
+      minimumMachineCount,
       inputTemperatures: currentSnapshot.inputTemps[existingNode.id],
     });
     candidateKeys.add(key);
 
     if (existingNode.data.isTarget) {
-      for (const productId of getConcreteInputProducts(recipe)) requiredProducts.push(productId);
+      for (const productId of getConcreteInputProducts(recipe)) {
+        requiredProducts.push(productId);
+        fullRouteProducts.add(productId);
+      }
       for (let outputIndex = 0; outputIndex < recipe.outputs.length; outputIndex += 1) {
         protectedOutputHandles.add(buildHandleId(existingNode.id, 'output', outputIndex));
       }
       if (hasUnboundRequiredInput(recipe)) {
         warnings.add(`Target ${recipe.name} has an unresolved wildcard input.`);
+      }
+    }
+    if (minimumMachineCount > 0) {
+      for (const productId of getConcreteInputProducts(recipe)) {
+        requiredProducts.push(productId);
+        preferredRouteProducts.add(productId);
       }
     }
   }
@@ -1357,7 +1439,7 @@ function buildInitialModel(
     if (fluidTemperaturesIndexed) return;
     fluidTemperaturesIndexed = true;
     for (const [productId, sources] of descriptorCatalog.sourcesByOutput) {
-      if (getProduct(productId)?.type !== 'Fluid') continue;
+      if (getProduct(productId, globalSettings.gameVersion)?.type !== 'Fluid') continue;
       for (const source of sources) {
         if (hasRecipePowerOutput(source.baseRecipe)) continue;
         for (const descriptor of descriptorCatalog.getDescriptors(source, productId)) {
@@ -1368,57 +1450,209 @@ function buildInitialModel(
     }
   };
 
-  const addConcreteDescriptor = (descriptor: RecipeDescriptor): void => {
-    if (candidateKeys.has(descriptor.key)) return;
-    if (
-      candidates.some(
-        (candidate) =>
-          candidate.kind === 'existing' &&
-          areResolvedRecipesEquivalent(candidate.recipe, descriptor.recipe),
-      )
-    ) {
-      return;
-    }
-    const node = createRecipeNode(descriptor.recipe, descriptor.settings, 0);
+  const addConcreteDescriptor = (
+    descriptor: RecipeDescriptor,
+    usePreferredRoutes: boolean,
+  ): void => {
+    const equivalentExistingCandidates = candidates.filter(
+      (candidate) =>
+        candidate.kind === 'existing' &&
+        areResolvedRecipesEquivalent(candidate.recipe, descriptor.recipe),
+    );
+    const needsSupplementalCandidate =
+      equivalentExistingCandidates.length > 0 &&
+      equivalentExistingCandidates.every((candidate) =>
+        Boolean(sanitizeMachineCountConstraint(candidate.node.data.machineCountConstraint)),
+      );
+    // A locked or capped instance cannot grow to cover added demand. Keep the
+    // existing instance fixed and let autocomplete consider a separate copy.
+    const candidateKeyForDescriptor = needsSupplementalCandidate
+      ? `${descriptor.key}::supplemental:${equivalentExistingCandidates
+          .map((candidate) => candidate.node.id)
+          .sort()
+          .join(',')}`
+      : descriptor.key;
+    if (candidateKeys.has(candidateKeyForDescriptor)) return;
+    if (equivalentExistingCandidates.length > 0 && !needsSupplementalCandidate) return;
+    const node = createRecipeNode(
+      descriptor.recipe,
+      descriptor.settings,
+      0,
+      globalSettings.gameVersion,
+    );
     candidates.push({
       kind: 'generated',
-      key: descriptor.key,
+      key: candidateKeyForDescriptor,
       node,
       recipe: descriptor.recipe,
       autocompleteBaseSettings: { ...descriptor.settings },
     });
-    candidateKeys.add(descriptor.key);
+    candidateKeys.add(candidateKeyForDescriptor);
     recordProducedTemperatures(descriptor.recipe);
     for (const productId of getConcreteInputProducts(descriptor.recipe)) {
       requiredProducts.push(productId);
+      if (usePreferredRoutes && !fullRouteProducts.has(productId)) {
+        preferredRouteProducts.add(productId);
+      } else {
+        fullRouteProducts.add(productId);
+      }
     }
   };
 
-  const addDescriptor = (descriptor: RecipeDescriptor): void => {
+  const addDescriptor = (descriptor: RecipeDescriptor, usePreferredRoutes: boolean): void => {
     if (hasRecipePowerOutput(descriptor.recipe)) return;
-    if (candidateKeys.has(descriptor.key)) return;
+    const canSupplementConstrainedCandidate = candidates.some(
+      (candidate) =>
+        candidate.kind === 'existing' &&
+        Boolean(sanitizeMachineCountConstraint(candidate.node.data.machineCountConstraint)) &&
+        areResolvedRecipesEquivalent(candidate.recipe, descriptor.recipe),
+    );
+    if (candidateKeys.has(descriptor.key) && !canSupplementConstrainedCandidate) return;
     if (hasUnboundRequiredInput(descriptor.recipe)) {
       indexFluidSourceTemperatures();
       const bindings = getLinkedWildcardBindings(descriptor, producedTemperatures, globalSettings);
-      for (const binding of bindings) addConcreteDescriptor(binding);
+      for (const binding of bindings) addConcreteDescriptor(binding, usePreferredRoutes);
       if (bindings.length > 0) return;
       warnings.add(
         `${descriptor.recipe.name} was skipped because its required wildcard input has no safe binding yet.`,
       );
       return;
     }
-    addConcreteDescriptor(descriptor);
+    addConcreteDescriptor(descriptor, usePreferredRoutes);
   };
 
-  const visitedProducts = new Set<string>();
+  const visitedProductRoutes = new Set<string>();
+  const visitedExistingProducerModes = new Map<string, boolean>();
+  const dynamicTemperatureCache = new Map<string, number[]>();
   while (requiredProducts.length > 0) {
     const productId = requiredProducts.pop()!;
-    if (visitedProducts.has(productId)) continue;
-    visitedProducts.add(productId);
+    const usePreferredRoutes =
+      preferredRouteProducts.has(productId) && !fullRouteProducts.has(productId);
+    const inputRanges = candidates.flatMap((candidate) =>
+      candidate.recipe.inputs.flatMap((input, inputIndex) => {
+        if (input.product_id !== productId) return [];
+        const range = getInputTemperatureRange(
+          candidate.node.data.recipeId,
+          candidate.node.data.settings ?? {},
+          inputIndex,
+          productId,
+          candidate.node.data.gameVersion,
+        );
+        return range ? [range] : [];
+      }),
+    );
+    const unconstrainedInputCount = candidates.reduce(
+      (count, candidate) =>
+        count +
+        candidate.recipe.inputs.filter(
+          (input, index) =>
+            input.product_id === productId &&
+            getInputTemperatureRange(
+              candidate.node.data.recipeId,
+              candidate.node.data.settings ?? {},
+              index,
+              productId,
+              candidate.node.data.gameVersion,
+            ) === null,
+        ).length,
+      0,
+    );
+    const routeSignature = JSON.stringify({
+      productId,
+      usePreferredRoutes,
+      inputRanges: inputRanges
+        .map((range) => [range.min ?? null, range.max ?? null])
+        .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right))),
+      unconstrainedInputCount,
+    });
+    if (visitedProductRoutes.has(routeSignature)) continue;
+    visitedProductRoutes.add(routeSignature);
+
+    for (const producer of candidates) {
+      if (producer.kind !== 'existing') continue;
+      if (!producer.recipe.outputs.some((output) => output.product_id === productId)) continue;
+      const usePreferredProducerInputs = usePreferredRoutes || !producer.node.data.isTarget;
+      const existingRouteIsFull = visitedExistingProducerModes.get(producer.node.id);
+      if (
+        existingRouteIsFull === true ||
+        (existingRouteIsFull === false && usePreferredProducerInputs)
+      ) {
+        continue;
+      }
+      visitedExistingProducerModes.set(producer.node.id, !usePreferredProducerInputs);
+      for (const inputProductId of getConcreteInputProducts(producer.recipe)) {
+        requiredProducts.push(inputProductId);
+        if (usePreferredProducerInputs && !fullRouteProducts.has(inputProductId)) {
+          preferredRouteProducts.add(inputProductId);
+        } else {
+          fullRouteProducts.add(inputProductId);
+        }
+      }
+    }
 
     for (const source of descriptorCatalog.sourcesByOutput.get(productId) ?? []) {
-      for (const descriptor of descriptorCatalog.getDescriptors(source, productId)) {
-        addDescriptor(descriptor);
+      if (
+        source.specialRecipe?.autocompleteOnlyForTemperatureRequirements &&
+        (inputRanges.length === 0 ||
+          !candidates.some(
+            (candidate) =>
+              candidate.node.data.recipeId !== source.baseRecipe.id &&
+              candidate.recipe.outputs.some((output) => output.product_id === productId),
+          ))
+      ) {
+        continue;
+      }
+      const descriptors = descriptorCatalog.getDescriptors(source, productId);
+      if (usePreferredRoutes) {
+        if (descriptors.length === 0) continue;
+        if (source.specialRecipe?.allowAutocompleteLinkedOutputRecirculation) {
+          const nonRecirculatingDescriptor = descriptors.find(
+            (descriptor) =>
+              !hasUnboundRequiredInput(descriptor.recipe) &&
+              descriptor.recipe.inputs.every((input) => !input.product_link_id),
+          );
+          if (nonRecirculatingDescriptor) {
+            addDescriptor(nonRecirculatingDescriptor, true);
+            break;
+          }
+        }
+        const temperatureCompatibleDescriptor =
+          inputRanges.length > 0
+            ? descriptors.find((descriptor) => {
+                const output = descriptor.recipe.outputs.find(
+                  (candidateOutput) => candidateOutput.product_id === productId,
+                );
+                const temperature = output?.temperature ?? 18;
+                return inputRanges.some(
+                  (range) =>
+                    isTemperatureInRange(temperature, range) ||
+                    (source.specialRecipe?.autocompleteOnlyForTemperatureRequirements === true &&
+                      isDynamicOutputTemperatureCompatible(
+                        descriptor.recipeId,
+                        descriptor.settings,
+                        descriptor.recipe,
+                        productId,
+                        range,
+                        candidates,
+                        globalSettings.gameVersion,
+                        dynamicTemperatureCache,
+                      )),
+                );
+              })
+            : descriptors[0];
+        if (!temperatureCompatibleDescriptor) continue;
+        const candidateCount = candidates.length;
+        addDescriptor(temperatureCompatibleDescriptor, true);
+        if (
+          candidates.length > candidateCount ||
+          candidateKeys.has(temperatureCompatibleDescriptor.key)
+        ) {
+          break;
+        }
+        continue;
+      }
+      for (const descriptor of descriptors) {
+        addDescriptor(descriptor, false);
       }
     }
   }
@@ -1426,6 +1660,7 @@ function buildInitialModel(
   const model: AutocompleteModel = {
     candidates,
     edges: [],
+    dynamicTemperatureCache,
     descriptorCatalog,
     initialTemperatureConverged: currentSnapshot.temperatureDiagnostics.converged,
     protectedOutputHandles,
@@ -1434,6 +1669,78 @@ function buildInitialModel(
     warnings: [...warnings],
   };
   pruneUnproducibleGeneratedCandidates(model);
+  candidates = model.candidates;
+
+  // A preferred route can be pruned when one of its upstream products has no
+  // producer. If that leaves an existing node input without a route, expand all
+  // available producer alternatives for that input before solving.
+  const connectedInputHandles = new Set(
+    buildCandidateEdges(
+      model.candidates,
+      model.preservedEdgeEndpointKeys,
+      model.dynamicTemperatureCache,
+    ).flatMap((edge) => (edge.targetHandle ? [edge.targetHandle] : [])),
+  );
+  const missingExistingInputProducts = new Set(
+    model.candidates.flatMap((candidate) => {
+      if (candidate.kind !== 'existing') return [];
+      return candidate.recipe.inputs.flatMap((input, inputIndex) => {
+        if (
+          input.variable ||
+          hasInactiveInputRate(input) ||
+          PLACEHOLDER_PRODUCTS.has(input.product_id) ||
+          connectedInputHandles.has(buildHandleId(candidate.node.id, 'input', inputIndex))
+        ) {
+          return [];
+        }
+        return [input.product_id];
+      });
+    }),
+  );
+  const expandedFullRouteProducts = new Set<string>();
+  const pendingFullRouteProducts = [...missingExistingInputProducts];
+  while (pendingFullRouteProducts.length > 0) {
+    const productId = pendingFullRouteProducts.pop()!;
+    if (expandedFullRouteProducts.has(productId)) continue;
+    expandedFullRouteProducts.add(productId);
+    fullRouteProducts.add(productId);
+
+    for (const source of descriptorCatalog.sourcesByOutput.get(productId) ?? []) {
+      if (
+        source.specialRecipe?.autocompleteOnlyForTemperatureRequirements &&
+        (!model.candidates.some((candidate) =>
+          candidate.recipe.inputs.some(
+            (input, inputIndex) =>
+              input.product_id === productId &&
+              getInputTemperatureRange(
+                candidate.node.data.recipeId,
+                candidate.node.data.settings ?? {},
+                inputIndex,
+                productId,
+                candidate.node.data.gameVersion,
+              ) !== null,
+          ),
+        ) ||
+          !model.candidates.some(
+            (candidate) =>
+              candidate.node.data.recipeId !== source.baseRecipe.id &&
+              candidate.recipe.outputs.some((output) => output.product_id === productId),
+          ))
+      ) {
+        continue;
+      }
+      for (const descriptor of descriptorCatalog.getDescriptors(source, productId)) {
+        addDescriptor(descriptor, false);
+      }
+    }
+    while (requiredProducts.length > 0) {
+      pendingFullRouteProducts.push(requiredProducts.pop()!);
+    }
+  }
+  if (expandedFullRouteProducts.size > 0) {
+    pruneUnproducibleGeneratedCandidates(model);
+    candidates = model.candidates;
+  }
   rebuildCandidateEdges(model, globalSettings);
   return model;
 }
@@ -1444,7 +1751,7 @@ function addFallbackCandidate(
   globalSettings: GlobalSettings,
   temperature = 18,
 ): boolean {
-  const product = getProduct(productId);
+  const product = getProduct(productId, globalSettings.gameVersion);
   if (!product) return false;
   const fallbackKey =
     product.type === 'Fluid' ? `${productId}@${temperature.toFixed(6)}` : productId;
@@ -1461,7 +1768,7 @@ function addFallbackCandidate(
   }
 
   const recipeId = FALLBACK_RECIPE_IDS[product.type];
-  const fallbackRecipe = getRecipe(recipeId);
+  const fallbackRecipe = getRecipe(recipeId, globalSettings.gameVersion);
   if (!fallbackRecipe || !isRecipeAvailableForAutomation(fallbackRecipe, globalSettings)) {
     return false;
   }
@@ -1473,13 +1780,14 @@ function addFallbackCandidate(
   const recipe = resolveActiveRecipe(recipeId, settings, undefined, undefined, {
     globalSettings: globalSettings as unknown as Record<string, unknown>,
     suppressStoreTemperatureOverrides: true,
+    gameVersion: globalSettings.gameVersion,
   });
   if (!recipe) return false;
 
   model.candidates.push({
     kind: 'fallback',
     key: candidateKey(recipeId, settings),
-    node: createRecipeNode(recipe, settings, 0),
+    node: createRecipeNode(recipe, settings, 0, globalSettings.gameVersion),
     recipe,
   });
   model.fallbackKeys.add(fallbackKey);
@@ -1520,10 +1828,18 @@ function addRequiredExistingInputFallbacks(
 }
 
 function rebuildCandidateEdges(model: AutocompleteModel, globalSettings: GlobalSettings): boolean {
-  model.edges = buildCandidateEdges(model.candidates, model.preservedEdgeEndpointKeys);
+  model.edges = buildCandidateEdges(
+    model.candidates,
+    model.preservedEdgeEndpointKeys,
+    model.dynamicTemperatureCache,
+  );
   const addedFallback = addRequiredExistingInputFallbacks(model, globalSettings);
   if (addedFallback) {
-    model.edges = buildCandidateEdges(model.candidates, model.preservedEdgeEndpointKeys);
+    model.edges = buildCandidateEdges(
+      model.candidates,
+      model.preservedEdgeEndpointKeys,
+      model.dynamicTemperatureCache,
+    );
   }
   return addedFallback;
 }
@@ -1532,6 +1848,7 @@ function getCandidateModelSettings(candidate: AutocompleteCandidate): Record<str
   const settings = { ...(candidate.node.data.settings ?? {}) };
   const temperatureSettings = getSpecialRecipe(
     candidate.node.data.recipeId,
+    candidate.node.data.gameVersion,
   )?.inputTemperatureSettings;
   for (const [indexText, settingKey] of Object.entries(temperatureSettings ?? {})) {
     const temperature = candidate.inputTemperatures?.[Number(indexText)];
@@ -1559,6 +1876,7 @@ function getCandidateInputTemperatureRange(
     getCandidateModelSettings(candidate),
     inputIndex,
     input.product_id,
+    candidate.node.data.gameVersion,
   );
 }
 
@@ -1567,22 +1885,116 @@ function isCandidateTemperatureCompatible(
   outputIndex: number,
   target: AutocompleteCandidate,
   inputIndex: number,
+  candidates: AutocompleteCandidate[],
+  dynamicTemperatureCache: Map<string, number[]>,
 ): boolean {
-  const temperatureSettings = getSpecialRecipe(
+  const temperature = producer.recipe.outputs[outputIndex]?.temperature ?? 18;
+  const range = getCandidateInputTemperatureRange(target, inputIndex);
+  if (isTemperatureInRange(temperature, range)) return true;
+
+  const specialRecipe = getSpecialRecipe(
     producer.node.data.recipeId,
-  )?.inputTemperatureSettings;
-  if (
-    producer.kind === 'generated' &&
-    temperatureSettings &&
-    Object.keys(temperatureSettings).some(
-      (indexText) => producer.inputTemperatures?.[Number(indexText)] === undefined,
+    producer.node.data.gameVersion,
+  );
+  return (
+    specialRecipe?.autocompleteOnlyForTemperatureRequirements === true &&
+    isDynamicOutputTemperatureCompatible(
+      producer.node.data.recipeId,
+      producer.node.data.settings ?? {},
+      producer.recipe,
+      producer.recipe.outputs[outputIndex]?.product_id ?? '',
+      range,
+      candidates,
+      producer.node.data.gameVersion,
+      dynamicTemperatureCache,
     )
-  ) {
-    return true;
+  );
+}
+
+function isDynamicOutputTemperatureCompatible(
+  recipeId: string,
+  settings: Record<string, unknown>,
+  recipe: Recipe,
+  productId: string,
+  range: AutocompleteTemperatureRange | null,
+  candidates: AutocompleteCandidate[],
+  gameVersion: GameVersion,
+  cache: Map<string, number[]>,
+): boolean {
+  if (!range) return false;
+  const specialRecipe = getSpecialRecipe(recipeId, gameVersion);
+  const temperatureSettings = specialRecipe?.inputTemperatureSettings;
+  if (!temperatureSettings || Object.keys(temperatureSettings).length === 0) return false;
+
+  const possibleInputTemperatures = Object.entries(temperatureSettings).map(
+    ([indexText, settingKey]) => {
+      const inputIndex = Number(indexText);
+      const input = recipe.inputs[inputIndex];
+      const temperatures = candidates
+        .filter((candidate) => {
+          if (candidate.node.data.recipeId === recipeId) return false;
+          return (
+            getSpecialRecipe(candidate.node.data.recipeId, candidate.node.data.gameVersion)
+              ?.autocompleteOnlyForTemperatureRequirements !== true
+          );
+        })
+        .flatMap((candidate) =>
+          candidate.recipe.outputs.flatMap((output) =>
+            output.product_id === input?.product_id ? [output.temperature ?? 18] : [],
+          ),
+        );
+      const configuredTemperature = settings[settingKey];
+      const fallbackTemperature =
+        typeof configuredTemperature === 'number' && Number.isFinite(configuredTemperature)
+          ? configuredTemperature
+          : 18;
+      return {
+        inputIndex,
+        temperatures:
+          temperatures.length > 0 ? [...new Set(temperatures)].slice(0, 8) : [fallbackTemperature],
+      };
+    },
+  );
+  const cacheKey = JSON.stringify([recipeId, settings, productId, possibleInputTemperatures]);
+  const cachedTemperatures = cache.get(cacheKey);
+  if (cachedTemperatures) {
+    return cachedTemperatures.some((temperature) => isTemperatureInRange(temperature, range));
   }
 
-  const temperature = producer.recipe.outputs[outputIndex]?.temperature ?? 18;
-  return isTemperatureInRange(temperature, getCandidateInputTemperatureRange(target, inputIndex));
+  const overrides: Record<number, number> = {};
+  let combinationsChecked = 0;
+  const outputTemperatures: number[] = [];
+  const collectOutputTemperatures = (inputTemperatureIndex: number): void => {
+    if (inputTemperatureIndex >= possibleInputTemperatures.length) {
+      combinationsChecked += 1;
+      if (combinationsChecked > 64) return;
+      const resolved = resolveActiveRecipe(recipeId, settings, undefined, undefined, {
+        globalSettings: useGlobalSettingsStore.getState().settings as unknown as Record<
+          string,
+          unknown
+        >,
+        temperatureInputOverrides: overrides,
+        gameVersion,
+      });
+      const outputTemperature = resolved?.outputs.find(
+        (output) => output.product_id === productId,
+      )?.temperature;
+      outputTemperatures.push(outputTemperature ?? 18);
+      return;
+    }
+
+    const inputTemperatures = possibleInputTemperatures[inputTemperatureIndex];
+    for (const temperature of inputTemperatures.temperatures) {
+      if (combinationsChecked >= 64) return;
+      overrides[inputTemperatures.inputIndex] = temperature;
+      collectOutputTemperatures(inputTemperatureIndex + 1);
+    }
+    delete overrides[inputTemperatures.inputIndex];
+  };
+
+  collectOutputTemperatures(0);
+  cache.set(cacheKey, outputTemperatures);
+  return outputTemperatures.some((temperature) => isTemperatureInRange(temperature, range));
 }
 
 function getFallbackTemperature(range: AutocompleteTemperatureRange | null): number {
@@ -1596,9 +2008,11 @@ function pruneUnproducibleGeneratedCandidates(model: AutocompleteModel): boolean
 
   while (true) {
     const connectedInputHandles = new Set(
-      buildCandidateEdges(model.candidates, model.preservedEdgeEndpointKeys).flatMap((edge) =>
-        edge.targetHandle ? [edge.targetHandle] : [],
-      ),
+      buildCandidateEdges(
+        model.candidates,
+        model.preservedEdgeEndpointKeys,
+        model.dynamicTemperatureCache,
+      ).flatMap((edge) => (edge.targetHandle ? [edge.targetHandle] : [])),
     );
     const removableIds = new Set<string>();
     for (const target of model.candidates) {
@@ -1631,6 +2045,7 @@ function pruneUnproducibleGeneratedCandidates(model: AutocompleteModel): boolean
 function buildCandidateEdges(
   candidates: AutocompleteCandidate[],
   preservedEdgeEndpointKeys: Set<string>,
+  dynamicTemperatureCache = new Map<string, number[]>(),
 ): Edge[] {
   const producersByProduct = new Map<
     string,
@@ -1655,7 +2070,10 @@ function buildCandidateEdges(
 
       for (const producer of producersByProduct.get(input.product_id) ?? []) {
         const output = producer.candidate.recipe.outputs[producer.outputIndex];
-        const targetSpecialRecipe = getSpecialRecipe(target.node.data.recipeId);
+        const targetSpecialRecipe = getSpecialRecipe(
+          target.node.data.recipeId,
+          target.node.data.gameVersion,
+        );
         const sourceHandle = buildHandleId(
           producer.candidate.node.id,
           'output',
@@ -1696,6 +2114,8 @@ function buildCandidateEdges(
             producer.outputIndex,
             target,
             inputIndex,
+            candidates,
+            dynamicTemperatureCache,
           )
         ) {
           continue;
@@ -1745,10 +2165,10 @@ function updateCandidateCounts(
     const machineCount = isCandidateSolverActive(
       candidate,
       edges,
-      countWithRequiredFloor,
+      constrainMachineCount(candidate.node.data, countWithRequiredFloor),
       connectionFlows,
     )
-      ? countWithRequiredFloor
+      ? constrainMachineCount(candidate.node.data, countWithRequiredFloor)
       : 0;
     candidate.node = {
       ...candidate.node,
@@ -1812,10 +2232,9 @@ function materializePlan(
     if (candidate.kind === 'existing') {
       materializedIdByCandidateId.set(candidate.node.id, candidate.node.id);
       const countWithRequiredFloor = Math.max(candidate.minimumMachineCount ?? 0, solvedCount);
-      appliedMachineCounts[candidate.node.id] = countWithRequiredFloor;
-      if (
-        isCandidateSolverActive(candidate, model.edges, countWithRequiredFloor, connectionFlows)
-      ) {
+      const constrainedCount = constrainMachineCount(candidate.node.data, countWithRequiredFloor);
+      appliedMachineCounts[candidate.node.id] = constrainedCount;
+      if (isCandidateSolverActive(candidate, model.edges, constrainedCount, connectionFlows)) {
         selectedCandidateIds.add(candidate.node.id);
       }
       continue;
@@ -1996,6 +2415,372 @@ function materializePlan(
   };
 }
 
+function materializeVerifiedAutocompletePlan(
+  canvasNodes: CanvasNode[],
+  canvasEdges: Edge[],
+  model: AutocompleteModel,
+  machineCounts: Record<string, number>,
+  connectionFlows: Record<string, number>,
+  globalSettings: GlobalSettings,
+): AutocompletePlan | AutocompletePlanFailure {
+  const outputNoiseIds = getGeneratedOutputNoiseIds(model, machineCounts, connectionFlows);
+  const outputNoiseEdgeIds = getGeneratedOutputNoiseEdgeIds(model, connectionFlows);
+  let plan = materializePlan(
+    canvasNodes,
+    canvasEdges,
+    model,
+    machineCounts,
+    connectionFlows,
+    globalSettings,
+    outputNoiseIds,
+    outputNoiseEdgeIds,
+  );
+  if ('error' in plan && outputNoiseIds.size > 0) {
+    plan = materializePlan(
+      canvasNodes,
+      canvasEdges,
+      model,
+      machineCounts,
+      connectionFlows,
+      globalSettings,
+    );
+  }
+  return plan;
+}
+
+function needsRoundedCountRefinement(configuration: OptimizationConfiguration): boolean {
+  return (
+    configuration.machineCountBasis === 'continuous' &&
+    configuration.metricOrder.some((metricId) => {
+      const metric = configuration.metrics[metricId];
+      return (
+        metric.enabled && metric.weight > 0 && OPTIMIZATION_METRIC_DEFINITIONS[metricId].rounded
+      );
+    })
+  );
+}
+
+function increaseRoundedRefinementProducerCounts(
+  nodes: RecipeNodeType[],
+  edges: Edge[],
+  snapshot: ReturnType<typeof solveFlowPipeline>,
+  deficits: AutocompleteVerificationDeficit[],
+  existingNodeIds: Set<string>,
+  existingMachineCountFloors: Map<string, number>,
+): boolean {
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  let changed = false;
+
+  for (const deficit of deficits) {
+    let remainingDeficit = deficit.deficit;
+    const targetHandle = buildHandleId(deficit.nodeId, 'input', deficit.inputIndex);
+    const producers = edges.flatMap((edge) => {
+      if (edge.targetHandle !== targetHandle || !edge.source || !edge.sourceHandle) return [];
+      const sourceHandle = parseHandleId(edge.sourceHandle);
+      if (!sourceHandle || sourceHandle.side !== 'output') return [];
+      const sourceNode = nodesById.get(edge.source);
+      const sourceRecipe = snapshot.nodeRecipes[edge.source];
+      const output = sourceRecipe?.outputs[sourceHandle.index];
+      if (
+        !sourceNode ||
+        !sourceRecipe ||
+        !output ||
+        output.independentOfMachineCount ||
+        (snapshot.resolvedProducts[edge.sourceHandle] ?? output.product_id) !== deficit.productId
+      ) {
+        return [];
+      }
+
+      const machineCount = sourceNode.data.machineCount ?? 0;
+      const totalOutputRate = snapshot.results.get(sourceNode.id)?.outputFlows[sourceHandle.index]
+        ?.rate;
+      const ratePerMachine =
+        machineCount > 0 && totalOutputRate !== undefined && totalOutputRate > 0
+          ? totalOutputRate / machineCount
+          : output.quantity * getRateMultiplier(sourceRecipe.cycle_time, 'second');
+      return Number.isFinite(ratePerMachine) && ratePerMachine > 0
+        ? [{ sourceNode, ratePerMachine }]
+        : [];
+    });
+
+    producers.sort((left, right) => right.ratePerMachine - left.ratePerMachine);
+    for (const { sourceNode, ratePerMachine } of producers) {
+      const currentCount = sourceNode.data.machineCount ?? 0;
+      const requiredIncrease = (remainingDeficit / ratePerMachine) * (1 + 1e-6);
+      const nextCount = constrainMachineCount(sourceNode.data, currentCount + requiredIncrease);
+      const appliedIncrease = nextCount - currentCount;
+      if (appliedIncrease <= 1e-9) continue;
+
+      sourceNode.data = {
+        ...sourceNode.data,
+        isTarget: true,
+        machineCount: nextCount,
+      };
+      if (existingNodeIds.has(sourceNode.id)) {
+        existingMachineCountFloors.set(sourceNode.id, nextCount);
+      }
+      remainingDeficit = Math.max(0, remainingDeficit - appliedIncrease * ratePerMachine);
+      changed = true;
+      if (remainingDeficit <= Math.max(1e-6, deficit.deficit * 1e-6)) break;
+    }
+  }
+
+  return changed;
+}
+
+interface RoundedCountRefinementResult {
+  plan: AutocompletePlan;
+  applied: boolean;
+  telemetry?: RatioSolverTelemetry;
+  warning?: string;
+}
+
+async function refineAutocompletePlanWithRoundedCounts(
+  plan: AutocompletePlan,
+  globalSettings: GlobalSettings,
+  configuration: OptimizationConfiguration,
+  options: AutocompleteOptions,
+  runId: number,
+): Promise<RoundedCountRefinementResult> {
+  if (!needsRoundedCountRefinement(configuration)) return { plan, applied: false };
+
+  options.onProgress?.({
+    phase: 'building',
+    message: 'Refining the generated graph with rounded machine-count objectives.',
+    solver: 'native',
+  });
+
+  const addedNodeIds = new Set(plan.addedNodeIds);
+  const initialRecipeNodes = plan.nodes.filter(isRecipeNode);
+  const existingNodeIds = new Set(
+    initialRecipeNodes.filter((node) => !addedNodeIds.has(node.id)).map((node) => node.id),
+  );
+  const originalMachineCountFloors = new Map(
+    initialRecipeNodes
+      .filter((node) => existingNodeIds.has(node.id))
+      .map((node) => [node.id, node.data.machineCount ?? 0]),
+  );
+  let workingNodes = initialRecipeNodes.map((node) => ({
+    ...node,
+    data: {
+      ...node.data,
+      isTarget: node.data.isTarget || existingNodeIds.has(node.id),
+    },
+  }));
+  const refinementConfiguration: OptimizationConfiguration = {
+    ...configuration,
+    mode: 'ratios',
+    machineCountBasis: 'whole',
+  };
+  let lastTelemetry: RatioSolverTelemetry | undefined;
+  let lastWarning = 'Rounded-count refinement did not settle within its solve limit.';
+  const seenRefinementStates = new Set<string>();
+  const maxRefinementPasses = 8;
+  const fallback = (warning: string): RoundedCountRefinementResult => ({
+    plan: { ...plan, warnings: [...plan.warnings, warning] },
+    applied: false,
+    telemetry: lastTelemetry,
+    warning,
+  });
+  for (let pass = 0; pass < maxRefinementPasses; pass += 1) {
+    if (runId !== activeAutocompleteRun) return { plan, applied: false };
+    options.onProgress?.({
+      phase: 'building',
+      message: `Rechecking rounded-count objectives (${pass + 1}/${maxRefinementPasses}).`,
+      solver: 'native',
+    });
+
+    const inputSnapshot = solveFlowPipeline(
+      workingNodes,
+      plan.edges,
+      globalSettings as unknown as Record<string, unknown>,
+    );
+    if (!inputSnapshot.temperatureDiagnostics.converged) {
+      return fallback(
+        'Rounded-count refinement could not resolve the generated recipes; the continuous autocomplete plan was kept.',
+      );
+    }
+
+    const optimizerNodes = workingNodes.map((node) => ({
+      ...node,
+      data: {
+        ...node.data,
+        isTarget: node.data.isTarget || existingNodeIds.has(node.id),
+        ...(existingNodeIds.has(node.id)
+          ? { machineCount: originalMachineCountFloors.get(node.id) ?? 0 }
+          : {}),
+      },
+    }));
+    const result = await solveRatios(optimizerNodes, plan.edges, {
+      optimizationConfiguration: refinementConfiguration,
+      modelSnapshot: {
+        nodeRecipes: inputSnapshot.nodeRecipes,
+        resolvedProducts: inputSnapshot.resolvedProducts,
+      },
+      minimizeLinkedOutputExcess: true,
+      excludeAvoidableInfiniteCostMachines: true,
+      onProgress: options.onProgress,
+    }).promise;
+    lastTelemetry = result.telemetry;
+
+    if (runId !== activeAutocompleteRun) return { plan, applied: false };
+    if (!result.feasible || !result.machineCounts) {
+      return fallback(
+        `Rounded-count refinement could not find a feasible result; the continuous autocomplete plan was kept. ${result.error ?? ''}`.trim(),
+      );
+    }
+
+    workingNodes = workingNodes.map((node) => ({
+      ...node,
+      data: {
+        ...node.data,
+        machineCount: constrainMachineCount(
+          node.data,
+          result.machineCounts?.[node.id] ?? node.data.machineCount ?? 0,
+        ),
+      },
+    }));
+
+    const outputSnapshot = solveFlowPipeline(
+      workingNodes,
+      plan.edges,
+      globalSettings as unknown as Record<string, unknown>,
+    );
+    if (!outputSnapshot.temperatureDiagnostics.converged) {
+      lastWarning =
+        'Rounded-count refinement did not settle recipe temperatures; checking again with the updated counts.';
+      continue;
+    }
+
+    const verificationDeficits = workingNodes.flatMap((node) => {
+      const nodeResult = outputSnapshot.results.get(node.id);
+      const recipe = outputSnapshot.nodeRecipes[node.id];
+      return (nodeResult?.inputFlows ?? []).flatMap((inputFlow, inputIndex) =>
+        inputFlow.hasDeficiency
+          ? [
+              {
+                nodeId: node.id,
+                inputIndex,
+                productId: recipe?.inputs[inputIndex]?.product_id ?? 'unknown',
+                requiredRate: inputFlow.rate,
+                suppliedRate: inputFlow.connected,
+                deficit: inputFlow.deficit,
+              },
+            ]
+          : [],
+      );
+    });
+    const outputRecipeSignature = JSON.stringify(
+      Object.keys(outputSnapshot.nodeRecipes)
+        .sort()
+        .map((nodeId) => [nodeId, outputSnapshot.nodeRecipes[nodeId]]),
+    );
+    const refinementState = JSON.stringify({
+      recipes: outputRecipeSignature,
+      counts: workingNodes.map((node) => [node.id, node.data.machineCount ?? 0]).sort(),
+    });
+    if (verificationDeficits.length === 0) {
+      const refinedNodes = plan.nodes.map((node) => {
+        if (!isRecipeNode(node)) return node;
+        const refinedNode = workingNodes.find((candidate) => candidate.id === node.id);
+        return refinedNode
+          ? { ...node, data: { ...node.data, machineCount: refinedNode.data.machineCount ?? 0 } }
+          : node;
+      });
+      const zeroedGeneratedNodeIds = new Set(
+        refinedNodes
+          .filter(
+            (node) =>
+              addedNodeIds.has(node.id) &&
+              isRecipeNode(node) &&
+              isMachineCountNumericallyZero(node.data.machineCount ?? 0),
+          )
+          .map((node) => node.id),
+      );
+      const finalNodes = refinedNodes.filter((node) => !zeroedGeneratedNodeIds.has(node.id));
+      const finalNodeIds = new Set(finalNodes.map((node) => node.id));
+      const finalEdges = plan.edges.filter(
+        (edge) => finalNodeIds.has(edge.source) && finalNodeIds.has(edge.target),
+      );
+      const refinedRecipeNodes = finalNodes.filter(isRecipeNode);
+      const refinedRecipeNodeIds = new Set(refinedRecipeNodes.map((node) => node.id));
+      const refinedRecipeEdges = finalEdges.filter(
+        (edge) =>
+          refinedRecipeNodeIds.has(edge.source) &&
+          refinedRecipeNodeIds.has(edge.target) &&
+          finalNodeIds.has(edge.source) &&
+          finalNodeIds.has(edge.target),
+      );
+      const objectivePayload = buildRatioOptimizerPayload(refinedRecipeNodes, refinedRecipeEdges, {
+        modelSnapshot: {
+          nodeRecipes: outputSnapshot.nodeRecipes,
+          resolvedProducts: outputSnapshot.resolvedProducts,
+        },
+      });
+      const refinedMachineCounts: Record<string, number> = {};
+      for (const node of refinedRecipeNodes) {
+        refinedMachineCounts[node.id] = node.data.machineCount ?? 0;
+      }
+      const finalEdgeIds = new Set(finalEdges.map((edge) => edge.id));
+      const refinedEdgeFlows = Object.fromEntries(
+        Object.entries(outputSnapshot.edgeFlows).filter(([edgeId]) => finalEdgeIds.has(edgeId)),
+      );
+      return {
+        plan: {
+          ...plan,
+          nodes: finalNodes,
+          edges: finalEdges,
+          addedNodeIds: plan.addedNodeIds.filter((nodeId) => !zeroedGeneratedNodeIds.has(nodeId)),
+          machineCounts: refinedMachineCounts,
+          objectiveNodes: objectivePayload.nodes,
+          objectiveConnections: objectivePayload.connections,
+          objectiveConnectionFlows: refinedEdgeFlows,
+        },
+        applied: true,
+        telemetry: lastTelemetry,
+      };
+    }
+
+    if (seenRefinementStates.has(refinementState)) {
+      if (
+        increaseRoundedRefinementProducerCounts(
+          workingNodes,
+          plan.edges,
+          outputSnapshot,
+          verificationDeficits,
+          existingNodeIds,
+          originalMachineCountFloors,
+        )
+      ) {
+        seenRefinementStates.clear();
+        lastWarning =
+          'Rounded-count refinement increased producer capacity to account for temperature-adjusted recipe rates.';
+        continue;
+      }
+
+      const deficitSummary = verificationDeficits
+        .slice(0, 5)
+        .map(
+          (deficit) =>
+            `${deficit.productId} on ${deficit.nodeId}: ${deficit.suppliedRate}/${deficit.requiredRate} supplied`,
+        )
+        .join('; ');
+      return fallback(
+        `Rounded-count refinement repeated before converging${deficitSummary ? ` (${deficitSummary})` : ''}; the continuous autocomplete plan was kept.`,
+      );
+    }
+    seenRefinementStates.add(refinementState);
+    if (verificationDeficits.length > 0) {
+      const firstDeficit = verificationDeficits[0];
+      lastWarning = `Rounded-count refinement left ${verificationDeficits.length} input deficit(s), including ${firstDeficit.productId} on ${firstDeficit.nodeId}; rechecking with resolved recipe rates.`;
+    } else {
+      lastWarning = 'Rounded-count refinement recipe rates changed; rechecking the updated graph.';
+    }
+  }
+
+  return fallback(`${lastWarning} The continuous autocomplete plan was kept.`);
+}
+
 function getResolvedSettingsByCandidate(
   model: AutocompleteModel,
 ): Record<string, Record<string, unknown>> {
@@ -2052,6 +2837,9 @@ async function recoverAutocompleteCycle(
     attempt: number;
     telemetry?: RatioSolverTelemetry;
     plan: AutocompletePlan;
+    model: AutocompleteModel;
+    machineCounts: Record<string, number>;
+    connectionFlows: Record<string, number>;
   }> = [];
 
   const enqueueAlternates = (branch: AutocompleteCycleBranch, deficitHandles: string[]) => {
@@ -2253,6 +3041,9 @@ async function recoverAutocompleteCycle(
         attempt,
         telemetry: result.telemetry,
         plan,
+        model: snapshotAutocompleteModel(branchModel),
+        machineCounts: { ...result.machineCounts },
+        connectionFlows: { ...result.connectionFlows },
       });
       branchSettled = true;
       break;
@@ -2267,7 +3058,17 @@ async function recoverAutocompleteCycle(
     if (selectedAttempt) selectedAttempt.selected = true;
   }
   return {
-    ...(best ? { recovered: { solution: best.solution, plan: best.value } } : {}),
+    ...(best
+      ? {
+          recovered: {
+            solution: best.solution,
+            plan: best.value,
+            model: best.solution.model,
+            machineCounts: best.solution.machineCounts,
+            connectionFlows: best.solution.connectionFlows,
+          },
+        }
+      : {}),
     attempts,
     cancelled: false,
   };
@@ -2349,13 +3150,25 @@ async function runAutocomplete(
         return { feasible: false, error: 'Computation cancelled.' };
       }
       if (recovery.recovered) {
+        const refinement = await refineAutocompletePlanWithRoundedCounts(
+          recovery.recovered.plan,
+          globalSettings,
+          options.configuration,
+          options,
+          runId,
+        );
+        if (runId !== activeAutocompleteRun) {
+          return { feasible: false, error: 'Computation cancelled.' };
+        }
         return {
           feasible: true,
-          telemetry: recovery.recovered.solution.telemetry,
+          telemetry: refinement.telemetry ?? recovery.recovered.solution.telemetry,
           debugTrace: coupledPassDebugTrace,
           debugCycle,
           cycleRecoveryAttempts: recovery.attempts,
-          plan: recovery.recovered.plan,
+          plan: refinement.plan,
+          roundedCountRefinementApplied: refinement.applied,
+          ...(refinement.warning ? { roundedCountRefinementWarning: refinement.warning } : {}),
         };
       }
 
@@ -2366,6 +3179,7 @@ async function runAutocomplete(
         debugTrace: coupledPassDebugTrace,
         debugCycle,
         cycleRecoveryAttempts: recovery.attempts,
+        verificationDeficits: recovery.attempts.flatMap((attempt) => attempt.deficientInputs ?? []),
       };
     }
     seenCoupledStates.set(coupledModelSignature, {
@@ -2473,7 +3287,10 @@ async function runAutocomplete(
         {
           nodeId: candidate.node.id,
           recipeId: candidate.node.data.recipeId,
-          specialRecipe: !!getSpecialRecipe(candidate.node.data.recipeId),
+          specialRecipe: !!getSpecialRecipe(
+            candidate.node.data.recipeId,
+            candidate.node.data.gameVersion,
+          ),
           previous,
           next,
         },
@@ -2504,12 +3321,15 @@ async function runAutocomplete(
     previousCoupledPassFlows = result.connectionFlows;
     previousCoupledPassEdges = coupledPassEdges;
     if (!refreshResult.debugInfo.temperatureConverged) {
-      return {
-        feasible: false,
-        error: 'Temperature and recipe settings did not settle within the propagation limits.',
-        telemetry: finalTelemetry,
-        debugTrace: coupledPassDebugTrace,
-      };
+      if (coupledPass === MAX_COUPLED_SOLVES - 1) {
+        return {
+          feasible: false,
+          error: 'Temperature and recipe settings did not settle within the propagation limits.',
+          telemetry: finalTelemetry,
+          debugTrace: coupledPassDebugTrace,
+        };
+      }
+      continue;
     }
     if (!refreshResult.changed) {
       finalMachineCounts = result.machineCounts;
@@ -2535,37 +3355,41 @@ async function runAutocomplete(
     message: 'Verifying and laying out the generated production graph.',
     solver: 'native',
   });
-  const outputNoiseIds = getGeneratedOutputNoiseIds(
-    model,
-    finalMachineCounts,
-    finalConnectionFlows,
-  );
-  const outputNoiseEdgeIds = getGeneratedOutputNoiseEdgeIds(model, finalConnectionFlows);
-  let plan = materializePlan(
+  const plan = materializeVerifiedAutocompletePlan(
     canvasNodes,
     canvasEdges,
     model,
     finalMachineCounts,
     finalConnectionFlows,
     globalSettings,
-    outputNoiseIds,
-    outputNoiseEdgeIds,
   );
-  if ('error' in plan && outputNoiseIds.size > 0) {
-    plan = materializePlan(
-      canvasNodes,
-      canvasEdges,
-      model,
-      finalMachineCounts,
-      finalConnectionFlows,
-      globalSettings,
-    );
-  }
   if ('error' in plan) {
-    return { feasible: false, error: plan.error, telemetry: finalTelemetry };
+    return {
+      feasible: false,
+      error: plan.error,
+      telemetry: finalTelemetry,
+      ...(plan.deficientInputs ? { verificationDeficits: plan.deficientInputs } : {}),
+    };
   }
 
-  return { feasible: true, telemetry: finalTelemetry, plan };
+  const refinement = await refineAutocompletePlanWithRoundedCounts(
+    plan,
+    globalSettings,
+    options.configuration,
+    options,
+    runId,
+  );
+  if (runId !== activeAutocompleteRun) {
+    return { feasible: false, error: 'Computation cancelled.' };
+  }
+
+  return {
+    feasible: true,
+    telemetry: refinement.telemetry ?? finalTelemetry,
+    plan: refinement.plan,
+    roundedCountRefinementApplied: refinement.applied,
+    ...(refinement.warning ? { roundedCountRefinementWarning: refinement.warning } : {}),
+  };
 }
 
 export function solveAutocomplete(

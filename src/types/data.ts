@@ -1,3 +1,6 @@
+import type { GameVersion } from '../data/gameVersions';
+import type { GameDifficulty } from './globalSettings';
+
 export type ProductType = 'Item' | 'Fluid';
 export type HandleDataType = 'item' | 'fluid';
 export type PowerType = 'MV' | 'HV';
@@ -8,6 +11,11 @@ export type MachinePortSide = 'top' | 'right' | 'bottom' | 'left';
 export interface MachineSize {
   x: number;
   y: number;
+}
+
+export interface MachineAvailabilityRules {
+  requiresOreNodesEnabled?: boolean;
+  unavailableIn?: GameDifficulty[];
 }
 
 interface BaseMachinePort {
@@ -33,6 +41,7 @@ export type MachinePort = ProductMachinePort | PowerMachinePort;
 
 export interface Machine {
   id: string;
+  version?: GameVersion;
   name: string;
   cost: number;
   tier: number;
@@ -46,14 +55,17 @@ export interface Machine {
   sandboxOnly?: boolean;
   sandboxPlusOnly?: boolean;
   requiresManualOperation?: boolean;
+  availability?: MachineAvailabilityRules;
 }
 
 export interface Product {
   id: string;
+  version?: GameVersion;
   name: string;
   sell_price: number;
   rp_multiplier: number;
   type: ProductType;
+  shc?: number;
   profit?: boolean;
   research?: boolean;
 }
@@ -69,6 +81,7 @@ export interface RecipePowerEffect {
 export interface RecipeInput {
   product_id: string;
   quantity: number;
+  allowZeroQuantity?: boolean;
   port_ids?: string[];
   handle_type?: HandleDataType;
   product_link_id?: string;
@@ -82,6 +95,7 @@ export interface RecipeOutput {
   product_id: string;
   quantity: number;
   temperature: number;
+  allowZeroQuantity?: boolean;
   port_ids?: string[];
   handle_type?: HandleDataType;
   product_link_id?: string;
@@ -97,6 +111,7 @@ export interface RecipeRuntimeState {
 
 export interface Recipe {
   id: string;
+  version?: GameVersion;
   name: string;
   machine_id: string;
   cycle_time: number;
@@ -117,6 +132,7 @@ export interface Recipe {
 
 export interface Research {
   id: string;
+  version?: GameVersion;
   name: string;
   rp_cost: number;
   category: string;

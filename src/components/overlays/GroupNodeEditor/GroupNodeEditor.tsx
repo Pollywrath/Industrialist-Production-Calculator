@@ -6,14 +6,17 @@ import type { Edge } from '@xyflow/react';
 import type { GroupNodeData, RecipeNodeType } from '../../../types/nodes';
 import { isRecipeNode } from '../../../types/nodes';
 import type { RateMode } from '../../../types/ui';
+import type { GameVersion } from '../../../data/gameVersions';
 import { getProductName, resolveActiveRecipe } from '../../../data/lookup';
 import { useFlowStore } from '../../../stores/useFlowStore';
 import { useFlowResultStore } from '../../../stores/useFlowResultStore';
 import { useUIStore } from '../../../stores/useUIStore';
+import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore';
 import { createGraphResolutionContext } from '../../../utils/graphResolutionContext';
 import { parseHandleId } from '../../../utils/idGenerator';
 import { getRateSuffix } from '../../../utils/rateFormatting';
 import { cleanFlow, getRateMultiplier, toPlainString } from '../../../utils/recipeComputation';
+import { addProductVersionLabel } from '../../../utils/productVersionLabel';
 import styles from '../NodeEditor/NodeEditor.module.css';
 
 interface GroupNodeEditorProps {
@@ -47,6 +50,7 @@ function buildProxyItems(
   edges: Edge[],
   rateMode: RateMode,
   resolvedProducts: Record<string, string>,
+  currentGameVersion: GameVersion,
 ): ProxyHandleItem[] {
   const recipeNodeIds = new Set<string>();
   for (let i = 0; i < recipeNodes.length; i++) {
@@ -88,7 +92,9 @@ function buildProxyItems(
     }
 
     const helpers = resolutionContext.createHelpers(node.id);
-    const recipe = resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id, helpers);
+    const recipe = resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id, helpers, {
+      gameVersion: node.data.gameVersion,
+    });
     const entry = side === 'input' ? recipe?.inputs[parsed.index] : recipe?.outputs[parsed.index];
     if (!recipe || !entry) {
       items[i] = {
@@ -106,7 +112,11 @@ function buildProxyItems(
     const rate = entry.quantity * multiplier * scale;
     items[i] = {
       handleId,
-      label: getProductName(productId),
+      label: addProductVersionLabel(
+        getProductName(productId, node.data.gameVersion),
+        node.data.gameVersion,
+        currentGameVersion,
+      ),
       quantity: toPlainString(cleanFlow(rate), 8),
       isStale: false,
     };
@@ -167,6 +177,7 @@ function ProxyHandleColumn({ items, side, rateMode, onMove }: ProxyHandleColumnP
 
 export function GroupNodeEditor({ initialData, nodeId, onClose }: GroupNodeEditorProps) {
   const rateMode = useUIStore((s) => s.rateMode);
+  const currentGameVersion = useGlobalSettingsStore((s) => s.settings.gameVersion);
   const resolvedProducts = useFlowResultStore((s) => s.resolvedProducts);
   const { nodes, edges, updateGroupNodeData } = useFlowStore(
     useShallow((s) => ({
@@ -183,7 +194,15 @@ export function GroupNodeEditor({ initialData, nodeId, onClose }: GroupNodeEdito
 
   const recipeNodes = nodes.filter(isRecipeNode);
   const inputItems = initialData.collapsed
-    ? buildProxyItems(inputProxyHandleIds, 'input', recipeNodes, edges, rateMode, resolvedProducts)
+    ? buildProxyItems(
+        inputProxyHandleIds,
+        'input',
+        recipeNodes,
+        edges,
+        rateMode,
+        resolvedProducts,
+        currentGameVersion,
+      )
     : [];
   const outputItems = initialData.collapsed
     ? buildProxyItems(
@@ -193,6 +212,7 @@ export function GroupNodeEditor({ initialData, nodeId, onClose }: GroupNodeEdito
         edges,
         rateMode,
         resolvedProducts,
+        currentGameVersion,
       )
     : [];
 

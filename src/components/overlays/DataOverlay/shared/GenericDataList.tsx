@@ -1,9 +1,6 @@
-import { Search, Plus, X } from 'lucide-react';
+import { Search, Plus, X, RotateCcw } from 'lucide-react';
 import { VirtualList } from '../../../shared/VirtualList';
 import {
-  getAllProducts,
-  getAllMachines,
-  getAllResearches,
   hasProductOverride,
   hasMachineOverride,
   hasResearchOverride,
@@ -13,6 +10,11 @@ import {
 } from '../../../../data/lookup';
 import type { Product, Machine, Research } from '../../../../types/data';
 import { useDataStore, overlayPendingEdit } from '../../../../stores/useDataStore';
+import {
+  getAllVersionedMachines,
+  getAllVersionedProducts,
+  getAllVersionedResearches,
+} from '../../../../data/versionedDataEntries';
 import {
   canPerformTutorialAction,
   completeTutorialAction,
@@ -38,15 +40,19 @@ export function GenericDataList({ type, selectedId, onSelect }: GenericDataListP
   const addProduct = useDataStore((s) => s.addProduct);
   const addMachine = useDataStore((s) => s.addMachine);
   const addResearch = useDataStore((s) => s.addResearch);
+  const restoreProductDefault = useDataStore((s) => s.restoreProductDefault);
+  const restoreMachineDefault = useDataStore((s) => s.restoreMachineDefault);
+  const restoreResearchDefault = useDataStore((s) => s.restoreResearchDefault);
   const dbVersion = useDataStore((s) => s.dbVersion);
+  const gameVersion = useDataStore((s) => s.dataOverlayVersion);
 
   const baseline =
     dbVersion !== -1
       ? type === 'product'
-        ? getAllProducts()
+        ? getAllVersionedProducts(gameVersion)
         : type === 'machine'
-          ? getAllMachines()
-          : getAllResearches()
+          ? getAllVersionedMachines(gameVersion)
+          : getAllVersionedResearches(gameVersion)
       : [];
 
   const pendingSubset =
@@ -56,44 +62,61 @@ export function GenericDataList({ type, selectedId, onSelect }: GenericDataListP
         ? pendingEdits.machines
         : pendingEdits.researches;
 
-  const compiledItems: DataEntity[] = baseline
-    .map((item) =>
-      overlayPendingEdit(
+  const compiledItems = baseline
+    .map(({ entry, effectiveVersion, deleted }) => {
+      const pending =
+        effectiveVersion === gameVersion
+          ? (pendingSubset[entry.id] as
+              | (Partial<typeof entry> & { _tombstone?: boolean; _isNew?: boolean })
+              | undefined)
+          : undefined;
+      const item = pending?._tombstone ? entry : overlayPendingEdit(entry, pending);
+      return item
+        ? {
+            entry: item as DataEntity,
+            effectiveVersion,
+            deleted: !!deleted || !!pending?._tombstone,
+          }
+        : null;
+    })
+    .filter(
+      (
         item,
-        pendingSubset[item.id] as Partial<typeof item> & { _tombstone?: boolean; _isNew?: boolean },
-      ),
-    )
-    .filter((item): item is DataEntity => item !== null);
+      ): item is {
+        entry: DataEntity;
+        effectiveVersion: typeof gameVersion;
+        deleted: boolean;
+      } => item !== null,
+    );
 
   const newItems = Object.values(pendingSubset).filter(
     (item) => item._isNew && !item._tombstone,
   ) as DataEntity[];
-  compiledItems.push(...newItems);
+  compiledItems.push(
+    ...newItems.map((entry) => ({ entry, effectiveVersion: gameVersion, deleted: false })),
+  );
 
   let displayItems = compiledItems;
   if (customOnly) {
-    displayItems = compiledItems.filter((item) => {
+    displayItems = compiledItems.filter(({ entry: item, effectiveVersion, deleted }) => {
+      if (deleted) return true;
       const isSavedNew =
         type === 'product'
-          ? !isBaselineProduct(item.id)
+          ? !isBaselineProduct(item.id, effectiveVersion)
           : type === 'machine'
-            ? !isBaselineMachine(item.id)
-            : !isBaselineResearch(item.id);
-      const isNew = !!(pendingSubset[item.id]?._isNew || isSavedNew);
-      const isPending = !!(
-        pendingSubset[item.id] &&
-        !pendingSubset[item.id]?._isNew &&
-        !pendingSubset[item.id]?._tombstone
-      );
+            ? !isBaselineMachine(item.id, effectiveVersion)
+            : !isBaselineResearch(item.id, effectiveVersion);
+      const pending = effectiveVersion === gameVersion ? pendingSubset[item.id] : undefined;
+      const isNew = !!(pending?._isNew || isSavedNew);
+      const isPending = !!(pending && !pending._isNew && !pending._tombstone);
       const isModified =
         dbVersion !== -1
           ? type === 'product'
-            ? hasProductOverride(item.id)
+            ? !isSavedNew && hasProductOverride(item.id, effectiveVersion)
             : type === 'machine'
-              ? hasMachineOverride(item.id)
-              : hasResearchOverride(item.id)
+              ? !isSavedNew && hasMachineOverride(item.id, effectiveVersion)
+              : !isSavedNew && hasResearchOverride(item.id, effectiveVersion)
           : false;
-
       return isNew || isPending || isModified;
     });
   }
@@ -101,10 +124,15 @@ export function GenericDataList({ type, selectedId, onSelect }: GenericDataListP
   const query = searchQuery.toLowerCase().trim();
   const filteredItems = displayItems.filter((item) => {
     if (!query) return true;
-    return item.id.toLowerCase().includes(query) || item.name.toLowerCase().includes(query);
+    return (
+      item.entry.id.toLowerCase().includes(query) || item.entry.name.toLowerCase().includes(query)
+    );
   });
 
-  filteredItems.sort((a, b) => a.id.localeCompare(b.id));
+  filteredItems.sort((a, b) => {
+    if (a.deleted !== b.deleted) return a.deleted ? 1 : -1;
+    return a.entry.id.localeCompare(b.entry.id);
+  });
 
   const handleAddNew = () => {
     if (isTutorialActive() && !canPerformTutorialAction({ type: 'data-add', entity: type })) {
@@ -143,6 +171,12 @@ export function GenericDataList({ type, selectedId, onSelect }: GenericDataListP
   const labelPlural =
     type === 'product' ? 'products' : type === 'machine' ? 'machines' : 'researches';
   const labelSingle = type === 'product' ? 'Product' : type === 'machine' ? 'Machine' : 'Research';
+  const restoreDeleted =
+    type === 'product'
+      ? restoreProductDefault
+      : type === 'machine'
+        ? restoreMachineDefault
+        : restoreResearchDefault;
 
   return (
     <div className={styles['sidebar-pane']}>
@@ -195,36 +229,38 @@ export function GenericDataList({ type, selectedId, onSelect }: GenericDataListP
       </div>
 
       <div className={styles['list-viewport']}>
-        <VirtualList items={filteredItems} itemHeight={44} height={460} getKey={(item) => item.id}>
-          {(item) => {
+        <VirtualList
+          items={filteredItems}
+          itemHeight={44}
+          height={460}
+          getKey={(item) => item.entry.id}
+        >
+          {({ entry: item, effectiveVersion, deleted }) => {
             const isSelected = selectedId === item.id;
+            const pending = effectiveVersion === gameVersion ? pendingSubset[item.id] : undefined;
             const isSavedNew =
               type === 'product'
-                ? !isBaselineProduct(item.id)
+                ? !isBaselineProduct(item.id, effectiveVersion)
                 : type === 'machine'
-                  ? !isBaselineMachine(item.id)
-                  : !isBaselineResearch(item.id);
-            const isNew = !!(pendingSubset[item.id]?._isNew || isSavedNew);
-            const isPending = !!(
-              pendingSubset[item.id] &&
-              !pendingSubset[item.id]?._isNew &&
-              !pendingSubset[item.id]?._tombstone
-            );
+                  ? !isBaselineMachine(item.id, effectiveVersion)
+                  : !isBaselineResearch(item.id, effectiveVersion);
+            const isNew = !deleted && !!(pending?._isNew || isSavedNew);
+            const isPending = !!(pending && !pending._isNew && !pending._tombstone);
             const isModified =
-              dbVersion !== -1
+              !deleted && dbVersion !== -1
                 ? type === 'product'
-                  ? hasProductOverride(item.id)
+                  ? !isSavedNew && hasProductOverride(item.id, effectiveVersion)
                   : type === 'machine'
-                    ? hasMachineOverride(item.id)
-                    : hasResearchOverride(item.id)
+                    ? !isSavedNew && hasMachineOverride(item.id, effectiveVersion)
+                    : !isSavedNew && hasResearchOverride(item.id, effectiveVersion)
                 : false;
-
             return (
               <div
                 className={`${styles['list-item']} ${isSelected ? styles['is-selected'] : ''}`}
                 data-new={isNew ? 'true' : undefined}
                 data-modified={isModified ? 'true' : undefined}
                 data-pending={isPending ? 'true' : undefined}
+                data-deleted={deleted ? 'true' : undefined}
                 data-tutorial-data-row={`${type}:${item.id}`}
                 onClick={() => handleSelect(item.id)}
               >
@@ -235,6 +271,23 @@ export function GenericDataList({ type, selectedId, onSelect }: GenericDataListP
                   {isModified && !isPending && (
                     <span className={styles['badge-modified']}>Edited</span>
                   )}
+                  {deleted && <span className={styles['badge-deleted']}>Deleted</span>}
+                  {deleted && (
+                    <button
+                      className={styles['btn-return-deleted']}
+                      title={`Return ${labelSingle.toLowerCase()} in V${gameVersion}`}
+                      aria-label={`Return ${item.name}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void restoreDeleted(item.id);
+                      }}
+                    >
+                      <RotateCcw size={12} />
+                    </button>
+                  )}
+                  <span className={styles['badge-version']}>
+                    V{deleted ? gameVersion : (item.version ?? effectiveVersion)}
+                  </span>
                 </div>
                 <div className={styles['item-meta'] || ''}>
                   <div className={styles['item-id']}>{item.id}</div>

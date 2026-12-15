@@ -17,6 +17,7 @@ import {
   isTutorialActive,
 } from '../../../../stores/useTutorialStore';
 import styles from './RecipeNode.module.css';
+import type { GameVersion } from '../../../../data/gameVersions';
 
 interface RecipeNodeInfoProps {
   recipe: Recipe | undefined;
@@ -28,6 +29,11 @@ interface RecipeNodeInfoProps {
   isTarget?: boolean;
   machineCountConstraint?: MachineCountConstraint;
   nodeId: string;
+  gameVersion?: GameVersion;
+  currentGameVersion: GameVersion;
+  canUpdateVersion: boolean;
+  onUpdateVersion: () => void;
+  needsVersionMigration?: boolean;
 }
 
 export function RecipeNodeInfo({
@@ -40,10 +46,15 @@ export function RecipeNodeInfo({
   isTarget = false,
   machineCountConstraint,
   nodeId,
+  gameVersion,
+  currentGameVersion,
+  canUpdateVersion,
+  onUpdateVersion,
+  needsVersionMigration,
 }: RecipeNodeInfoProps) {
   const rateMode = useUIStore((s) => s.rateMode);
   const displayCycleTime = recipe ? getNormalizedCycleTime(recipe.cycle_time, rateMode) : 0;
-  const sr = recipe ? getSpecialRecipe(recipe.id) : undefined;
+  const sr = recipe ? getSpecialRecipe(recipe.id, gameVersion) : undefined;
   const pollutionMultiplier = sr?.pollutionIndependentOfMachineCount ? 1 : machineCount;
 
   const handleBtnClick = (e: React.MouseEvent) => {
@@ -62,6 +73,17 @@ export function RecipeNodeInfo({
   };
 
   const displayName = recipe?.name || 'Unknown Recipe';
+  const showUpdateBadge = gameVersion !== currentGameVersion && needsVersionMigration;
+  const titleClassName = [
+    styles['recipe-node-info__title'],
+    showUpdateBadge && isTarget
+      ? styles['recipe-node-info__title--target-and-update']
+      : isTarget
+        ? styles['recipe-node-info__title--right-badge']
+        : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   const constraintLabel = machineCountConstraint
     ? `Machine count ${machineCountConstraint.kind === 'locked' ? 'locked' : 'capped'} at ${formatMachineCount(machineCountConstraint.value)}`
     : undefined;
@@ -70,6 +92,25 @@ export function RecipeNodeInfo({
     <div className={styles['recipe-node-info']}>
       <div className={styles['recipe-node-info__badges']}>
         {isTarget && <div className={styles['recipe-node-info__target-badge']}>TARGET</div>}
+        {showUpdateBadge && (
+          <button
+            type="button"
+            className={`${styles['recipe-node-info__migration-badge']} nodrag`}
+            title={
+              canUpdateVersion
+                ? `Update this recipe node to V${currentGameVersion}.`
+                : 'This recipe is not available in the selected game version.'
+            }
+            aria-label={`Update recipe node to V${currentGameVersion}`}
+            disabled={!canUpdateVersion}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (canUpdateVersion) onUpdateVersion();
+            }}
+          >
+            <span aria-hidden="true">↻</span>
+          </button>
+        )}
       </div>
       {receivedTemp !== undefined && receivedTemp !== null && (
         <div className={styles['recipe-node-info__temp-badge-anchor']}>
@@ -85,7 +126,7 @@ export function RecipeNodeInfo({
       >
         <Ellipsis size={14} />
       </button>
-      <div className={styles['recipe-node-info__title']}>{displayName}</div>
+      <div className={titleClassName}>{displayName}</div>
 
       <div className={styles['recipe-node-info__stats']}>
         <div className={styles['recipe-node-info__col--left']}>

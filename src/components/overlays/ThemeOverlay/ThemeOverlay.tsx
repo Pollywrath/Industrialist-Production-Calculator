@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Palette, RotateCcw, Undo2, X } from 'lucide-react';
+import { Check, Palette, RotateCcw, Undo2, X } from 'lucide-react';
 import { useUIStore } from '../../../stores/useUIStore';
 import {
   DEFAULT_EDGE_LINE_STYLE,
@@ -91,7 +91,15 @@ function RendererOption({
     >
       <span className={styles['renderer-option-top']}>
         <span className={styles['renderer-option-label']}>{label}</span>
-        <span className={styles['renderer-option-status']}>{status}</span>
+        <span className={styles['renderer-option-indicators']}>
+          {selected && (
+            <span className={styles['renderer-option-selected']}>
+              <Check size={12} aria-hidden="true" />
+              Selected
+            </span>
+          )}
+          <span className={styles['renderer-option-status']}>{status}</span>
+        </span>
       </span>
       <span className={styles['renderer-option-description']}>{description}</span>
     </button>
@@ -207,6 +215,7 @@ const ADVANCED_GROUPS: VariableGroupConfig[] = [
       { name: '--theme-color-error', label: 'Error' },
       { name: '--theme-color-success-translucent', label: 'Success Background Tint' },
       { name: '--theme-color-warning-translucent', label: 'Warning Background Tint' },
+      { name: '--theme-color-node-warning-bg', label: 'Incompatible Node Background' },
       { name: '--theme-color-error-translucent', label: 'Error Background Tint' },
       { name: '--theme-color-confirm-success', label: 'Confirm Dialog Success' },
       { name: '--theme-color-confirm-info', label: 'Confirm Dialog Info' },
@@ -389,9 +398,30 @@ function sourceAttributionLabel(sourceUrl: string): string {
   }
 }
 
-function hasStoredColorOverrides(): boolean {
-  const overrides = loadThemeOverrides();
-  return Object.keys(overrides).some((name) => name.startsWith('--theme-color-'));
+function normalizeThemeValue(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function getDefaultPresetValue(variable: ThemeVariableDefinition): string {
+  const defaultPreset = THEME_PRESETS.find((preset) => preset.id === 'default');
+  return defaultPreset?.overrides[variable.name] ?? variable.defaultValue;
+}
+
+function findMatchingPresetId(
+  variables: ThemeVariableDefinition[],
+  overrides: Record<string, string>,
+): string | null {
+  const colorVariables = variables.filter((variable) => variable.category === 'color');
+
+  return (
+    THEME_PRESETS.find((preset) =>
+      colorVariables.every((variable) => {
+        const effectiveValue = overrides[variable.name] ?? getDefaultPresetValue(variable);
+        const presetValue = preset.overrides[variable.name] ?? variable.defaultValue;
+        return normalizeThemeValue(effectiveValue) === normalizeThemeValue(presetValue);
+      }),
+    )?.id ?? null
+  );
 }
 
 function VariableRow({
@@ -501,7 +531,7 @@ function ThemeOverlayModal() {
     'presets',
   );
   const [activePresetId, setActivePresetId] = useState<string | null>(() =>
-    hasStoredColorOverrides() ? null : 'default',
+    findMatchingPresetId(variables, loadThemeOverrides()),
   );
   const lineStyle = useEdgeThemeStore((s) => s.lineStyle);
   const pathStyle = useEdgeThemeStore((s) => s.pathStyle);
@@ -540,9 +570,16 @@ function ThemeOverlayModal() {
 
   const colorVariables = variables.filter((variable) => variable.category === 'color');
 
-  const hasColorOverrides = colorVariables.some((variable) => variable.name in overrides);
+  const getValueFor = (variable: ThemeVariableDefinition): string =>
+    overrides[variable.name] ?? getDefaultPresetValue(variable);
+
+  const hasColorCustomizations = colorVariables.some(
+    (variable) =>
+      normalizeThemeValue(getValueFor(variable)) !==
+      normalizeThemeValue(getDefaultPresetValue(variable)),
+  );
   const hasEdgeOverrides = hasCustomEdgeStyleSettings({ lineStyle, pathStyle, animationStyle });
-  const hasCustomizations = hasColorOverrides || hasEdgeOverrides;
+  const hasCustomizations = hasColorCustomizations || hasEdgeOverrides;
   const colorVariableNames = colorVariables.map((variable) => variable.name);
 
   const groupedColorVariables: VariableGroup[] = (() => {
@@ -606,19 +643,16 @@ function ThemeOverlayModal() {
   const darkPresets = THEME_PRESETS.filter((preset) => preset.mode === 'dark');
   const lightPresets = THEME_PRESETS.filter((preset) => preset.mode === 'light');
 
-  const getValueFor = (variable: ThemeVariableDefinition): string =>
-    overrides[variable.name] ?? variable.defaultValue;
-
   const applyValue = (name: string, nextValue: string) => {
     const nextOverrides = setThemeVariableOverride(name, nextValue);
     setOverrides(nextOverrides);
-    setActivePresetId(null);
+    setActivePresetId(findMatchingPresetId(variables, nextOverrides));
   };
 
   const resetOne = (name: string) => {
     const nextOverrides = resetThemeVariableOverride(name);
     setOverrides(nextOverrides);
-    setActivePresetId(null);
+    setActivePresetId(findMatchingPresetId(variables, nextOverrides));
   };
 
   const applyPreset = (preset: ThemePreset) => {

@@ -116,6 +116,11 @@
   padding-left: 13px;
 }
 
+.list-item[data-deleted='true'] {
+  color: var(--theme-color-text-dim);
+  background: color-mix(in srgb, var(--theme-color-error) 7%, transparent);
+}
+
 .item-row-header {
   display: flex;
   justify-content: space-between;
@@ -125,7 +130,9 @@
 
 .badge-new,
 .badge-modified,
-.badge-pending {
+.badge-pending,
+.badge-deleted,
+.badge-version {
   font-size: 8px;
   font-weight: 700;
   padding: 1px 4px;
@@ -150,6 +157,38 @@
   background: var(--theme-color-black);
   border: 1px solid var(--theme-color-warning);
   padding: 0 3px;
+}
+
+.badge-deleted {
+  color: var(--theme-color-white);
+  background: var(--theme-color-error);
+}
+
+.btn-return-deleted {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  color: var(--theme-color-success);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--theme-color-border-light);
+  border-radius: 3px;
+}
+
+.btn-return-deleted:hover {
+  color: var(--theme-color-white);
+  background: var(--theme-color-success);
+}
+
+.badge-version {
+  color: var(--theme-color-text-dim);
+  background: var(--theme-color-secondary);
+  border: 1px solid var(--theme-color-border-light);
+  flex-shrink: 0;
 }
 
 .item-name {
@@ -227,6 +266,10 @@
 }
 
 .form-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
   border-bottom: 1px solid var(--theme-color-border-light);
   padding-bottom: 12px;
 }
@@ -237,6 +280,34 @@
   color: var(--theme-color-text-primary);
   text-transform: uppercase;
   letter-spacing: 0.5px;
+}
+
+.form-version-control {
+  display: grid;
+  grid-template-columns: auto minmax(90px, 120px);
+  align-items: center;
+  gap: 4px 8px;
+  flex-shrink: 0;
+}
+
+.form-version-select {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 8px;
+  color: var(--theme-color-text-primary);
+  background: var(--theme-color-secondary);
+  border: 1px solid var(--theme-color-border-light);
+  border-radius: 4px;
+}
+
+.missing-version-entry {
+  padding: 12px;
+  color: var(--theme-color-text-dim);
+  background: var(--theme-color-secondary);
+  border: 1px solid var(--theme-color-border-light);
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .form-body {

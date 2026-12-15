@@ -9,6 +9,7 @@ import {
 import { useDataStore } from '../../../stores/useDataStore';
 import { useFlowResultStore } from '../../../stores/useFlowResultStore';
 import { useFlowStore } from '../../../stores/useFlowStore';
+import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore';
 import { useUIStore } from '../../../stores/useUIStore';
 import { getNormalizedCycleTime } from '../../../utils/recipeComputation';
 import { getRecipeEntryProductId } from '../../../utils/handleTypes';
@@ -23,6 +24,7 @@ import {
 } from '../../../types/nodes';
 import styles from './EdgeInfoPopup.module.css';
 import { getCanvasAdapter } from '../../../canvas/canvasAdapterApi';
+import { addProductVersionLabel } from '../../../utils/productVersionLabel';
 
 interface EdgeInfoPopupProps {
   edgeId: string;
@@ -79,6 +81,7 @@ export function EdgeInfoPopup({ edgeId, anchorX, anchorY, onDismiss }: EdgeInfoP
   const resultDataDbVersion = useFlowResultStore((state) => state.dataDbVersion);
   const dataDbVersion = useDataStore((state) => state.dbVersion);
   const rateMode = useUIStore((state) => state.rateMode);
+  const currentGameVersion = useGlobalSettingsStore((state) => state.settings.gameVersion);
   const popupRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -138,20 +141,58 @@ export function EdgeInfoPopup({ edgeId, anchorX, anchorY, onDismiss }: EdgeInfoP
 
   const sourceRecipe = isFresh
     ? (nodeRecipes[source.node.id] ??
-      resolveActiveRecipe(source.node.data.recipeId, source.node.data.settings, source.node.id) ??
-      getRecipe(source.node.data.recipeId))
-    : (resolveActiveRecipe(source.node.data.recipeId, source.node.data.settings, source.node.id) ??
-      getRecipe(source.node.data.recipeId));
+      resolveActiveRecipe(
+        source.node.data.recipeId,
+        source.node.data.settings,
+        source.node.id,
+        undefined,
+        {
+          gameVersion: source.node.data.gameVersion,
+        },
+      ) ??
+      getRecipe(source.node.data.recipeId, source.node.data.gameVersion))
+    : (resolveActiveRecipe(
+        source.node.data.recipeId,
+        source.node.data.settings,
+        source.node.id,
+        undefined,
+        {
+          gameVersion: source.node.data.gameVersion,
+        },
+      ) ?? getRecipe(source.node.data.recipeId, source.node.data.gameVersion));
   const targetRecipe = isFresh
     ? (nodeRecipes[target.node.id] ??
-      resolveActiveRecipe(target.node.data.recipeId, target.node.data.settings, target.node.id) ??
-      getRecipe(target.node.data.recipeId))
-    : (resolveActiveRecipe(target.node.data.recipeId, target.node.data.settings, target.node.id) ??
-      getRecipe(target.node.data.recipeId));
-  const sourceMachineData = sourceRecipe ? getMachine(sourceRecipe.machine_id) : undefined;
-  const targetMachineData = targetRecipe ? getMachine(targetRecipe.machine_id) : undefined;
-  const sourceMachine = sourceRecipe ? getMachineName(sourceRecipe.machine_id) : 'Unknown machine';
-  const targetMachine = targetRecipe ? getMachineName(targetRecipe.machine_id) : 'Unknown machine';
+      resolveActiveRecipe(
+        target.node.data.recipeId,
+        target.node.data.settings,
+        target.node.id,
+        undefined,
+        {
+          gameVersion: target.node.data.gameVersion,
+        },
+      ) ??
+      getRecipe(target.node.data.recipeId, target.node.data.gameVersion))
+    : (resolveActiveRecipe(
+        target.node.data.recipeId,
+        target.node.data.settings,
+        target.node.id,
+        undefined,
+        {
+          gameVersion: target.node.data.gameVersion,
+        },
+      ) ?? getRecipe(target.node.data.recipeId, target.node.data.gameVersion));
+  const sourceMachineData = sourceRecipe
+    ? getMachine(sourceRecipe.machine_id, source.node.data.gameVersion)
+    : undefined;
+  const targetMachineData = targetRecipe
+    ? getMachine(targetRecipe.machine_id, target.node.data.gameVersion)
+    : undefined;
+  const sourceMachine = sourceRecipe
+    ? getMachineName(sourceRecipe.machine_id, source.node.data.gameVersion)
+    : 'Unknown machine';
+  const targetMachine = targetRecipe
+    ? getMachineName(targetRecipe.machine_id, target.node.data.gameVersion)
+    : 'Unknown machine';
   const resolvedProductId = isFresh
     ? resolvedProducts[buildHandleId(source.node.id, 'output', source.portIndex)]
     : undefined;
@@ -168,6 +209,13 @@ export function EdgeInfoPopup({ edgeId, anchorX, anchorY, onDismiss }: EdgeInfoP
   const sourceTierStyle = {
     '--machine-tier-color': getTierColor(sourceMachineData?.tier),
   } as CSSProperties;
+  const productName = productId
+    ? addProductVersionLabel(
+        getProductName(productId, source.node.data.gameVersion),
+        source.node.data.gameVersion,
+        currentGameVersion,
+      )
+    : 'Unknown product';
   const targetTierStyle = {
     '--machine-tier-color': getTierColor(targetMachineData?.tier),
   } as CSSProperties;
@@ -186,11 +234,8 @@ export function EdgeInfoPopup({ edgeId, anchorX, anchorY, onDismiss }: EdgeInfoP
           {scaledFlow === null ? '—' : `${formatQuantity(scaledFlow)}${getRateSuffix(rateMode)}`}
         </span>
         <span className={styles['edge-info-popup__divider']} aria-hidden="true" />
-        <strong
-          className={styles['edge-info-popup__product']}
-          title={productId ? getProductName(productId) : 'Unknown product'}
-        >
-          {productId ? getProductName(productId) : 'Unknown product'}
+        <strong className={styles['edge-info-popup__product']} title={productName}>
+          {productName}
         </strong>
       </div>
       <div className={styles['edge-info-popup__machines']}>

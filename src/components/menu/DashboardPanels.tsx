@@ -16,7 +16,18 @@ import { useFlowStore } from '../../stores/useFlowStore';
 import { useFlowResultStore } from '../../stores/useFlowResultStore';
 import { useDataStore } from '../../stores/useDataStore';
 import { useGlobalSettingsStore } from '../../stores/useGlobalSettingsStore';
-import { GAME_MONTHS, type GameMonth } from '../../types/globalSettings';
+import {
+  GAME_VERSIONS,
+  GAME_MONTHS,
+  type GameDifficulty,
+  type GameMonth,
+} from '../../types/globalSettings';
+import type { GameVersion } from '../../data/gameVersions';
+import {
+  getDifficultyOptionsForVersion,
+  getDifficultyRulesForVersion,
+} from '../../data/versionManifest';
+import { resolveActiveRecipe } from '../../data/lookup';
 import { useDashboardStore, initDashboardStore } from '../../stores/useDashboardStore';
 import { isGroupNode, isRecipeNode } from '../../types/nodes';
 import {
@@ -38,11 +49,15 @@ import {
 } from '../../stores/useTutorialStore';
 import styles from './DashboardPanels.module.css';
 import { getCanvasAdapter, getCanvasNodeCenter } from '../../canvas/canvasAdapterApi';
+import { isAppConnectionValid } from '../../canvas/connectionValidation';
+import { addProductVersionLabel } from '../../utils/productVersionLabel';
+import { requiresManualRecipeNodeVersionUpdate } from '../../utils/recipeNodeVersion';
 
 interface DiagnosticVirtualItem {
   key: string;
   type: 'header' | 'node';
   productId: string;
+  gameVersion: GameVersion;
   productName: string;
   rate: number;
   nodeId?: string;
@@ -94,10 +109,72 @@ export function DashboardPanels() {
       : null;
 
   const globalPollution = useGlobalSettingsStore((s) => s.settings.global_pollution);
+  const gameVersion = useGlobalSettingsStore((s) => s.settings.gameVersion);
   const currentMonth = useGlobalSettingsStore((s) => s.settings.current_month);
   const difficulty = useGlobalSettingsStore((s) => s.settings.difficulty);
+  const oreNodesEnabled = useGlobalSettingsStore((s) => s.settings.oreNodesEnabled);
+  const showVariantLimited = useGlobalSettingsStore((s) => s.settings.showVariantLimited);
+  const difficultyRules = getDifficultyRulesForVersion(gameVersion, difficulty);
+  const effectiveOreNodesEnabled =
+    difficultyRules.worldSettings.forced.oreNodesEnabled ?? oreNodesEnabled;
+  const forceShowVariantLimited =
+    difficultyRules.machineAccess.forceVariantsAndLimited ||
+    difficultyRules.machineAccess.allMachinesAvailable;
+  const effectiveShowVariantLimited = showVariantLimited || forceShowVariantLimited;
   const setGlobalPollution = useGlobalSettingsStore((s) => s.setGlobalPollution);
   const setCurrentMonth = useGlobalSettingsStore((s) => s.setCurrentMonth);
+  const setDifficulty = useGlobalSettingsStore((s) => s.setDifficulty);
+  const setOreNodesEnabled = useGlobalSettingsStore((s) => s.setOreNodesEnabled);
+  const setShowVariantLimited = useGlobalSettingsStore((s) => s.setShowVariantLimited);
+  const setGameVersion = useGlobalSettingsStore((s) => s.setGameVersion);
+
+  const handleGameVersionChange = (targetVersion: GameVersion) => {
+    const flowStore = useFlowStore.getState();
+    const nextNodes = flowStore.nodes.map((node) => {
+      if (!isRecipeNode(node)) return node;
+      const sourceVersion = node.data.gameVersion;
+      const currentRecipe = resolveActiveRecipe(
+        node.data.recipeId,
+        node.data.settings,
+        node.id,
+        undefined,
+        { gameVersion: sourceVersion },
+      );
+      const targetRecipe = resolveActiveRecipe(
+        node.data.recipeId,
+        node.data.settings,
+        node.id,
+        undefined,
+        { gameVersion: targetVersion },
+      );
+      const needsManualVersionUpdate =
+        !currentRecipe ||
+        !targetRecipe ||
+        requiresManualRecipeNodeVersionUpdate(node, targetVersion);
+
+      return {
+        ...node,
+        data: {
+          ...node.data,
+          gameVersion: needsManualVersionUpdate ? sourceVersion : targetVersion,
+          needsVersionMigration: needsManualVersionUpdate,
+        },
+      };
+    });
+    const recipeEdges = flowStore.edges.filter((edge) => !edge.id.startsWith('proxy-'));
+    const compatibleEdges = recipeEdges.filter((edge) =>
+      isAppConnectionValid(edge, {
+        nodes: nextNodes,
+        edges: recipeEdges,
+        excludeEdgeId: edge.id,
+      }),
+    );
+    flowStore.runTransaction(() => {
+      setGameVersion(targetVersion);
+      flowStore.setNodesAndEdges(nextNodes, compatibleEdges);
+    });
+    useDashboardStore.getState().recompute();
+  };
 
   const {
     mvUse,
@@ -173,11 +250,13 @@ export function DashboardPanels() {
 
   const flatDeficiencies: DiagnosticVirtualItem[] = [];
   deficienciesMap.forEach((group) => {
-    const isExpanded = expandedProducts.has(`def-${group.productId}`);
+    const expandedKey = `def-${group.gameVersion}-${group.productId}`;
+    const isExpanded = expandedProducts.has(expandedKey);
     flatDeficiencies.push({
-      key: `def-header-${group.productId}`,
+      key: `def-header-${group.gameVersion}-${group.productId}`,
       type: 'header',
       productId: group.productId,
+      gameVersion: group.gameVersion,
       productName: group.productName,
       rate: group.totalRate,
       isExpanded,
@@ -185,9 +264,10 @@ export function DashboardPanels() {
     if (isExpanded) {
       group.nodes.forEach((n) => {
         flatDeficiencies.push({
-          key: `def-node-${group.productId}-${n.nodeId}`,
+          key: `def-node-${group.gameVersion}-${group.productId}-${n.nodeId}`,
           type: 'node',
           productId: group.productId,
+          gameVersion: group.gameVersion,
           productName: group.productName,
           rate: n.rate,
           nodeId: n.nodeId,
@@ -199,11 +279,13 @@ export function DashboardPanels() {
 
   const flatExcesses: DiagnosticVirtualItem[] = [];
   excessesMap.forEach((group) => {
-    const isExpanded = expandedProducts.has(`exc-${group.productId}`);
+    const expandedKey = `exc-${group.gameVersion}-${group.productId}`;
+    const isExpanded = expandedProducts.has(expandedKey);
     flatExcesses.push({
-      key: `exc-header-${group.productId}`,
+      key: `exc-header-${group.gameVersion}-${group.productId}`,
       type: 'header',
       productId: group.productId,
+      gameVersion: group.gameVersion,
       productName: group.productName,
       rate: group.totalRate,
       isExpanded,
@@ -212,9 +294,10 @@ export function DashboardPanels() {
     if (isExpanded) {
       group.nodes.forEach((n) => {
         flatExcesses.push({
-          key: `exc-node-${group.productId}-${n.nodeId}`,
+          key: `exc-node-${group.gameVersion}-${group.productId}-${n.nodeId}`,
           type: 'node',
           productId: group.productId,
+          gameVersion: group.gameVersion,
           productName: group.productName,
           rate: n.rate,
           nodeId: n.nodeId,
@@ -384,7 +467,7 @@ export function DashboardPanels() {
         >
           <span className={styles['panel-header-title']}>
             <AlertTriangle className={styles['panel-header-icon']} size={12} />
-            More Stats
+            Flow Stats
           </span>
           {isExtendedMinimized ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
         </button>
@@ -411,7 +494,7 @@ export function DashboardPanels() {
                             handleDiagnosticHeaderClick(
                               'deficiency',
                               item.productId,
-                              `def-${item.productId}`,
+                              `def-${item.gameVersion}-${item.productId}`,
                             )
                           }
                           data-tutorial-diagnostic-status="deficiency"
@@ -424,7 +507,11 @@ export function DashboardPanels() {
                               <ChevronRight size={10} />
                             )}
                             <span className={styles['diagnostic-product-name']}>
-                              {item.productName}
+                              {addProductVersionLabel(
+                                item.productName,
+                                item.gameVersion,
+                                gameVersion,
+                              )}
                             </span>
                           </div>
                           <div className={styles['diagnostic-header-right']}>
@@ -483,7 +570,7 @@ export function DashboardPanels() {
                             handleDiagnosticHeaderClick(
                               'excess',
                               item.productId,
-                              `exc-${item.productId}`,
+                              `exc-${item.gameVersion}-${item.productId}`,
                             )
                           }
                           data-tutorial-diagnostic-status="excess"
@@ -496,7 +583,11 @@ export function DashboardPanels() {
                               <ChevronRight size={10} />
                             )}
                             <span className={styles['diagnostic-product-name']}>
-                              {item.productName}
+                              {addProductVersionLabel(
+                                item.productName,
+                                item.gameVersion,
+                                gameVersion,
+                              )}
                             </span>
                           </div>
                           <div className={styles['diagnostic-header-right']}>
@@ -556,7 +647,7 @@ export function DashboardPanels() {
         >
           <span className={styles['panel-header-title']}>
             <Activity className={styles['panel-header-icon']} size={12} />
-            Global Settings
+            World Settings
           </span>
           {isGlobalSettingsMinimized ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
         </button>
@@ -564,18 +655,100 @@ export function DashboardPanels() {
         {!isGlobalSettingsMinimized && (
           <div className={styles['panel-body']}>
             <div className={styles['global-var-group']}>
+              <label className={styles['global-var-label']} htmlFor="world-game-version">
+                Game Version
+              </label>
+              <div className={styles['global-var-control']}>
+                <select
+                  id="world-game-version"
+                  className={styles['global-var-input']}
+                  value={gameVersion}
+                  onChange={(event) => handleGameVersionChange(event.target.value as GameVersion)}
+                >
+                  {GAME_VERSIONS.map((version) => (
+                    <option key={version.id} value={version.id}>
+                      {version.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className={styles['global-var-group']}>
+              <label className={styles['global-var-label']} htmlFor="world-difficulty">
+                Difficulty
+              </label>
+              <div className={styles['global-var-control']}>
+                <select
+                  id="world-difficulty"
+                  className={styles['global-var-input']}
+                  value={difficulty}
+                  onChange={(event) => {
+                    useFlowStore.getState().runTransaction(() => {
+                      setDifficulty(event.target.value as GameDifficulty);
+                    });
+                    useDashboardStore.getState().recompute();
+                  }}
+                >
+                  {getDifficultyOptionsForVersion(gameVersion).map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className={styles['global-var-group']}>
+              <div className={styles['global-var-control']}>
+                <label className={styles['global-var-toggle']}>
+                  <input
+                    type="checkbox"
+                    checked={effectiveOreNodesEnabled}
+                    disabled={difficultyRules.worldSettings.forced.oreNodesEnabled !== undefined}
+                    onChange={(event) =>
+                      useFlowStore
+                        .getState()
+                        .runTransaction(() => setOreNodesEnabled(event.target.checked))
+                    }
+                  />
+                  <span>Ore Nodes</span>
+                </label>
+              </div>
+            </div>
+
+            <div className={styles['global-var-group']}>
+              <div className={styles['global-var-control']}>
+                <label className={styles['global-var-toggle']}>
+                  <input
+                    type="checkbox"
+                    checked={effectiveShowVariantLimited}
+                    disabled={forceShowVariantLimited}
+                    onChange={(event) =>
+                      useFlowStore
+                        .getState()
+                        .runTransaction(() => setShowVariantLimited(event.target.checked))
+                    }
+                  />
+                  <span>Variant &amp; Limited Machines</span>
+                </label>
+              </div>
+            </div>
+
+            <div className={styles['global-var-group']}>
               <span className={styles['global-var-label']}>Global Pollution</span>
               <div className={styles['global-var-control']}>
                 {(() => {
-                  const isImpossible = difficulty === 'impossible' || difficulty === 'impossible2';
+                  const minimumPollution = difficultyRules.worldSettings.minimumGlobalPollution;
                   return (
                     <ValidatedNumberInput
                       value={globalPollution}
                       onChange={setGlobalPollution}
+                      onFocus={() => useFlowStore.getState().beginTransaction()}
+                      onBlur={() => useFlowStore.getState().endTransaction()}
                       defaultValue={1}
                       allowDecimals={true}
-                      allowNegatives={!isImpossible}
-                      min={isImpossible ? 0 : undefined}
+                      allowNegatives={minimumPollution === null}
+                      min={minimumPollution ?? undefined}
                       step="any"
                       className={styles['global-var-input']}
                     />
@@ -593,7 +766,11 @@ export function DashboardPanels() {
                   id="current-game-month"
                   className={styles['global-var-input']}
                   value={currentMonth}
-                  onChange={(event) => setCurrentMonth(event.target.value as GameMonth)}
+                  onChange={(event) =>
+                    useFlowStore
+                      .getState()
+                      .runTransaction(() => setCurrentMonth(event.target.value as GameMonth))
+                  }
                 >
                   {GAME_MONTHS.map((month) => (
                     <option key={month} value={month}>

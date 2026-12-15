@@ -11,15 +11,16 @@ import {
   type MachineCountBasis,
 } from '../solver/optimizationConfig';
 
-const STORAGE_KEY = 'industrialist_optimization_config_v4';
+const STORAGE_KEY = 'industrialist_optimization_config_v5';
 const LEGACY_STORAGE_KEYS = [
+  'industrialist_optimization_config_v4',
   'industrialist_optimization_config_v3',
   'industrialist_optimization_config_v2',
   'industrialist_optimization_config_v1',
 ] as const;
 
 interface PersistedOptimizationConfiguration {
-  version: 4;
+  version: 5;
   mode: OptimizationMode;
   modes: Record<OptimizationMode, OptimizationModeConfiguration>;
 }
@@ -34,6 +35,16 @@ interface OptimizationConfigState extends OptimizationConfiguration {
 
 function cloneDefaultModeConfigurations(): Record<OptimizationMode, OptimizationModeConfiguration> {
   return structuredClone(DEFAULT_OPTIMIZATION_MODE_CONFIGURATIONS);
+}
+
+function toModeConfiguration(
+  configuration: OptimizationConfiguration,
+): OptimizationModeConfiguration {
+  return {
+    machineCountBasis: configuration.machineCountBasis,
+    metrics: configuration.metrics,
+    metricOrder: configuration.metricOrder,
+  };
 }
 
 function loadConfiguration(): Omit<
@@ -59,7 +70,7 @@ function loadConfiguration(): Omit<
     const parsed = JSON.parse(stored) as Record<string, unknown>;
     const rawModes = parsed.modes as Record<string, Record<string, unknown>> | undefined;
     const modeConfigurations =
-      parsed.version === 4 && rawModes
+      (parsed.version === 5 || parsed.version === 4) && rawModes
         ? {
             ratios: sanitizeOptimizationConfiguration({
               ...(rawModes.ratios ?? {}),
@@ -74,40 +85,28 @@ function loadConfiguration(): Omit<
 
     if (modeConfigurations) {
       const sanitizedModes: Record<OptimizationMode, OptimizationModeConfiguration> = {
-        ratios: {
-          machineCountBasis: modeConfigurations.ratios.machineCountBasis,
-          metrics: modeConfigurations.ratios.metrics,
-          metricOrder: modeConfigurations.ratios.metricOrder,
-        },
-        autocomplete: {
-          machineCountBasis: modeConfigurations.autocomplete.machineCountBasis,
-          metrics: modeConfigurations.autocomplete.metrics,
-          metricOrder: modeConfigurations.autocomplete.metricOrder,
-        },
+        ratios: toModeConfiguration(modeConfigurations.ratios),
+        autocomplete: toModeConfiguration(modeConfigurations.autocomplete),
       };
       const mode: OptimizationMode = parsed.mode === 'autocomplete' ? 'autocomplete' : 'ratios';
       return {
-        version: 4,
+        version: 5,
         mode,
         ...sanitizedModes[mode],
         modeConfigurations: sanitizedModes,
       };
     }
-    const ratios = sanitizeOptimizationConfiguration({ ...parsed, mode: 'ratios' });
+    const legacyConfiguration = sanitizeOptimizationConfiguration(parsed);
+    const legacyModeConfigurations: Record<OptimizationMode, OptimizationModeConfiguration> = {
+      ...defaults,
+      [legacyConfiguration.mode]: toModeConfiguration(legacyConfiguration),
+    };
+    const mode = legacyConfiguration.mode;
     return {
-      version: 4,
-      mode: 'ratios',
-      machineCountBasis: ratios.machineCountBasis,
-      metrics: ratios.metrics,
-      metricOrder: ratios.metricOrder,
-      modeConfigurations: {
-        ratios: {
-          machineCountBasis: ratios.machineCountBasis,
-          metrics: ratios.metrics,
-          metricOrder: ratios.metricOrder,
-        },
-        autocomplete: defaults.autocomplete,
-      },
+      ...legacyConfiguration,
+      mode,
+      ...legacyModeConfigurations[mode],
+      modeConfigurations: legacyModeConfigurations,
     };
   } catch {
     return {
@@ -119,7 +118,7 @@ function loadConfiguration(): Omit<
 
 function snapshot(state: OptimizationConfigState): OptimizationConfiguration {
   return {
-    version: 4,
+    version: 5,
     mode: state.mode,
     machineCountBasis: state.machineCountBasis,
     metrics: state.metrics,
@@ -131,7 +130,7 @@ function persistConfiguration(
   state: Pick<OptimizationConfigState, 'mode' | 'modeConfigurations'>,
 ): void {
   const stored: PersistedOptimizationConfiguration = {
-    version: 4,
+    version: 5,
     mode: state.mode,
     modes: state.modeConfigurations,
   };

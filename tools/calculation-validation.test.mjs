@@ -11,7 +11,13 @@ const viteServer = await createServer({
 });
 const lookup = await viteServer.ssrLoadModule('/src/data/lookup.ts');
 await lookup.initializeDatabase();
+const versionManifest = await viteServer.ssrLoadModule('/src/data/versionManifest.ts');
+const { DEFAULT_GAME_VERSION, makeDataOverrideId } = await viteServer.ssrLoadModule(
+  '/src/data/gameVersions.ts',
+);
 const validation = await viteServer.ssrLoadModule('/src/utils/dataValidation.ts');
+const recipeAvailability = await viteServer.ssrLoadModule('/src/utils/recipeAvailability.ts');
+const researchRules = await viteServer.ssrLoadModule('/src/data/researchRules.ts');
 const propagator = await viteServer.ssrLoadModule('/src/solver/temperaturePropagator.ts');
 const solverPipeline = await viteServer.ssrLoadModule('/src/solver/solverPipeline.ts');
 const flowSolverHook = await viteServer.ssrLoadModule('/src/hooks/useFlowSolver.ts');
@@ -21,7 +27,7 @@ const freshness = await viteServer.ssrLoadModule('/src/utils/flowResultFreshness
 const idGenerator = await viteServer.ssrLoadModule('/src/utils/idGenerator.ts');
 
 after(async () => {
-  registry.setSpecialRecipeOverrides({}, []);
+  registry.setSpecialRecipeOverrides([]);
   await viteServer.close();
 });
 
@@ -49,9 +55,10 @@ function installDriftingSteamRecipe() {
   assert.ok(baseRecipe);
   assert.ok(originalSpecialRecipe);
 
-  registry.setSpecialRecipeOverrides(
+  registry.setSpecialRecipeOverrides([
     {
-      [recipeId]: {
+      id: makeDataOverrideId('special_recipe', recipeId, DEFAULT_GAME_VERSION),
+      data: {
         ...originalSpecialRecipe,
         settings: {
           drift_temp: { type: 'number', label: 'Drift temperature', default: 18 },
@@ -71,8 +78,7 @@ function installDriftingSteamRecipe() {
         }),
       },
     },
-    [],
-  );
+  ]);
 }
 
 function installAlternatingTemperatureCouplingRecipe() {
@@ -82,9 +88,10 @@ function installAlternatingTemperatureCouplingRecipe() {
   assert.ok(baseRecipe);
   assert.ok(originalSpecialRecipe);
 
-  registry.setSpecialRecipeOverrides(
+  registry.setSpecialRecipeOverrides([
     {
-      [recipeId]: {
+      id: makeDataOverrideId('special_recipe', recipeId, DEFAULT_GAME_VERSION),
+      data: {
         ...originalSpecialRecipe,
         settings: {
           role: {
@@ -128,13 +135,123 @@ function installAlternatingTemperatureCouplingRecipe() {
         },
       },
     },
-    [],
-  );
+  ]);
 }
 
 test('built-in database remains valid under finite, identity, and reference checks', () => {
   const result = validation.validateFullDatabase(products, machines, recipes, researches);
   assert.equal(result.valid, true, JSON.stringify(result, null, 2));
+});
+
+test('v1.1 machine additions use valid singular taxonomy and research references', () => {
+  const expectedNames = [
+    'Electric Radiator',
+    'Gas Compressor',
+    'Gas Condenser',
+    'Gas Cryogenic Plant',
+    'Gas Turbine Air Intake1',
+    'Gas Turbine Air Intake2',
+    'Gas Turbine Blades',
+    'Gas Turbine Combustion Chamber1',
+    'Gas Turbine Combustion Chamber2',
+    'Gas Turbine Exhaust',
+    'Gas Turbine Generator',
+    'Gas Turbine Heat Exchanger',
+    'Gas Turbine Large Compressor',
+    'Gas Turbine Medium Compressor',
+    'Turbo Expander',
+  ];
+  const v11Machines = lookup
+    .getAllMachines('1.1')
+    .filter((machine) => expectedNames.includes(machine.name));
+  const v11MachineIds = new Set(v11Machines.map((machine) => machine.id));
+  const v11ResearchIds = new Set(lookup.getAllResearches('1.1').map((research) => research.id));
+  const taxonomy = versionManifest.getTaxonomyForVersion('1.1');
+
+  assert.equal(v11Machines.length, expectedNames.length);
+  assert.deepEqual(v11Machines.map((machine) => machine.name).sort(), expectedNames.slice().sort());
+  assert.ok(taxonomy.Modular.includes('Gas Turbine'));
+  for (const machine of v11Machines) {
+    const result = validation.validateMachine(machine, v11ResearchIds, v11MachineIds, false, '1.1');
+    assert.equal(result.valid, true, `${machine.name}: ${JSON.stringify(result.errors)}`);
+  }
+});
+
+test('difficulty rules inherit by game version and consistently gate machines', () => {
+  const industrialDrill = lookup.getMachine('m_industrial_drill', '1.0');
+  assert.ok(industrialDrill);
+  const normalSettings = {
+    gameVersion: '1.0',
+    difficulty: 'normal',
+    unlockedResearchIds: [],
+    oreNodesEnabled: false,
+    showVariantLimited: false,
+    global_pollution: 10,
+    current_month: 'January',
+  };
+
+  assert.equal(recipeAvailability.isMachineAvailable(industrialDrill, normalSettings), false);
+  assert.equal(
+    recipeAvailability.isMachineAvailable(industrialDrill, {
+      ...normalSettings,
+      oreNodesEnabled: true,
+    }),
+    true,
+  );
+
+  const impossible2Rules = versionManifest.getDifficultyRulesForVersion('1.0', 'impossible2');
+  assert.equal(impossible2Rules.worldSettings.forced.oreNodesEnabled, true);
+  const impossible2Settings = {
+    ...normalSettings,
+    difficulty: 'impossible2',
+    oreNodesEnabled: true,
+  };
+  assert.equal(recipeAvailability.isMachineAvailable(industrialDrill, impossible2Settings), false);
+
+  const sandboxPlusSettings = {
+    ...normalSettings,
+    difficulty: 'sandbox_plus',
+    oreNodesEnabled: false,
+    showVariantLimited: false,
+  };
+  assert.equal(recipeAvailability.isMachineAvailable(industrialDrill, sandboxPlusSettings), true);
+  const limitedVariant = {
+    ...industrialDrill,
+    id: 'm_test_limited_variant',
+    variant: industrialDrill.id,
+    limited: true,
+    availability: undefined,
+  };
+  assert.equal(recipeAvailability.isMachineAvailable(limitedVariant, normalSettings), false);
+  assert.equal(recipeAvailability.isMachineAvailable(limitedVariant, sandboxPlusSettings), true);
+
+  const blockedV10 = researchRules.getBlockedResearchIdsForResearches(
+    '1.0',
+    'impossible2',
+    lookup.getAllResearches('1.0'),
+  );
+  const blockedV11 = researchRules.getBlockedResearchIdsForResearches(
+    '1.1',
+    'impossible2',
+    lookup.getAllResearches('1.1'),
+  );
+  assert.ok(blockedV10.has('s_production_advanced_copper_extraction'));
+  assert.ok(blockedV11.has('s_production_advanced_copper_extraction'));
+
+  const merelyLocked = lookup
+    .getAllMachines('1.0')
+    .find(
+      (machine) =>
+        machine.research &&
+        !blockedV10.has(machine.research) &&
+        !machine.availability?.requiresOreNodesEnabled,
+    );
+  assert.ok(merelyLocked);
+  assert.equal(
+    recipeAvailability.isMachineUnavailableByDifficulty(merelyLocked.id, impossible2Settings),
+    false,
+  );
+  assert.equal(recipeAvailability.isMachineAvailable(merelyLocked, impossible2Settings), false);
 });
 
 test('convergent temperature propagation reports its iteration count', () => {
@@ -374,6 +491,23 @@ test('numeric validators reject non-finite values while preserving the machine c
     );
   }
 
+  const validProduct = {
+    id: 'p_shc_validation',
+    name: 'SHC validation product',
+    sell_price: 0,
+    rp_multiplier: 1,
+    type: 'Fluid',
+    shc: 25,
+  };
+  assert.equal(validation.validateProduct(validProduct).valid, true);
+  for (const shc of [0, -1, Number.POSITIVE_INFINITY, Number.NaN]) {
+    assert.ok(
+      validation
+        .validateProduct({ ...validProduct, shc })
+        .errors.some((error) => error.field === 'shc'),
+    );
+  }
+
   const machine = machines.find((entry) => Number.isFinite(entry.cost) && entry.cost > 0);
   assert.ok(machine);
   assert.equal(validation.validateMachine(machine, researchIds, machineIds).valid, true);
@@ -400,6 +534,31 @@ test('numeric validators reject non-finite values while preserving the machine c
   const recipe = recipes.find((entry) => entry.id === 'r_steam_turbine_01');
   assert.ok(recipe);
   assert.equal(validation.validateRecipe(recipe, productIds, machineIds).valid, true);
+
+  const zeroRatePorts = {
+    ...recipe,
+    inputs: recipe.inputs.map((input, index) =>
+      index === 0 ? { ...input, quantity: 0, allowZeroQuantity: true } : input,
+    ),
+    outputs: recipe.outputs.map((output, index) =>
+      index === 0 ? { ...output, quantity: 0, allowZeroQuantity: true } : output,
+    ),
+  };
+  assert.equal(validation.validateRecipe(zeroRatePorts, productIds, machineIds).valid, true);
+  assert.ok(
+    validation
+      .validateRecipe(
+        {
+          ...zeroRatePorts,
+          inputs: zeroRatePorts.inputs.map((input, index) =>
+            index === 0 ? { ...input, allowZeroQuantity: false } : input,
+          ),
+        },
+        productIds,
+        machineIds,
+      )
+      .errors.some((error) => error.field === 'inputs[0].quantity'),
+  );
 
   const emptyPortMappings = {
     ...recipe,

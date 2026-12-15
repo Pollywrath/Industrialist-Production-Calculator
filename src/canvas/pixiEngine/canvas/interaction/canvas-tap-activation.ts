@@ -1,4 +1,5 @@
 export const CANVAS_TAP_SLOP_CSS_PX = 8;
+export const CANVAS_LONG_PRESS_MS = 500;
 
 interface Point {
   readonly x: number;
@@ -7,6 +8,7 @@ interface Point {
 
 interface PendingTapActivation {
   readonly start: Point;
+  readonly startedAt: number;
   readonly activate: () => void;
 }
 
@@ -15,7 +17,7 @@ export function createCanvasTapActivation() {
 
   return {
     begin(start: Point, activate: () => void) {
-      pending = { start: { x: start.x, y: start.y }, activate };
+      pending = { start: { x: start.x, y: start.y }, startedAt: performance.now(), activate };
     },
     cancel() {
       pending = null;
@@ -27,7 +29,12 @@ export function createCanvasTapActivation() {
 
       const distanceX = (point.x - current.start.x) * cssScaleX;
       const distanceY = (point.y - current.start.y) * cssScaleY;
-      if (Math.hypot(distanceX, distanceY) > CANVAS_TAP_SLOP_CSS_PX) return false;
+      if (
+        Math.hypot(distanceX, distanceY) > CANVAS_TAP_SLOP_CSS_PX ||
+        performance.now() - current.startedAt >= CANVAS_LONG_PRESS_MS
+      ) {
+        return false;
+      }
 
       return current.activate;
     },

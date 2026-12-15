@@ -367,6 +367,12 @@ bool parsePayloadArray(const double* payload, int payloadDoubleCount, NativeInpu
     error = "Native binary ratio payload version is unsupported.";
     return false;
   }
+  const int payloadHeaderDoubles = kBinaryPayloadHeaderDoubles;
+  const int payloadNodeDoubles = kBinaryPayloadNodeDoubles;
+  if (payloadDoubleCount < payloadHeaderDoubles) {
+    error = "Native binary ratio payload was shorter than its header.";
+    return false;
+  }
 
   int declaredDoubles = 0;
   int nodeCount = 0;
@@ -417,8 +423,8 @@ bool parsePayloadArray(const double* payload, int payloadDoubleCount, NativeInpu
   }
 
   const int64_t expectedDoubles =
-    static_cast<int64_t>(kBinaryPayloadHeaderDoubles) +
-    static_cast<int64_t>(nodeCount) * kBinaryPayloadNodeDoubles +
+    static_cast<int64_t>(payloadHeaderDoubles) +
+    static_cast<int64_t>(nodeCount) * payloadNodeDoubles +
     static_cast<int64_t>(inputCount) * kBinaryPayloadInputDoubles +
     static_cast<int64_t>(outputCount) * kBinaryPayloadOutputDoubles +
     static_cast<int64_t>(connectionCount) * kBinaryPayloadConnectionDoubles +
@@ -427,8 +433,8 @@ bool parsePayloadArray(const double* payload, int payloadDoubleCount, NativeInpu
     error = "Native binary ratio payload section sizes did not add up to the payload length.";
     return false;
   }
-  const int nodeSectionOffset = kBinaryPayloadHeaderDoubles;
-  const int inputSectionOffset = nodeSectionOffset + nodeCount * kBinaryPayloadNodeDoubles;
+  const int nodeSectionOffset = payloadHeaderDoubles;
+  const int inputSectionOffset = nodeSectionOffset + nodeCount * payloadNodeDoubles;
   const int outputSectionOffset = inputSectionOffset + inputCount * kBinaryPayloadInputDoubles;
   const int connectionSectionOffset = outputSectionOffset + outputCount * kBinaryPayloadOutputDoubles;
   const int flowDependencySectionOffset =
@@ -438,7 +444,7 @@ bool parsePayloadArray(const double* payload, int payloadDoubleCount, NativeInpu
   input.connections.reserve(static_cast<size_t>(connectionCount));
 
   for (int nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex) {
-    const int base = nodeSectionOffset + nodeIndex * kBinaryPayloadNodeDoubles;
+    const int base = nodeSectionOffset + nodeIndex * payloadNodeDoubles;
     int inputOffset = 0;
     int nodeInputCount = 0;
     int outputOffset = 0;
@@ -1200,8 +1206,8 @@ ModelSpec buildModelSpec(const NativeInput& input) {
     totalInputs += node.inputs.size();
     totalOutputs += node.outputs.size();
   }
-  model.vars.reserve(input.nodes.size() + input.connections.size() + totalInputs + totalOutputs);
-  model.rows.reserve(totalInputs + totalOutputs + 3);
+  model.vars.reserve(input.nodes.size() * 2 + input.connections.size() + totalInputs + totalOutputs);
+  model.rows.reserve(totalInputs + totalOutputs + input.nodes.size() * 2 + 3);
 
   std::vector<std::vector<std::vector<int>>> outgoingByOutput(input.nodes.size());
   std::vector<std::vector<std::vector<int>>> incomingByInput(input.nodes.size());
@@ -1273,7 +1279,10 @@ ModelSpec buildModelSpec(const NativeInput& input) {
       var.infiniteMachineCostUsageCoeff = valueScale;
     }
     var.machineCountCoeff = valueScale;
-    model.machineVarByNode[static_cast<size_t>(nodeIndex)] = addVariable(model, std::move(var));
+    const int machineVarIndex = addVariable(model, std::move(var));
+    model.machineVarByNode[static_cast<size_t>(nodeIndex)] = machineVarIndex;
+
+
   }
 
   const MetricConfig& pollutionConfig = input.metrics[Pollution];

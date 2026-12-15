@@ -1,5 +1,36 @@
 [
   {
+    "minor": 10,
+    "minorName": "Versioned game data and new processing recipes",
+    "patches": [
+      {
+        "hash": "pending",
+        "version": "v0.10.0",
+        "patch": 0,
+        "date": "2026-12-15",
+        "subject": "feat: add versioned recipes and expand gas processing",
+        "items": [
+          "Added versioned game data so recipes from versions 1.0 and 1.1 can coexist.",
+          "Added NGL, Tail Gas, Methane, Helium, and pressurized gases.",
+          "Changed the LNG selling price.",
+          "Added specific heat capacities for fluids based on Tape's Desmos graph.",
+          "Added Gas Condenser, Gas Compressor, Gas Cryogenic Plant, Turbo Expander, Electric Radiator, and Gas Turbine. The Gas Cryogenic Plant and Gas Turbine recipes are temporary while they are being tested.",
+          "Replaced Refined Gas recipes with Methane.",
+          "Electric Water Heater output temperature now responds to both input and target temperatures.",
+          "Buffed Gasoline recipes.",
+          "Reduced crude oil output from Filtration Plant recipes.",
+          "Replaced Hot Crude Oil with Crude Oil at 600°C. The Crude Oil Separator now requires at least 550°C input; its actual lower limit is unconfirmed.",
+          "Added Heat Exchanger mode to the Boiler.",
+          "Added Foundry settings.",
+          "Reduced Vaporizer output.",
+          "Updated Natural Gas Well behavior and added recipes.",
+          "Added oil fracking recipes.",
+          "Updated the Water Treatment Plant formula (from Awesome Guy)."
+        ]
+      }
+    ]
+  },
+  {
     "minor": 9,
     "minorName": "PixiJS canvas and renderer choice",
     "patches": [

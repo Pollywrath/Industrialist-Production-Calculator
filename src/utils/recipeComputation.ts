@@ -1,4 +1,5 @@
 import type { RateMode } from '../types/ui';
+import type { Recipe } from '../types/data';
 import { cleanFlow, toPlainString, cleanMachineCount } from './precision';
 
 export { cleanMachineCount, cleanFlow, toPlainString } from './precision';
@@ -32,7 +33,32 @@ export function getNormalizedCycleTime(cycleTime: number, mode: RateMode): numbe
   }
 }
 
-import type { Recipe } from '../types/data';
+export function getLinkedVariablePortRate(
+  recipe: Recipe,
+  side: 'input' | 'output',
+  index: number,
+  solverRate: number,
+): number | undefined {
+  if (!isLinkedVariablePort(recipe, side, index)) return undefined;
+
+  return solverRate;
+}
+
+export function isLinkedVariablePort(
+  recipe: Recipe,
+  side: 'input' | 'output',
+  index: number,
+): boolean {
+  const entries = side === 'input' ? recipe.inputs : recipe.outputs;
+  const entry = entries[index];
+  const linkId = entry?.product_link_id?.trim();
+  if (!entry?.variable || !linkId) return false;
+
+  const linkedEntries = side === 'input' ? recipe.outputs : recipe.inputs;
+  return linkedEntries.some(
+    (linkedEntry) => linkedEntry.variable && linkedEntry.product_link_id?.trim() === linkId,
+  );
+}
 
 export function computeQuantityMap(
   recipe: Recipe,

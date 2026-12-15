@@ -12,7 +12,7 @@ import {
 
 export const GROUP_PADDING_X = SNAP_GRID[0];
 export const GROUP_PADDING_Y = SNAP_GRID[1];
-export const GROUP_HEADER_HEIGHT = SNAP_GRID[1] * 2;
+export const GROUP_HEADER_HEIGHT = 32;
 export const EMPTY_GROUP_WIDTH = 260;
 export const EMPTY_GROUP_HEIGHT = 140;
 

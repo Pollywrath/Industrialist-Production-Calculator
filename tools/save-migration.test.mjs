@@ -1,41 +1,17 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import 'fake-indexeddb/auto';
 import { after, test } from 'node:test';
-import ts from 'typescript';
 import { createServer } from 'vite';
 
-const migrationPath = new URL('../src/persistence/saveMigrations.ts', import.meta.url);
-const source = await readFile(migrationPath, 'utf8');
-const globalSettingsSource = await readFile(
-  new URL('../src/types/globalSettings.ts', import.meta.url),
-  'utf8',
-);
-const { outputText: globalSettingsOutput } = ts.transpileModule(globalSettingsSource, {
-  compilerOptions: {
-    module: ts.ModuleKind.ESNext,
-    target: ts.ScriptTarget.ES2022,
-  },
-});
-const globalSettingsModuleUrl = `data:text/javascript;base64,${Buffer.from(globalSettingsOutput).toString('base64')}`;
-const { outputText: transpiledMigration } = ts.transpileModule(source, {
-  compilerOptions: {
-    module: ts.ModuleKind.ESNext,
-    target: ts.ScriptTarget.ES2022,
-  },
-});
-const outputText = transpiledMigration.replace(
-  "from '../types/globalSettings'",
-  `from '${globalSettingsModuleUrl}'`,
-);
-const migrationModuleUrl = `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`;
-const { migrateSaveData, SaveMigrationError } = await import(migrationModuleUrl);
 const viteServer = await createServer({
   configFile: false,
   root: process.cwd(),
   server: { middlewareMode: true },
   appType: 'custom',
 });
+const { migrateSaveData, SaveMigrationError } = await viteServer.ssrLoadModule(
+  '/src/persistence/saveMigrations.ts',
+);
 const lookup = await viteServer.ssrLoadModule('/src/data/lookup.ts');
 await lookup.initializeDatabase();
 const transformer = await viteServer.ssrLoadModule('/src/persistence/transformer.ts');
@@ -167,21 +143,21 @@ function researchPrerequisiteClosure(researchId) {
   return [...unlocked];
 }
 
-test('migrates the supported v2 format through v3 to v4 with its documented month default', () => {
-  const migrated = migrateSaveData(version2Save(), 4, resolveRecipePorts);
+test('migrates the supported v2 format through v3 and v4 to v5 with its documented month default', () => {
+  const migrated = migrateSaveData(version2Save(), 5, resolveRecipePorts);
 
-  assert.equal(migrated.version, 4);
+  assert.equal(migrated.version, 5);
   assert.equal(migrated.globalSettings?.current_month, 'January');
   assert.deepEqual(migrated.edges[0].controlPoints, [{ x: 14, y: 15 }]);
   assert.equal(migrated.nodes.length, 2);
 });
 
-test('migrates v3 saves without a month to v4 with a January default', () => {
+test('migrates v3 saves without a month to v5 with a January default', () => {
   const source = version3Save();
   const original = JSON.stringify(source);
-  const migrated = migrateSaveData(source, 4, resolveRecipePorts);
+  const migrated = migrateSaveData(source, 5, resolveRecipePorts);
 
-  assert.equal(migrated.version, 4);
+  assert.equal(migrated.version, 5);
   assert.equal(migrated.globalSettings?.current_month, 'January');
   assert.equal(JSON.stringify(source), original);
 });
@@ -190,14 +166,14 @@ test('preserves a valid month on v3 saves written by the previous app format', (
   const save = version3Save();
   save.globalSettings.current_month = 'October';
 
-  const migrated = migrateSaveData(save, 4, resolveRecipePorts);
+  const migrated = migrateSaveData(save, 5, resolveRecipePorts);
 
   assert.equal(migrated.globalSettings?.current_month, 'October');
 });
 
-test('validates and round-trips the current v4 format without losing graph or settings data', () => {
-  const migrated = migrateSaveData(version4Save(), 4, resolveRecipePorts);
-  const reloaded = migrateSaveData(JSON.parse(JSON.stringify(migrated)), 4, resolveRecipePorts);
+test('migrates historical v4 saves into the current v5 format without losing graph or settings data', () => {
+  const migrated = migrateSaveData(version4Save(), 5, resolveRecipePorts);
+  const reloaded = migrateSaveData(JSON.parse(JSON.stringify(migrated)), 5, resolveRecipePorts);
 
   assert.deepEqual(reloaded, migrated);
   assert.equal(reloaded.nodes[0].settings?.customSetting, 'retained');
@@ -212,26 +188,26 @@ test('requires the game month in v4 saves', () => {
   delete save.globalSettings.current_month;
 
   assert.throws(
-    () => migrateSaveData(save, 4, resolveRecipePorts),
+    () => migrateSaveData(save, 5, resolveRecipePorts),
     /globalSettings\.current_month must be a valid game month/,
   );
 
   const missingSettings = version4Save();
   delete missingSettings.globalSettings;
   assert.throws(
-    () => migrateSaveData(missingSettings, 4, resolveRecipePorts),
+    () => migrateSaveData(missingSettings, 5, resolveRecipePorts),
     /globalSettings must include a valid game month/,
   );
 });
 
 test('rejects future versions before invoking recipe normalization and leaves the saved record unchanged', () => {
-  const record = { id: 'future-save', name: 'Future', data: { ...version4Save(), version: 5 } };
+  const record = { id: 'future-save', name: 'Future', data: { ...version4Save(), version: 6 } };
   const original = JSON.stringify(record);
   let resolverCalled = false;
 
   assert.throws(
     () =>
-      migrateSaveData(record.data, 4, () => {
+      migrateSaveData(record.data, 5, () => {
         resolverCalled = true;
         return undefined;
       }),
@@ -244,11 +220,11 @@ test('rejects future versions before invoking recipe normalization and leaves th
 
 test('rejects unversioned and unsupported historical formats instead of assuming they are current', () => {
   assert.throws(
-    () => migrateSaveData({ ...version2Save(), version: undefined }, 4, resolveRecipePorts),
+    () => migrateSaveData({ ...version2Save(), version: undefined }, 5, resolveRecipePorts),
     SaveMigrationError,
   );
   assert.throws(
-    () => migrateSaveData({ ...version2Save(), version: 1 }, 4, resolveRecipePorts),
+    () => migrateSaveData({ ...version2Save(), version: 1 }, 5, resolveRecipePorts),
     /no explicit migration exists/,
   );
 });
@@ -259,7 +235,7 @@ test('rejects unknown recipes without replacing their IDs', () => {
   const original = JSON.stringify(save);
 
   assert.throws(
-    () => migrateSaveData(save, 4, resolveRecipePorts),
+    () => migrateSaveData(save, 5, resolveRecipePorts),
     /unknown recipe "recipe:missing"/,
   );
   assert.equal(save.nodes[0].recipeId, 'recipe:missing');
@@ -268,12 +244,19 @@ test('rejects unknown recipes without replacing their IDs', () => {
 
 test('validates custom recipe ports from overrides only when those overrides are selected for loading', () => {
   const save = version2Save();
-  save.nodes[0].recipeId = 'recipe:custom';
-  const overrides = [{ id: 'recipe:custom', data: { inputs: [{}], outputs: [{}, {}] } }];
+  save.nodes[0].recipeId = 'r_custom_recipe';
+  const overrides = [
+    {
+      id: 'recipe:1.0:r_custom_recipe',
+      data: { id: 'r_custom_recipe', inputs: [{}], outputs: [{}, {}] },
+    },
+  ];
   save.dataOverrides = overrides;
   const resolveWithOverrides = (node, _globalSettings, selectedOverrides) => {
-    if (node.recipeId === 'recipe:custom') {
-      const override = selectedOverrides?.find((entry) => entry.id === 'recipe:custom');
+    if (node.recipeId === 'r_custom_recipe') {
+      const override = selectedOverrides?.find(
+        (entry) => entry.id === 'recipe:1.0:r_custom_recipe',
+      );
       if (!override) return undefined;
       return {
         inputs: override.data.inputs.length,
@@ -283,47 +266,47 @@ test('validates custom recipe ports from overrides only when those overrides are
     return resolveRecipePorts(node);
   };
 
-  assert.throws(() => migrateSaveData(save, 4, resolveWithOverrides), /unknown recipe/);
-  const migrated = migrateSaveData(save, 4, resolveWithOverrides, overrides);
-  assert.equal(migrated.nodes[0].recipeId, 'recipe:custom');
+  assert.throws(() => migrateSaveData(save, 5, resolveWithOverrides), /unknown recipe/);
+  const migrated = migrateSaveData(save, 5, resolveWithOverrides, overrides);
+  assert.equal(migrated.nodes[0].recipeId, 'r_custom_recipe');
 });
 
 test('rejects edges with missing nodes or ports instead of dropping them', () => {
   const missingNode = version2Save();
   missingNode.edges[0].target = 'deleted-node';
   assert.throws(
-    () => migrateSaveData(missingNode, 4, resolveRecipePorts),
+    () => migrateSaveData(missingNode, 5, resolveRecipePorts),
     /references missing recipe node/,
   );
 
   const missingPort = version2Save();
   missingPort.edges[0].sourceIndex = 2;
-  assert.throws(() => migrateSaveData(missingPort, 4, resolveRecipePorts), /missing output port/);
+  assert.throws(() => migrateSaveData(missingPort, 5, resolveRecipePorts), /missing output port/);
 });
 
 test('rejects malformed nodes, settings, group references, and proxy handles instead of fabricating defaults', () => {
   const missingPosition = version2Save();
   delete missingPosition.nodes[0].position;
-  assert.throws(() => migrateSaveData(missingPosition, 4, resolveRecipePorts), /must be an object/);
+  assert.throws(() => migrateSaveData(missingPosition, 5, resolveRecipePorts), /must be an object/);
 
   const malformedSettings = version2Save();
   malformedSettings.nodes[0].settings = [];
   assert.throws(
-    () => migrateSaveData(malformedSettings, 4, resolveRecipePorts),
+    () => migrateSaveData(malformedSettings, 5, resolveRecipePorts),
     /must be an object/,
   );
 
   const missingGroup = version3Save();
   missingGroup.nodes[0].groupId = 'deleted-group';
   assert.throws(
-    () => migrateSaveData(missingGroup, 4, resolveRecipePorts),
+    () => migrateSaveData(missingGroup, 5, resolveRecipePorts),
     /references missing group/,
   );
 
   const malformedProxy = version3Save();
   malformedProxy.nodes[2].inputProxyHandleIds = ['missing-node-input-0'];
   assert.throws(
-    () => migrateSaveData(malformedProxy, 4, resolveRecipePorts),
+    () => migrateSaveData(malformedProxy, 5, resolveRecipePorts),
     /references missing recipe port/,
   );
 });
@@ -332,7 +315,7 @@ test('rejects malformed override entries rather than dropping them', () => {
   const save = version4Save();
   save.dataOverrides.push({ id: 'broken:entry', data: null });
 
-  assert.throws(() => migrateSaveData(save, 4, resolveRecipePorts), /must be an object/);
+  assert.throws(() => migrateSaveData(save, 5, resolveRecipePorts), /must be an object/);
 });
 
 test('serializes and deserializes a real canvas without losing nodes, edges, or settings', () => {
@@ -456,6 +439,7 @@ test('validates progression unlock IDs and requires their complete prerequisite 
   });
   assert.deepEqual(transformer.deserializeCanvas(validSave).globalSettings, {
     ...validSave.globalSettings,
+    gameVersion: '1.0',
     current_month: 'January',
   });
 });
@@ -501,7 +485,7 @@ test('sandbox imports ignore redundant research IDs', () => {
 });
 
 test('failed deserialization leaves the named record, autosave payload, and global settings untouched', () => {
-  const futureData = { ...version4Save(), version: 5 };
+  const futureData = { ...version4Save(), version: 6 };
   const namedRecord = { id: 'named-save', data: futureData };
   const autosaveRecord = { id: 'tab:autosave', data: futureData };
   const namedBefore = JSON.stringify(namedRecord);

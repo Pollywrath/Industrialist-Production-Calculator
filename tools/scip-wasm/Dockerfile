@@ -23,8 +23,9 @@ COPY tools/scip-wasm/industrialist_ratio_wrapper.cpp /opt/scip-wasm/industrialis
 COPY tools/scip-wasm/smoke-test.mjs /opt/scip-wasm/smoke-test.mjs
 COPY tools/scip-wasm/smoke-tests /opt/scip-wasm/smoke-tests
 
-RUN chmod +x /opt/scip-wasm/build.sh /opt/scip-wasm/generate-third-party-licenses.sh
+RUN sed -i 's/\r$//' /opt/scip-wasm/build.sh /opt/scip-wasm/generate-third-party-licenses.sh \
+  && chmod +x /opt/scip-wasm/build.sh /opt/scip-wasm/generate-third-party-licenses.sh
 
 WORKDIR /workspace
 
-ENTRYPOINT ["/opt/scip-wasm/build.sh"]
+ENTRYPOINT ["bash", "/opt/scip-wasm/build.sh"]

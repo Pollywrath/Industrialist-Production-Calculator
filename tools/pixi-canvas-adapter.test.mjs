@@ -22,10 +22,18 @@ const { createPixiActiveRecipeCache } = await viteServer.ssrLoadModule(
 const { GraphStore } = await viteServer.ssrLoadModule(
   '/src/canvas/pixiEngine/state/graph-store.ts',
 );
+const { defaultGraphTypeRegistry } = await viteServer.ssrLoadModule(
+  '/src/canvas/pixiEngine/domain/graph/type-registry.ts',
+);
 const { getGroupProxyPorts } = await viteServer.ssrLoadModule(
   '/src/canvas/pixiEngine/domain/nodes/group/geometry.ts',
 );
 const { useFlowStore } = await viteServer.ssrLoadModule('/src/stores/useFlowStore.ts');
+const { useGlobalSettingsStore } = await viteServer.ssrLoadModule(
+  '/src/stores/useGlobalSettingsStore.ts',
+);
+const { machineUsesBlockedResearch, needsRecipeNodeWarningBackground } =
+  await viteServer.ssrLoadModule('/src/utils/recipeNodeWarning.ts');
 const { getEffectiveToggleId, useUIStore } = await viteServer.ssrLoadModule(
   '/src/stores/useUIStore.ts',
 );
@@ -97,6 +105,12 @@ const { initializeProjectedEdgeBounds } = await viteServer.ssrLoadModule(
 );
 const { createNodeView, setNodeDetailLevel } = await viteServer.ssrLoadModule(
   '/src/canvas/pixiEngine/canvas/renderer/node-view.ts',
+);
+const { NodeOcclusionController } = await viteServer.ssrLoadModule(
+  '/src/canvas/pixiEngine/canvas/renderer/node-occlusion.ts',
+);
+const { SpatialIndex } = await viteServer.ssrLoadModule(
+  '/src/canvas/pixiEngine/canvas/renderer/spatial-index.ts',
 );
 const { createNodeTextRefreshQueue } = await viteServer.ssrLoadModule(
   '/src/canvas/pixiEngine/canvas/renderer/node-text-queue.ts',
@@ -238,6 +252,7 @@ function projection(
     pathStyle: 'orthogonal',
     animationStyle: 'moving-dashes',
   },
+  warningBackgroundNodeIds,
 ) {
   const state = useFlowStore.getState();
   return projectAppGraphToPixiV1({
@@ -245,8 +260,122 @@ function projection(
     edges: state.edges,
     groupMemberIds: state.groupMemberIds,
     edgeStyle,
+    warningBackgroundNodeIds,
   });
 }
+
+test('recipe warning background covers migration, missing recipes, and difficulty-blocked machines', () => {
+  const settings = {
+    ...useGlobalSettingsStore.getState().settings,
+    gameVersion: '1.0',
+    difficulty: 'normal',
+  };
+  const node = (recipeId, gameVersion = '1.0') => ({
+    id: `warning-${recipeId}`,
+    data: { recipeId, gameVersion, settings: {} },
+  });
+  const databaseVersion = 0;
+
+  assert.equal(
+    needsRecipeNodeWarningBackground(node('r_coal_drill_01'), settings, databaseVersion),
+    false,
+  );
+  assert.equal(
+    needsRecipeNodeWarningBackground(
+      node('r_advanced_copper_drill_01'),
+      { ...settings, difficulty: 'normal' },
+      databaseVersion,
+    ),
+    false,
+  );
+  assert.equal(
+    needsRecipeNodeWarningBackground(
+      node('r_advanced_copper_drill_01'),
+      { ...settings, difficulty: 'impossible' },
+      databaseVersion,
+    ),
+    true,
+  );
+
+  const structuralChange = lookup.getAllRecipes('1.0').find((source) => {
+    const target = lookup.getRecipe(source.id, '1.1');
+    if (!target) return false;
+    return (
+      source.inputs.map(({ product_id }) => product_id).join('|') !==
+        target.inputs.map(({ product_id }) => product_id).join('|') ||
+      source.outputs.map(({ product_id }) => product_id).join('|') !==
+        target.outputs.map(({ product_id }) => product_id).join('|')
+    );
+  });
+  assert.ok(structuralChange, 'expected at least one structurally changed recipe');
+  assert.equal(
+    needsRecipeNodeWarningBackground(
+      node(structuralChange.id),
+      { ...settings, gameVersion: '1.1' },
+      databaseVersion,
+    ),
+    true,
+  );
+
+  const missingTarget = lookup
+    .getAllRecipes('1.0')
+    .find((source) => !lookup.getRecipe(source.id, '1.1'));
+  assert.ok(missingTarget, 'expected at least one recipe absent from the target version');
+  assert.equal(
+    needsRecipeNodeWarningBackground(
+      node(missingTarget.id),
+      { ...settings, gameVersion: '1.1' },
+      databaseVersion,
+    ),
+    true,
+  );
+});
+
+test('difficulty warning follows machine variants without flagging merely locked research', () => {
+  const machines = new Map([
+    ['variant-child', { id: 'variant-child', research: '', variant: 'variant-parent' }],
+    ['variant-parent', { id: 'variant-parent', research: 'blocked-research', variant: 'none' }],
+  ]);
+  assert.equal(
+    machineUsesBlockedResearch('variant-child', new Set(['blocked-research']), (id) =>
+      machines.get(id),
+    ),
+    true,
+  );
+  assert.equal(
+    machineUsesBlockedResearch('variant-child', new Set(), (id) => machines.get(id)),
+    false,
+  );
+});
+
+test('Pixi projection carries the warning into the node body visual', () => {
+  setGraph();
+  const warnedProjection = projection(undefined, new Set(['source']));
+  const warnedNode = warnedProjection.graph.nodes.find((node) => node.id === 'source');
+  assert.ok(warnedNode);
+  assert.equal(warnedNode.data.needsWarningBackground, true);
+
+  const warningVisual = defaultGraphTypeRegistry.nodes.recipe.describe(warnedNode);
+  assert.ok(
+    warningVisual.shapes.some((shape) => shape.fill === 'nodeWarningBackground'),
+    'warning tint should be part of the body fill so it remains visible at low zoom',
+  );
+  const targetVisual = defaultGraphTypeRegistry.nodes.recipe.describe({
+    ...warnedNode,
+    data: { ...warnedNode.data, isTarget: true },
+  });
+  assert.equal(targetVisual.shapes[0].fill, 'nodeTargetBackground');
+  assert.ok(targetVisual.shapes.some((shape) => shape.fill === 'nodeWarningBackground'));
+
+  const normalVisual = defaultGraphTypeRegistry.nodes.recipe.describe({
+    ...warnedNode,
+    data: { ...warnedNode.data, needsWarningBackground: false },
+  });
+  assert.equal(
+    normalVisual.shapes.some((shape) => shape.fill === 'nodeWarningBackground'),
+    false,
+  );
+});
 
 test('v1 projection preserves app IDs, port order, app data, routes, groups, and shared edge style', () => {
   setGraph({ collapsed: true });
@@ -324,7 +453,7 @@ test('v1 projection preserves app IDs, port order, app data, routes, groups, and
     transformer.serializeCanvas(useFlowStore.getState().nodes, useFlowStore.getState().edges),
     saveBefore,
   );
-  assert.equal(transformer.CURRENT_SAVE_VERSION, 4);
+  assert.equal(transformer.CURRENT_SAVE_VERSION, 5);
 });
 
 test('collapsed group proxy ports remain after edge deletion and clear on expand-collapse', () => {
@@ -516,8 +645,153 @@ test('recipe node view paints linked ports, target badge, and temperature badge'
   setNodeDetailLevel(view, 1);
 
   assert.equal(view.statusBadges.length, 2);
-  assert.ok(view.textContainer.children.some((child) => child.constructor.name === 'Graphics'));
+  assert.ok(
+    view.linkedHandleContainer.children.some((child) => child.constructor.name === 'Graphics'),
+  );
+  assert.notEqual(view.linkedHandleContainer, view.textContainer);
   view.container.destroy({ children: true });
+});
+
+test('unavailable recipes render blank while keeping their connection handles', () => {
+  setGraph();
+  const state = useFlowStore.getState();
+  const previousProjection = projection();
+  const nodes = state.nodes.map((node) =>
+    node.id === 'source' && node.type === 'recipe'
+      ? { ...node, data: { ...node.data, recipeId: 'missing_recipe' } }
+      : node,
+  );
+
+  for (const previous of [previousProjection, undefined]) {
+    const result = projectAppGraphToPixiV1({
+      nodes,
+      edges: state.edges,
+      groupMemberIds: state.groupMemberIds,
+      edgeStyle: useEdgeThemeStore.getState(),
+      ...(previous ? { previousProjection: previous } : {}),
+    });
+    const projectedNode = result.graph.nodes.find((node) => node.id === 'source');
+    assert.ok(projectedNode);
+    assert.equal(projectedNode.label, 'Unknown Recipe');
+    assert.equal(projectedNode.data.machineName, '—');
+    assert.equal(projectedNode.data.cycleTime, '0s');
+    assert.equal(projectedNode.data.power, '0MF/s');
+    assert.equal(projectedNode.data.pollution, '0%/hr');
+    assert.ok(projectedNode.ports.every((port) => port.label === ''));
+    assert.ok(
+      result.graph.edges.every(
+        (edge) =>
+          edge.sourceNodeId !== 'source' ||
+          projectedNode.ports.some((port) => port.id === edge.sourcePortId),
+      ),
+    );
+    assert.doesNotThrow(() => new GraphStore(result.graph));
+  }
+});
+
+test('node text occlusion masks covered labels and restores them when space clears', () => {
+  const occlusion = new NodeOcclusionController();
+  const labels = Array.from({ length: 12 }, (_, index) => ({
+    minX: 0,
+    minY: index * 24,
+    maxX: 100,
+    maxY: index * 24 + 20,
+  }));
+  const foregroundNode = {
+    id: 'foreground',
+    order: 2,
+    bounds: { minX: 40, minY: 0, maxX: 60, maxY: 20 },
+  };
+  let queryCount = 0;
+  const baseInput = {
+    id: 'background',
+    position: { x: 0, y: 0 },
+    order: 1,
+    labels,
+    history: [],
+    getCurrentOrder: () => 2,
+    hasDisplayNode: () => true,
+    getCandidate: () => null,
+  };
+  const covered = occlusion.calculate({
+    ...baseInput,
+    queryCandidates: () => {
+      queryCount++;
+      return [foregroundNode];
+    },
+  });
+  assert.equal(covered.needsTextMask, true);
+  assert.equal(covered.labelFragments[0]?.length, 2);
+  assert.equal(queryCount, 1);
+
+  queryCount = 0;
+  const revealed = occlusion.calculate({
+    ...baseInput,
+    queryCandidates: () => {
+      queryCount++;
+      return [];
+    },
+  });
+  assert.equal(revealed.needsTextMask, false);
+  assert.deepEqual(
+    revealed.labelFragments,
+    labels.map((label) => [label]),
+  );
+  assert.equal(queryCount, 1);
+});
+
+test('linked-handle occlusion preserves uncovered portions and hides covered portions', () => {
+  const occlusion = new NodeOcclusionController();
+  const linkedHandleBounds = { minX: 0, minY: 0, maxX: 100, maxY: 100 };
+  const foregroundNode = {
+    id: 'foreground',
+    order: 2,
+    bounds: { minX: 40, minY: 0, maxX: 60, maxY: 20 },
+  };
+  const baseInput = {
+    id: 'background',
+    position: { x: 0, y: 0 },
+    order: 1,
+    labels: [],
+    linkedHandleBounds,
+    history: [],
+    getCurrentOrder: () => 2,
+    hasDisplayNode: () => true,
+    getCandidate: () => null,
+  };
+
+  const partiallyCovered = occlusion.calculate({
+    ...baseInput,
+    queryCandidates: () => [foregroundNode],
+  });
+  assert.deepEqual(partiallyCovered.linkedHandleFragments, [
+    { minX: 0, minY: 20, maxX: 100, maxY: 100 },
+    { minX: 0, minY: 0, maxX: 40, maxY: 20 },
+    { minX: 60, minY: 0, maxX: 100, maxY: 20 },
+  ]);
+
+  const fullyCovered = occlusion.calculate({
+    ...baseInput,
+    queryCandidates: () => [{ id: 'foreground', order: 2, bounds: linkedHandleBounds }],
+  });
+  assert.deepEqual(fullyCovered.linkedHandleFragments, []);
+});
+
+test('batched spatial queries return the unique nodes intersecting changed regions', () => {
+  const spatial = new SpatialIndex(10);
+  spatial.insert('left', { minX: -15, minY: -5, maxX: -5, maxY: 5 }, 'left');
+  spatial.insert('right', { minX: 25, minY: 25, maxX: 35, maxY: 35 }, 'right');
+  spatial.insert('distant', { minX: 100, minY: 100, maxX: 110, maxY: 110 }, 'distant');
+  spatial.insert('large', { minX: 0, minY: 0, maxX: 300, maxY: 300 }, 'large');
+
+  const regions = [
+    { minX: -10, minY: -10, maxX: 0, maxY: 0 },
+    { minX: 30, minY: 30, maxX: 40, maxY: 40 },
+  ];
+  const expected = new Set(regions.flatMap((region) => spatial.query(region)));
+  assert.deepEqual(new Set(spatial.queryMany(regions)), expected);
+  assert.equal(spatial.queryMany(regions).length, expected.size);
+  assert.deepEqual(spatial.queryMany([]), []);
 });
 
 test('node detail refreshes are deduplicated and processed in bounded frame batches', () => {
@@ -888,6 +1162,64 @@ test('recipe projection includes app-computed statistics, port summaries, and so
   );
   assert.ok(statusFillIndex >= 0);
   assert.ok(borderIndex > statusFillIndex);
+});
+
+test('Pixi shows linked variable input deficiencies and the shared output rate', () => {
+  const node = {
+    id: 'boiler',
+    type: 'recipe',
+    position: { x: 0, y: 0 },
+    data: {
+      recipeId: 'r_boiler_02',
+      gameVersion: '1.1',
+      machineCount: 1,
+      settings: {},
+    },
+  };
+  const linkId = 'heat_exchanger_stream_a';
+  const recipe = {
+    id: 'r_boiler_02',
+    name: 'Heat Exchanger',
+    machine_id: 'm_boiler',
+    cycle_time: 1,
+    power_use: 0,
+    power_type: 'MV',
+    pollution: 0,
+    inputs: [{ product_id: 'p_water', quantity: 12, variable: true, product_link_id: linkId }],
+    outputs: [
+      {
+        product_id: 'p_water',
+        quantity: 12,
+        variable: true,
+        product_link_id: linkId,
+        temperature: 60,
+      },
+    ],
+  };
+  const presentation = createPixiRecipePresentation({
+    node,
+    recipe,
+    rateMode: 'second',
+    flowResult: {
+      inputFlows: [
+        { rate: 12, connected: 0, deficit: 12, excess: 0, hasDeficiency: true, hasExcess: false },
+      ],
+      outputFlows: [
+        { rate: 12, connected: 12, deficit: 0, excess: 0, hasDeficiency: false, hasExcess: false },
+      ],
+    },
+    isSolveFresh: true,
+    resolvedProducts: {},
+  });
+
+  assert.ok(
+    presentation.deficientPortIds.has(idGenerator.buildHandleId('boiler', 'input', 0)),
+    'linked boiler input deficiency should be included in the Pixi presentation',
+  );
+  const outputSummary = presentation.portSummaries.get(
+    idGenerator.buildHandleId('boiler', 'output', 0),
+  );
+  assert.ok(outputSummary?.startsWith('12x '), `expected shared output rate, got ${outputSummary}`);
 });
 
 test('target mode updates app state and the Pixi projection without changing selection ownership', () => {
