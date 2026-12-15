@@ -11,6 +11,7 @@ const viteServer = await createServer({
 });
 const lookup = await viteServer.ssrLoadModule('/src/data/lookup.ts');
 await lookup.initializeDatabase();
+const registry = await viteServer.ssrLoadModule('/src/data/registry.ts');
 const { projectAppGraphToPixiV1 } = await viteServer.ssrLoadModule(
   '/src/canvas/pixiGraphProjection.ts',
 );
@@ -60,6 +61,9 @@ const { areConnectionProductsCompatible, isAppConnectionValid } = await viteServ
 );
 const { findBestProductMatchIndex, isPotentialHandleTypeMatch, isProductEntryMatch } =
   await viteServer.ssrLoadModule('/src/components/overlays/RecipeSelector/productMatch.ts');
+const { classifyRecipeForProduct, matchesRecipeSelectorFilters } = await viteServer.ssrLoadModule(
+  '/src/components/overlays/RecipeSelector/recipeFilter.ts',
+);
 const { computeRecipeInsertion } = await viteServer.ssrLoadModule(
   '/src/components/overlays/RecipeSelector/graphInsertion.ts',
 );
@@ -1930,4 +1934,103 @@ test('port rate actions reject missing or stale app data without changing machin
   assert.equal(applyConnectedPortRate('source', { side: 'output', index: 0 }), false);
   useFlowResultStore.setState(result);
   assert.equal(useFlowStore.getState().nodesMap.get('source').data.machineCount, before);
+});
+
+test('recipe selector classifies thermal pass-through, boiler, and radiator recipes by stream role', () => {
+  const classify = (version, recipeId, productId) => {
+    const recipe = lookup.getRecipe(recipeId, version);
+    assert.ok(recipe, `Expected recipe ${recipeId} in ${version}`);
+    const specialRecipe = registry.getSpecialRecipe(recipeId, version);
+    return classifyRecipeForProduct(recipe, specialRecipe, productId);
+  };
+
+  for (const version of ['1.0', '1.1']) {
+    // r_boiler_01 consumes feed water, loops coolant water in Power & Heat, and produces steam.
+    assert.deepEqual(classify(version, 'r_boiler_01', 'p_water'), {
+      isProducer: false,
+      isConsumer: true,
+      isOutlet: false,
+      isHeatPower: true,
+    });
+    assert.deepEqual(classify(version, 'r_boiler_01', 'p_steam'), {
+      isProducer: true,
+      isConsumer: false,
+      isOutlet: false,
+      isHeatPower: false,
+    });
+
+    // Thermal cooling (sub-ambient output) still classifies under Power & Heat only.
+    assert.deepEqual(classify(version, 'r_fort_tech_heavy_cannon_mk2_01', 'p_water'), {
+      isProducer: false,
+      isConsumer: false,
+      isOutlet: false,
+      isHeatPower: true,
+    });
+
+    // Non-thermal overlapping chemical/material recipes remain Producer/Consumer.
+    assert.deepEqual(classify(version, 'r_blast_furnace_MK2_03', 'p_coke_fuel'), {
+      isProducer: true,
+      isConsumer: true,
+      isOutlet: false,
+      isHeatPower: false,
+    });
+  }
+
+  // v1.1 Heat Exchanger (r_boiler_02) and Electric Radiators belong only to Power & Heat for any fluid.
+  for (const recipeId of ['r_boiler_02', 'r_electric_radiator_01', 'r_electric_radiator_02']) {
+    for (const fluidId of ['p_water', 'p_pressurized_nitrogen', 'p_steam', 'p_crude_oil']) {
+      const classification = classify('1.1', recipeId, fluidId);
+      assert.deepEqual(classification, {
+        isProducer: false,
+        isConsumer: false,
+        isOutlet: false,
+        isHeatPower: true,
+      });
+      assert.equal(
+        matchesRecipeSelectorFilters(classification, {
+          filterProducers: true,
+          filterConsumers: true,
+          filterSellTrash: true,
+          filterHeatPower: false,
+        }),
+        false,
+      );
+      assert.equal(
+        matchesRecipeSelectorFilters(classification, {
+          filterProducers: false,
+          filterConsumers: false,
+          filterSellTrash: false,
+          filterHeatPower: true,
+        }),
+        true,
+      );
+    }
+
+    assert.deepEqual(classify('1.1', recipeId, 'p_iron_ingot'), {
+      isProducer: false,
+      isConsumer: false,
+      isOutlet: false,
+      isHeatPower: false,
+    });
+  }
+
+  // Mixed thermal-loop machines keep unlinked feed/product roles alongside coolant Power & Heat.
+  assert.deepEqual(classify('1.1', 'r_heat_exchanger_01', 'p_distilled_water'), {
+    isProducer: false,
+    isConsumer: true,
+    isOutlet: false,
+    isHeatPower: true,
+  });
+  assert.deepEqual(classify('1.1', 'r_heat_exchanger_02', 'p_contaminated_water'), {
+    isProducer: false,
+    isConsumer: false,
+    isOutlet: false,
+    isHeatPower: true,
+  });
+  assert.deepEqual(classify('1.0', 'r_steam_condenser_01', 'p_distilled_water'), {
+    isProducer: false,
+    isConsumer: false,
+    isOutlet: false,
+    isHeatPower: true,
+  });
 });

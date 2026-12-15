@@ -2,12 +2,10 @@ import { createContext, useContext } from 'react';
 import { useStore } from 'zustand';
 import type { StoreApi } from 'zustand';
 import type { HandleDataType, Recipe } from '../../../types/data';
-import {
-  isEntryHandleTypeMatch,
-  isPotentialHandleTypeMatch,
-  isProductEntryMatch,
-} from './productMatch';
-import { hasRecipePowerOutput } from '../../../utils/recipePower';
+import { getSpecialRecipe } from '../../../data/registry';
+import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore';
+import { isProductEntryMatch } from './productMatch';
+import { classifyRecipeForProduct, matchesRecipeSelectorFilters } from './recipeFilter';
 
 export interface RecipeSelectorState {
   stage: 'select' | 'recipes';
@@ -90,74 +88,22 @@ export function useRecipeSelectorFilters({
     })),
   );
 
+  const gameVersion = useGlobalSettingsStore((state) => state.settings.gameVersion);
+
   let matchingRecipes: Recipe[] = [];
   if (s.selectedId && s.stage === 'recipes') {
     if (s.activeTab === 'product') {
       const selectedProductId = s.selectedId;
 
       matchingRecipes = recipes.filter((r) => {
-        const isSellTrash = !!r.isSellTrash;
-        const isInputMatch = (entry: Recipe['inputs'][number]): boolean =>
-          isProductEntryMatch(entry, selectedProductId, preselectedHandleType);
-        const isOutputMatch = (entry: Recipe['outputs'][number]): boolean =>
-          isProductEntryMatch(entry, selectedProductId, preselectedHandleType);
-        const potentialProductCanUseHandle = isPotentialHandleTypeMatch(
+        const specialRecipe = getSpecialRecipe(r.id, gameVersion);
+        const classification = classifyRecipeForProduct(
+          r,
+          specialRecipe,
           selectedProductId,
           preselectedHandleType,
         );
-
-        const hasSelectedOutput = r.outputs.some(isOutputMatch);
-        const hasSelectedInput = r.inputs.some(isInputMatch);
-        const hasSelectedPotentialOutput =
-          potentialProductCanUseHandle && !!r.potential_outputs?.includes(selectedProductId);
-        const hasSelectedPotentialInput =
-          potentialProductCanUseHandle && !!r.potential_inputs?.includes(selectedProductId);
-        const producesProduct = hasSelectedOutput || hasSelectedPotentialOutput;
-        const consumesProduct = hasSelectedInput || hasSelectedPotentialInput;
-
-        const consumesViaVariableInput = r.inputs.some(
-          (inp) => isInputMatch(inp) && !!inp.variable,
-        );
-        const consumesViaExplicitNonVariableInput = r.inputs.some(
-          (inp) =>
-            isInputMatch(inp) &&
-            !inp.variable &&
-            inp.product_id !== 'any_item' &&
-            inp.product_id !== 'any_fluid',
-        );
-
-        const isPowerGenerator = hasRecipePowerOutput(r);
-        const producesHeat = r.outputs.some((out) => (out.temperature ?? 0) > 21);
-        const hasSelectedExplicitInput = r.inputs.some(
-          (inp) =>
-            inp.product_id === selectedProductId &&
-            isEntryHandleTypeMatch(inp, preselectedHandleType),
-        );
-        const hasSelectedExplicitOutput = r.outputs.some(
-          (out) =>
-            out.product_id === selectedProductId &&
-            isEntryHandleTypeMatch(out, preselectedHandleType),
-        );
-        const isHeatLoopForSelected =
-          hasSelectedExplicitInput && hasSelectedExplicitOutput && producesHeat;
-        const isHeatPower =
-          (isPowerGenerator || isHeatLoopForSelected) && (producesProduct || consumesProduct);
-
-        const isProducerConsumerClutterCase = isHeatLoopForSelected;
-        const matchesProducer =
-          s.filterProducers && !isSellTrash && producesProduct && !isProducerConsumerClutterCase;
-        const matchesConsumer =
-          s.filterConsumers &&
-          consumesProduct &&
-          !isProducerConsumerClutterCase &&
-          (!isSellTrash ||
-            consumesViaExplicitNonVariableInput ||
-            (hasSelectedPotentialInput && !consumesViaVariableInput));
-        const matchesSellTrash =
-          s.filterSellTrash && isSellTrash && (producesProduct || consumesProduct);
-        const matchesHeatPower = s.filterHeatPower && isHeatPower;
-
-        return matchesProducer || matchesConsumer || matchesSellTrash || matchesHeatPower;
+        return matchesRecipeSelectorFilters(classification, s);
       });
     } else {
       matchingRecipes = recipes.filter((r) => r.machine_id === s.selectedId);
