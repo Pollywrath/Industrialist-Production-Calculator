@@ -25,6 +25,7 @@ const registry = await viteServer.ssrLoadModule('/src/data/registry.ts');
 const resultStore = await viteServer.ssrLoadModule('/src/stores/useFlowResultStore.ts');
 const freshness = await viteServer.ssrLoadModule('/src/utils/flowResultFreshness.ts');
 const idGenerator = await viteServer.ssrLoadModule('/src/utils/idGenerator.ts');
+const graphTraversal = await viteServer.ssrLoadModule('/src/utils/graphTraversal.ts');
 
 after(async () => {
   registry.setSpecialRecipeOverrides([]);
@@ -39,12 +40,12 @@ const productIds = new Set(products.map((product) => product.id));
 const machineIds = new Set(machines.map((machine) => machine.id));
 const researchIds = new Set(researches.map((research) => research.id));
 
-function recipeNode(id, recipeId, settings = {}) {
+function recipeNode(id, recipeId, settings = {}, gameVersion) {
   return {
     id,
     type: 'recipe',
     position: { x: 0, y: 0 },
-    data: { recipeId, machineCount: 1, settings },
+    data: { recipeId, machineCount: 1, settings, ...(gameVersion ? { gameVersion } : {}) },
   };
 }
 
@@ -73,6 +74,90 @@ function installDriftingSteamRecipe() {
               product_id: 'p_steam',
               quantity: 1,
               temperature: Number(settings.drift_temp) + 1,
+            },
+          ],
+        }),
+      },
+    },
+  ]);
+}
+
+function installAffineSteamTemperatureRecipe(machineCountThermalEffect = 0) {
+  const recipeId = 'r_steam_turbine_01';
+  const baseRecipe = lookup.getRecipe(recipeId);
+  const originalSpecialRecipe = registry.getSpecialRecipe(recipeId);
+  assert.ok(baseRecipe);
+  assert.ok(originalSpecialRecipe);
+
+  registry.setSpecialRecipeOverrides([
+    {
+      id: makeDataOverrideId('special_recipe', recipeId, DEFAULT_GAME_VERSION),
+      data: {
+        ...originalSpecialRecipe,
+        settings: {
+          ...originalSpecialRecipe.settings,
+          role: {
+            type: 'select',
+            label: 'Role',
+            default: 'loop',
+            options: [
+              { label: 'Source', value: 'source' },
+              { label: 'Loop', value: 'loop' },
+            ],
+          },
+          loop_temp: { type: 'number', label: 'Loop temperature', default: 18 },
+        },
+        inputTemperatureSettings: { 0: 'loop_temp' },
+        compute: (settings, _globalSettings, _nodeId, helpers) => {
+          const isSource = settings.role === 'source';
+          return {
+            ...baseRecipe,
+            inputs: isSource ? [] : [{ product_id: 'p_steam', quantity: 1 }],
+            outputs: [
+              {
+                ...baseRecipe.outputs[0],
+                product_id: 'p_steam',
+                quantity: isSource ? 1 : 1 + Number(settings.loop_temp) / 1000,
+                temperature: isSource
+                  ? 200 + machineCountThermalEffect * (helpers?.machineCount ?? 1)
+                  : Number(settings.loop_temp) * 0.5 +
+                    50 +
+                    machineCountThermalEffect * (helpers?.machineCount ?? 1),
+              },
+            ],
+          };
+        },
+      },
+    },
+  ]);
+}
+
+function installOscillatingSteamRecipe() {
+  const recipeId = 'r_steam_turbine_01';
+  const baseRecipe = lookup.getRecipe(recipeId);
+  const originalSpecialRecipe = registry.getSpecialRecipe(recipeId);
+  assert.ok(baseRecipe);
+  assert.ok(originalSpecialRecipe);
+
+  registry.setSpecialRecipeOverrides([
+    {
+      id: makeDataOverrideId('special_recipe', recipeId, DEFAULT_GAME_VERSION),
+      data: {
+        ...originalSpecialRecipe,
+        settings: {
+          ...originalSpecialRecipe.settings,
+          loop_temp: { type: 'number', label: 'Loop temperature', default: 18 },
+        },
+        inputTemperatureSettings: { 0: 'loop_temp' },
+        compute: (settings) => ({
+          ...baseRecipe,
+          inputs: [{ product_id: 'p_steam', quantity: 1 }],
+          outputs: [
+            {
+              ...baseRecipe.outputs[0],
+              product_id: 'p_steam',
+              quantity: 1,
+              temperature: 200 - Number(settings.loop_temp),
             },
           ],
         }),
@@ -259,7 +344,313 @@ test('convergent temperature propagation reports its iteration count', () => {
   const result = propagator.propagateTemperatures([node], [], {}, {});
 
   assert.equal(result.converged, true);
-  assert.equal(result.iterationsRun, 2);
+  assert.equal(result.iterationsRun, 1);
+});
+
+test('directed graph components are returned in dependency order', () => {
+  const graph = new Map([
+    ['downstream', new Set()],
+    ['loop-b', new Set(['loop-a', 'downstream'])],
+    ['loop-a', new Set(['loop-b'])],
+    ['upstream', new Set(['loop-a'])],
+  ]);
+
+  const components = graphTraversal.getStronglyConnectedComponentsInDependencyOrder(graph);
+  assert.deepEqual(
+    components.map((component) => ({ nodeIds: component.nodeIds, isCycle: component.isCycle })),
+    [
+      { nodeIds: ['upstream'], isCycle: false },
+      { nodeIds: ['loop-a', 'loop-b'], isCycle: true },
+      { nodeIds: ['downstream'], isCycle: false },
+    ],
+  );
+});
+
+test('temperature propagation resolves simple chains in dependency order', () => {
+  installAffineSteamTemperatureRecipe();
+  const recipeId = 'r_steam_turbine_01';
+  const nodes = [
+    recipeNode('chain-final', recipeId, { role: 'loop' }),
+    recipeNode('chain-source', recipeId, { role: 'source' }),
+    recipeNode('chain-middle', recipeId, { role: 'loop' }),
+  ];
+  const edges = [
+    {
+      id: 'chain-middle-to-final',
+      source: 'chain-middle',
+      sourceHandle: idGenerator.buildHandleId('chain-middle', 'output', 0),
+      target: 'chain-final',
+      targetHandle: idGenerator.buildHandleId('chain-final', 'input', 0),
+    },
+    {
+      id: 'chain-source-to-middle',
+      source: 'chain-source',
+      sourceHandle: idGenerator.buildHandleId('chain-source', 'output', 0),
+      target: 'chain-middle',
+      targetHandle: idGenerator.buildHandleId('chain-middle', 'input', 0),
+    },
+  ];
+  const result = propagator.propagateTemperatures(nodes, edges, {
+    'chain-middle-to-final': 1,
+    'chain-source-to-middle': 1,
+  });
+
+  assert.equal(result.converged, true);
+  assert.equal(result.edgeTemps['chain-source-to-middle'], 200);
+  assert.equal(result.edgeTemps['chain-middle-to-final'], 150);
+  assert.equal(result.inputTemps['chain-middle'][0], 200);
+  assert.equal(result.inputTemps['chain-final'][0], 150);
+  assert.deepEqual(result.loops, []);
+});
+
+test('temperature propagation accepts connected temperatures above the old gas input caps', () => {
+  installAffineSteamTemperatureRecipe(400);
+  const source = recipeNode(
+    'out-of-range-source',
+    'r_steam_turbine_01',
+    { role: 'source' },
+    DEFAULT_GAME_VERSION,
+  );
+  const target = recipeNode(
+    'bounded-temperature-input',
+    'r_gas_compressor_01',
+    {},
+    DEFAULT_GAME_VERSION,
+  );
+  const edge = {
+    id: 'out-of-range-temperature-edge',
+    source: source.id,
+    sourceHandle: idGenerator.buildHandleId(source.id, 'output', 0),
+    target: target.id,
+    targetHandle: idGenerator.buildHandleId(target.id, 'input', 0),
+  };
+  const result = propagator.propagateTemperatures([source, target], [edge], { [edge.id]: 1 });
+
+  assert.equal(result.converged, true);
+  assert.deepEqual(result.temperatureInputLimitViolations, []);
+  assert.equal(result.inputTemps[target.id][0], 600);
+  assert.equal(result.settingsOverrides[target.id].input_temp, 600);
+  assert.deepEqual(result.loops, []);
+});
+
+test('temperature propagation converges a damped thermal loop and reports its members', () => {
+  installAffineSteamTemperatureRecipe();
+  const node = recipeNode('stable-loop', 'r_steam_turbine_01', { role: 'loop' });
+  const edge = {
+    id: 'stable-loop-edge',
+    source: node.id,
+    sourceHandle: idGenerator.buildHandleId(node.id, 'output', 0),
+    target: node.id,
+    targetHandle: idGenerator.buildHandleId(node.id, 'input', 0),
+  };
+  const result = propagator.propagateTemperatures([node], [edge], { [edge.id]: 1 });
+
+  assert.equal(result.converged, true);
+  assert.equal(result.loops.length, 1);
+  assert.deepEqual(result.loops[0].nodeIds, [node.id]);
+  assert.deepEqual(result.loops[0].edgeIds, [edge.id]);
+  assert.equal(result.loops[0].converged, true);
+  assert.ok(result.loops[0].iterationsRun > 1);
+  assert.ok(Math.abs(result.edgeTemps[edge.id] - 100) < 1e-5);
+});
+
+test('temperature damping stabilizes a loop that would otherwise oscillate', () => {
+  installOscillatingSteamRecipe();
+  const node = recipeNode('oscillating-loop', 'r_steam_turbine_01');
+  const edge = {
+    id: 'oscillating-loop-edge',
+    source: node.id,
+    sourceHandle: idGenerator.buildHandleId(node.id, 'output', 0),
+    target: node.id,
+    targetHandle: idGenerator.buildHandleId(node.id, 'input', 0),
+  };
+  const result = propagator.propagateTemperatures([node], [edge], { [edge.id]: 1 });
+
+  assert.equal(result.converged, true);
+  assert.equal(result.loops[0].converged, true);
+  assert.equal(result.loops[0].damping, 0.5);
+  assert.ok(Math.abs(result.edgeTemps[edge.id] - 100) < 1e-5);
+});
+
+test('connected thermal loops converge independently in dependency order', () => {
+  installAffineSteamTemperatureRecipe();
+  const recipeId = 'r_steam_turbine_01';
+  const nodes = ['z-loop-a', 'y-loop-b', 'a-loop-c', 'b-loop-d'].map((id) =>
+    recipeNode(id, recipeId, { role: 'loop' }),
+  );
+  const connections = [
+    ['loop-a-to-b', 'z-loop-a', 'y-loop-b'],
+    ['loop-b-to-a', 'y-loop-b', 'z-loop-a'],
+    ['loop-b-to-c', 'y-loop-b', 'a-loop-c'],
+    ['loop-c-to-d', 'a-loop-c', 'b-loop-d'],
+    ['loop-d-to-c', 'b-loop-d', 'a-loop-c'],
+  ];
+  const edges = connections.map(([id, source, target]) => ({
+    id,
+    source,
+    sourceHandle: idGenerator.buildHandleId(source, 'output', 0),
+    target,
+    targetHandle: idGenerator.buildHandleId(target, 'input', 0),
+  }));
+  const edgeFlows = Object.fromEntries(edges.map((edge) => [edge.id, 1]));
+  const result = propagator.propagateTemperatures(nodes, edges, edgeFlows);
+
+  assert.equal(result.converged, true);
+  assert.equal(result.loops.length, 2);
+  assert.deepEqual(
+    result.loops.map((loop) => loop.nodeIds),
+    [
+      ['y-loop-b', 'z-loop-a'],
+      ['a-loop-c', 'b-loop-d'],
+    ],
+  );
+  assert.ok(edges.every((edge) => Math.abs(result.edgeTemps[edge.id] - 100) < 1e-5));
+});
+
+test('gas compression and heat-exchanger feedback loop converges within the iteration limit', () => {
+  const nodes = [
+    recipeNode('gas-compressor', 'r_gas_compressor_01', {}, '1.1'),
+    recipeNode(
+      'heat-exchanger-a',
+      'r_boiler_02',
+      { stream_a_product: 'p_pressurized_nitrogen', stream_a_flow: 12 },
+      '1.1',
+    ),
+    recipeNode('turbo-expander', 'r_turbo_expander_01', {}, '1.1'),
+    recipeNode(
+      'heat-exchanger-b',
+      'r_boiler_02',
+      { stream_a_product: 'p_pressurized_nitrogen', stream_a_flow: 12 },
+      '1.1',
+    ),
+  ];
+  const connections = [
+    ['compressor-to-exchanger-a', 'gas-compressor', 0, 'heat-exchanger-a', 0],
+    ['exchanger-a-to-exchanger-b', 'heat-exchanger-a', 0, 'heat-exchanger-b', 0],
+    ['exchanger-b-to-expander', 'heat-exchanger-b', 0, 'turbo-expander', 0],
+    ['expander-to-compressor', 'turbo-expander', 0, 'gas-compressor', 0],
+  ];
+  const edges = connections.map(([id, source, sourceIndex, target, targetIndex]) => ({
+    id,
+    source,
+    sourceHandle: idGenerator.buildHandleId(source, 'output', sourceIndex),
+    target,
+    targetHandle: idGenerator.buildHandleId(target, 'input', targetIndex),
+  }));
+  nodes[0].data.machineCount = 4;
+
+  const result = solverPipeline.solveFlowPipeline(nodes, edges, { gameVersion: '1.1' });
+  const thermalDiagnostics = result.temperatureDiagnostics.propagation;
+
+  assert.equal(result.temperatureDiagnostics.converged, true);
+  assert.equal(thermalDiagnostics.loops.length, 1);
+  assert.equal(thermalDiagnostics.loops[0].converged, true);
+  assert.ok(thermalDiagnostics.loops[0].iterationsRun < thermalDiagnostics.iterationLimit);
+  assert.equal(result.edgeFlows['compressor-to-exchanger-a'], 12);
+  assert.equal(result.edgeFlows['expander-to-compressor'], 120);
+  assert.ok(Math.abs(result.edgeTemps['compressor-to-exchanger-a'] - 83.5811) < 1e-3);
+  assert.ok(Math.abs(result.edgeTemps['expander-to-compressor'] + 98.6959) < 1e-3);
+  assert.equal(
+    result.nodeRecipes['gas-compressor'].outputs[0].temperature,
+    result.edgeTemps['compressor-to-exchanger-a'],
+  );
+  assert.equal(
+    result.nodeRecipes['turbo-expander'].outputs[0].temperature,
+    result.edgeTemps['expander-to-compressor'],
+  );
+});
+
+test('recirculating heat-exchanger feedback converges above the old gas input caps', () => {
+  const nodes = [
+    recipeNode('gas-compressor', 'r_gas_compressor_01', {}, '1.1'),
+    recipeNode(
+      'heat-exchanger-a',
+      'r_boiler_02',
+      { stream_a_product: 'p_pressurized_nitrogen', stream_a_flow: 12 },
+      '1.1',
+    ),
+    recipeNode('turbo-expander', 'r_turbo_expander_01', {}, '1.1'),
+    recipeNode(
+      'heat-exchanger-b',
+      'r_boiler_02',
+      { stream_a_product: 'p_pressurized_nitrogen', stream_a_flow: 12 },
+      '1.1',
+    ),
+  ];
+  const connections = [
+    ['compressor-to-exchanger-a', 'gas-compressor', 0, 'heat-exchanger-a', 0],
+    ['expander-to-compressor', 'turbo-expander', 0, 'gas-compressor', 0],
+    ['exchanger-a-to-exchanger-b-a', 'heat-exchanger-a', 0, 'heat-exchanger-b', 0],
+    ['exchanger-a-to-exchanger-b-b', 'heat-exchanger-a', 1, 'heat-exchanger-b', 1],
+    ['exchanger-b-to-expander', 'heat-exchanger-b', 0, 'turbo-expander', 0],
+    ['exchanger-b-to-exchanger-a-b', 'heat-exchanger-b', 1, 'heat-exchanger-a', 1],
+  ];
+  const edges = connections.map(([id, source, sourceIndex, target, targetIndex]) => ({
+    id,
+    source,
+    sourceHandle: idGenerator.buildHandleId(source, 'output', sourceIndex),
+    target,
+    targetHandle: idGenerator.buildHandleId(target, 'input', targetIndex),
+  }));
+  nodes[0].data.machineCount = 4;
+
+  const result = solverPipeline.solveFlowPipeline(nodes, edges, { gameVersion: '1.1' });
+  const propagation = result.temperatureDiagnostics.propagation;
+  const [loop] = propagation.loops;
+
+  assert.equal(result.temperatureDiagnostics.converged, true);
+  assert.equal(propagation.limitReached, false);
+  assert.equal(loop.converged, true);
+  assert.deepEqual(propagation.temperatureInputLimitViolations, []);
+  assert.ok(loop.iterationsRun < propagation.iterationLimit);
+  assert.ok(result.inputTemps['turbo-expander'][0] > 501.999);
+  assert.equal(
+    result.nodeRecipes['turbo-expander'].outputs[0].temperature,
+    result.edgeTemps['expander-to-compressor'],
+  );
+});
+
+test('candidate machine counts recalculate temperature-dependent recipes against candidate flows', () => {
+  installAffineSteamTemperatureRecipe(2);
+  const recipeId = 'r_steam_turbine_01';
+  const source = recipeNode('count-temperature-source', recipeId, { role: 'source' });
+  const target = recipeNode('count-temperature-target', recipeId, { role: 'loop' });
+  const edges = [
+    {
+      id: 'count-temperature-edge',
+      source: source.id,
+      sourceHandle: idGenerator.buildHandleId(source.id, 'output', 0),
+      target: target.id,
+      targetHandle: idGenerator.buildHandleId(target.id, 'input', 0),
+    },
+  ];
+  const edgeFlows = { [edges[0].id]: 1 };
+  const oneMachine = solverPipeline.resolveTemperatureStateForCandidateFlows(
+    [source, target],
+    edges,
+    edgeFlows,
+  );
+  const threeMachineSource = {
+    ...source,
+    data: { ...source.data, machineCount: 3 },
+  };
+  const threeMachines = solverPipeline.resolveTemperatureStateForCandidateFlows(
+    [threeMachineSource, target],
+    edges,
+    edgeFlows,
+  );
+
+  assert.equal(oneMachine.temperatureDiagnostics.converged, true);
+  assert.equal(threeMachines.temperatureDiagnostics.converged, true);
+  assert.equal(oneMachine.edgeTemps[edges[0].id], 202);
+  assert.equal(threeMachines.edgeTemps[edges[0].id], 206);
+  assert.equal(oneMachine.nodeRecipes[target.id].outputs[0].temperature, 153);
+  assert.equal(threeMachines.nodeRecipes[target.id].outputs[0].temperature, 155);
+  assert.equal(threeMachines.inputTemps[target.id][0], 206);
+  assert.notEqual(
+    oneMachine.nodeRecipes[target.id].outputs[0].quantity,
+    threeMachines.nodeRecipes[target.id].outputs[0].quantity,
+  );
 });
 
 test('temperature propagation safely handles prototype-named graph IDs', () => {
@@ -306,6 +697,9 @@ test('temperature propagation reports the iteration cap for a nonconvergent spec
 
   assert.equal(result.converged, false);
   assert.equal(result.iterationsRun, propagator.MAX_TEMPERATURE_PROPAGATION_ITERATIONS);
+  assert.equal(result.loops.length, 1);
+  assert.equal(result.loops[0].converged, false);
+  assert.equal(result.loops[0].reason, 'iteration-limit');
 });
 
 test('pipeline diagnostics are committed into flow results and stale graph or database versions fail the commit guard', () => {
@@ -324,6 +718,8 @@ test('pipeline diagnostics are committed into flow results and stale graph or da
 
   assert.equal(result.temperatureDiagnostics.converged, false);
   assert.equal(result.temperatureDiagnostics.propagation.limitReached, true);
+  assert.equal(result.temperatureDiagnostics.propagation.loops.length, 1);
+  assert.equal(result.temperatureDiagnostics.propagation.loops[0].reason, 'iteration-limit');
   assert.equal(result.temperatureDiagnostics.coupling.converged, true);
   assert.equal(result.temperatureDiagnostics.coupling.limitReached, false);
 
@@ -367,6 +763,7 @@ test('pipeline diagnostics are committed into flow results and stale graph or da
   assert.deepEqual(committed.temperatureDiagnostics, result.temperatureDiagnostics);
   assert.equal(committed.temperatureDiagnostics.propagation.converged, false);
   assert.equal(committed.temperatureDiagnostics.propagation.limitReached, true);
+  assert.equal(committed.temperatureDiagnostics.propagation.loops[0].reason, 'iteration-limit');
   assert.equal(committed.graphVersion, graphVersion);
   assert.equal(committed.dataDbVersion, dataDbVersion);
   assert.equal(

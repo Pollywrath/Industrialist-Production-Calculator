@@ -462,10 +462,16 @@ test('1.1 electric radiator uses connected inlet temperature and flow in the sol
   );
   const recipe = snapshot.nodeRecipes.radiator;
 
+  assert.equal(snapshot.temperatureDiagnostics.converged, true);
+  assert.equal(snapshot.inputTemps.radiator[0], 350);
   assert.equal(recipe.inputs[0].product_id, 'p_water');
   assert.equal(recipe.inputs[0].quantity, 6);
   assert.equal(recipe.outputs[0].quantity, 6);
   assert.ok(Math.abs(recipe.outputs[0].temperature - 289.66) < 0.3);
+  assert.equal(
+    snapshot.edgeTemps['source-to-radiator'],
+    snapshot.nodeRecipes['radiator-source'].outputs[0].temperature,
+  );
 });
 
 test('linked thermal recipes use per-machine flow during temperature propagation', () => {

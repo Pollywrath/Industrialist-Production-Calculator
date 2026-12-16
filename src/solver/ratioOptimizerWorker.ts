@@ -47,6 +47,7 @@ import {
   isPositiveSolverFlow,
   normalizeSolverRate,
 } from '../utils/precision';
+import { getStronglyConnectedComponentsInDependencyOrder } from '../utils/graphTraversal';
 
 interface SCIPRuntime {
   FS: {
@@ -2000,7 +2001,16 @@ function buildFailureDiagnostics(
     }
   }
 
-  const cycleComponents = findCycleComponents(structuralDownstream);
+  const cycleComponents: RatioCycleComponent[] = getStronglyConnectedComponentsInDependencyOrder(
+    structuralDownstream,
+  )
+    .filter((component) => component.isCycle)
+    .map((component) => ({
+      nodeIds: component.nodeIds,
+      nodeIdSet: new Set(component.nodeIds),
+      boundaryNodeIds: [],
+    }))
+    .sort((a, b) => a.nodeIds.join(',').localeCompare(b.nodeIds.join(',')));
   const cycleNodeIds = cycleComponents
     .flatMap((component) => component.nodeIds)
     .sort((a, b) => a.localeCompare(b));
@@ -2677,79 +2687,4 @@ function parseDeficitVarName(name: string): { nodeId: string; inputIndex: number
   if (!nodeId) return null;
 
   return { nodeId, inputIndex };
-}
-
-function findCycleComponents(graph: Map<string, Set<string>>): RatioCycleComponent[] {
-  const indexMap = new Map<string, number>();
-  const lowLinkMap = new Map<string, number>();
-  const stack: string[] = [];
-  const onStack = new Set<string>();
-  const cycleComponents: RatioCycleComponent[] = [];
-  let index = 0;
-
-  const strongConnect = (nodeId: string): void => {
-    indexMap.set(nodeId, index);
-    lowLinkMap.set(nodeId, index);
-    index += 1;
-
-    stack.push(nodeId);
-    onStack.add(nodeId);
-
-    const neighbors = graph.get(nodeId);
-    if (neighbors) {
-      for (const neighbor of neighbors) {
-        if (!indexMap.has(neighbor)) {
-          strongConnect(neighbor);
-          const lowLinkNode = lowLinkMap.get(nodeId) ?? 0;
-          const lowLinkNeighbor = lowLinkMap.get(neighbor) ?? 0;
-          lowLinkMap.set(nodeId, Math.min(lowLinkNode, lowLinkNeighbor));
-        } else if (onStack.has(neighbor)) {
-          const lowLinkNode = lowLinkMap.get(nodeId) ?? 0;
-          const neighborIndex = indexMap.get(neighbor) ?? 0;
-          lowLinkMap.set(nodeId, Math.min(lowLinkNode, neighborIndex));
-        }
-      }
-    }
-
-    const nodeIndex = indexMap.get(nodeId);
-    const nodeLowLink = lowLinkMap.get(nodeId);
-    if (nodeIndex === undefined || nodeLowLink === undefined || nodeLowLink !== nodeIndex) return;
-
-    const component: string[] = [];
-    let popped: string | undefined;
-    do {
-      popped = stack.pop();
-      if (!popped) break;
-      onStack.delete(popped);
-      component.push(popped);
-    } while (popped !== nodeId);
-
-    if (component.length > 1) {
-      const nodeIds = component.sort((a, b) => a.localeCompare(b));
-      cycleComponents.push({
-        nodeIds,
-        nodeIdSet: new Set(nodeIds),
-        boundaryNodeIds: [],
-      });
-      return;
-    }
-
-    const single = component[0];
-    if (!single) return;
-    if (graph.get(single)?.has(single)) {
-      cycleComponents.push({
-        nodeIds: [single],
-        nodeIdSet: new Set([single]),
-        boundaryNodeIds: [],
-      });
-    }
-  };
-
-  for (const nodeId of graph.keys()) {
-    if (!indexMap.has(nodeId)) {
-      strongConnect(nodeId);
-    }
-  }
-
-  return cycleComponents.sort((a, b) => a.nodeIds.join(',').localeCompare(b.nodeIds.join(',')));
 }

@@ -38,6 +38,10 @@ import {
   formatMachineCount,
   formatMachineSpace,
 } from '../../utils/unitFormatting';
+import {
+  formatThermalLoopDiagnostic,
+  formatTemperatureInputLimitViolation,
+} from '../../utils/temperatureDiagnostics';
 import { toggleSetValue } from '../../utils/setToggle';
 import { areFlowResultVersionsCurrent } from '../../utils/flowResultFreshness';
 import { VirtualList } from '../shared/VirtualList';
@@ -96,17 +100,32 @@ export function DashboardPanels() {
           !temperatureDiagnostics.propagation.converged
             ? temperatureDiagnostics.propagation.limitReached
               ? `temperature propagation reached its ${temperatureDiagnostics.propagation.iterationLimit}-iteration limit`
-              : `temperature propagation did not converge after ${temperatureDiagnostics.propagation.iterationsRun} iterations`
+              : temperatureDiagnostics.propagation.temperatureInputLimitViolations.length > 0
+                ? `temperature inputs exceed configured limits: ${temperatureDiagnostics.propagation.temperatureInputLimitViolations.map(formatTemperatureInputLimitViolation).join(', ')}`
+                : `temperature propagation did not converge after ${temperatureDiagnostics.propagation.iterationsRun} iterations`
             : null,
           !temperatureDiagnostics.coupling.converged
             ? temperatureDiagnostics.coupling.limitReached
               ? `temperature coupling reached its ${temperatureDiagnostics.coupling.passLimit}-pass limit`
               : `temperature coupling did not settle after ${temperatureDiagnostics.coupling.passesRun} passes`
             : null,
+          ...temperatureDiagnostics.propagation.loops
+            .filter((loop) => !loop.converged && loop.reason !== 'input-temperature-cap-exceeded')
+            .map(formatThermalLoopDiagnostic),
         ]
           .filter((reason): reason is string => reason !== null)
           .join('; ')
       : null;
+
+  useEffect(() => {
+    if (!temperatureWarning || !temperatureDiagnostics) return;
+    console.error('[Production Stats] Temperature propagation warning:', {
+      message: temperatureWarning,
+      diagnostics: temperatureDiagnostics,
+      graphVersion: resultGraphVersion,
+      dataDbVersion: resultDataDbVersion,
+    });
+  }, [temperatureWarning, temperatureDiagnostics, resultGraphVersion, resultDataDbVersion]);
 
   const globalPollution = useGlobalSettingsStore((s) => s.settings.global_pollution);
   const gameVersion = useGlobalSettingsStore((s) => s.settings.gameVersion);
@@ -335,8 +354,11 @@ export function DashboardPanels() {
             <Activity className={styles['panel-header-icon']} size={12} />
             Production Stats
             {temperatureWarning && (
-              <span className={styles['calculation-warning']} title={temperatureWarning}>
-                <AlertTriangle size={10} /> Incomplete
+              <span
+                className={styles['calculation-warning']}
+                aria-label="Temperature propagation warning; see console for details"
+              >
+                <AlertTriangle size={12} />
               </span>
             )}
           </span>
@@ -345,13 +367,6 @@ export function DashboardPanels() {
 
         {!isStatsMinimized && (
           <div className={styles['panel-body']}>
-            {temperatureWarning && (
-              <div className={styles['calculation-warning-detail']} role="status">
-                {temperatureWarning}. Production results may have incomplete temperature values.
-                {temperatureDiagnostics &&
-                  ` Total propagation work: ${temperatureDiagnostics.propagation.totalIterationsRun} iterations across ${temperatureDiagnostics.propagation.passesRun} passes.`}
-              </div>
-            )}
             <div className={styles['stat-row']}>
               <span className={styles['stat-label']}>
                 <Zap size={10} /> MV Power Use

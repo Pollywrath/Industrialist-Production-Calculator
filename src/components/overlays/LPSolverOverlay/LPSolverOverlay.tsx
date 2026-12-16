@@ -2,7 +2,6 @@ import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useUIStore } from '../../../stores/useUIStore';
 import { useFlowStore } from '../../../stores/useFlowStore';
-import { useFlowResultStore } from '../../../stores/useFlowResultStore';
 import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore';
 import {
   canPerformTutorialAction,
@@ -11,12 +10,13 @@ import {
 } from '../../../stores/useTutorialStore';
 import {
   buildRatioOptimizerPayload,
-  solveRatios,
+  solveRatiosWithTemperatureResolution,
   cancelRatioOptimizer,
   type RatioOptimizerNode,
   type RatioFailureDiagnostics,
   type RatioSolverProgress,
 } from '../../../solver/ratioOptimizer';
+import { solveFlowPipeline } from '../../../solver/solverPipeline';
 import {
   cancelAutocomplete,
   solveAutocomplete,
@@ -238,11 +238,21 @@ export function LPSolverOverlay() {
     const recipeEdges = edges.filter(
       (edge) => recipeNodeIds.has(edge.source) && recipeNodeIds.has(edge.target),
     );
-    const optimizerPayload = buildRatioOptimizerPayload(nodes, recipeEdges);
+    const globalSettings = useGlobalSettingsStore.getState().settings as unknown as Record<
+      string,
+      unknown
+    >;
+    const initialFlowSnapshot = solveFlowPipeline(nodes, recipeEdges, globalSettings);
+    const optimizerPayload = buildRatioOptimizerPayload(nodes, recipeEdges, {
+      modelSnapshot: {
+        nodeRecipes: initialFlowSnapshot.nodeRecipes,
+        resolvedProducts: initialFlowSnapshot.resolvedProducts,
+      },
+    });
     const currentConnectionFlows = Object.fromEntries(
       optimizerPayload.connections.map((connection) => [
         connection.id,
-        useFlowResultStore.getState().edgeFlows[connection.id] ?? 0,
+        initialFlowSnapshot.edgeFlows[connection.id] ?? 0,
       ]),
     );
     if (configuration.mode === 'autocomplete') {
@@ -440,27 +450,32 @@ export function LPSolverOverlay() {
       return;
     }
 
-    const session = solveRatios(nodes, recipeEdges, {
-      optimizationConfiguration: configuration,
-      objectiveWeights: {
-        powerUse: configuration.metrics.powerUse.enabled
-          ? configuration.metrics.powerUse.weight
-          : 0,
-        pollution: configuration.metrics.pollution.enabled
-          ? configuration.metrics.pollution.weight
-          : 0,
-        machineCost: configuration.metrics.machineCost.enabled
-          ? configuration.metrics.machineCost.weight
-          : 0,
-        modelCount: configuration.metrics.modelCount.enabled
-          ? configuration.metrics.modelCount.weight
-          : 0,
+    const session = solveRatiosWithTemperatureResolution(
+      nodes,
+      recipeEdges,
+      {
+        optimizationConfiguration: configuration,
+        objectiveWeights: {
+          powerUse: configuration.metrics.powerUse.enabled
+            ? configuration.metrics.powerUse.weight
+            : 0,
+          pollution: configuration.metrics.pollution.enabled
+            ? configuration.metrics.pollution.weight
+            : 0,
+          machineCost: configuration.metrics.machineCost.enabled
+            ? configuration.metrics.machineCost.weight
+            : 0,
+          modelCount: configuration.metrics.modelCount.enabled
+            ? configuration.metrics.modelCount.weight
+            : 0,
+        },
+        onProgress: (progress) => {
+          if (runTokenRef.current !== runToken) return;
+          setSolverProgress(progress);
+        },
       },
-      onProgress: (progress) => {
-        if (runTokenRef.current !== runToken) return;
-        setSolverProgress(progress);
-      },
-    });
+      initialFlowSnapshot,
+    );
     sessionRef.current = session;
 
     session.promise

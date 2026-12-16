@@ -30,7 +30,7 @@ const nitrogenConfiguration: GasCompressorConfiguration = {
   name: 'Nitrogen Compression',
   inputProductId: 'p_nitrogen',
   outputProductId: 'p_pressurized_nitrogen',
-  inputTemperatureMax: 501.999,
+  inputTemperatureMax: 1_000_000,
   thermodynamicProperties: gasThermodynamicProperties.nitrogen,
   calibration: {
     referenceInputTemperatureC: 18,
@@ -47,7 +47,7 @@ const hydrogenConfiguration: GasCompressorConfiguration = {
   name: 'Hydrogen Compression',
   inputProductId: 'p_hydrogen',
   outputProductId: 'p_pressurized_hydrogen',
-  inputTemperatureMax: 462.999,
+  inputTemperatureMax: 1_000_000,
   thermodynamicProperties: gasThermodynamicProperties.hydrogen,
   calibration: {
     referenceInputTemperatureC: 18,
@@ -64,7 +64,7 @@ const heliumConfiguration: GasCompressorConfiguration = {
   name: 'Helium Compression',
   inputProductId: 'p_helium',
   outputProductId: 'p_pressurized_helium',
-  inputTemperatureMax: 395.499,
+  inputTemperatureMax: 1_000_000,
   thermodynamicProperties: gasThermodynamicProperties.helium,
   calibration: {
     referenceInputTemperatureC: 18,

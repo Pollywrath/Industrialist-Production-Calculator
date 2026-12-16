@@ -16,6 +16,30 @@ export interface NodeFlowResult {
 }
 export type FlowResults = Map<string, NodeFlowResult>;
 
+export interface ThermalLoopDiagnostic {
+  componentId: string;
+  nodeIds: string[];
+  edgeIds: string[];
+  iterationsRun: number;
+  residual: number;
+  damping: number;
+  converged: boolean;
+  reason?:
+    | 'iteration-limit'
+    | 'oscillation'
+    | 'non-finite'
+    | 'inconsistent-final-state'
+    | 'input-temperature-cap-exceeded';
+}
+
+export interface TemperatureInputLimitViolation {
+  nodeId: string;
+  inputIndex: number;
+  temperature: number;
+  min?: number;
+  max?: number;
+}
+
 export interface TemperatureDiagnostics {
   converged: boolean;
   propagation: {
@@ -25,6 +49,8 @@ export interface TemperatureDiagnostics {
     passesRun: number;
     iterationLimit: number;
     limitReached: boolean;
+    loops: ThermalLoopDiagnostic[];
+    temperatureInputLimitViolations: TemperatureInputLimitViolation[];
   };
   coupling: {
     converged: boolean;

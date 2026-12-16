@@ -1,18 +1,24 @@
 import type { Edge } from '@xyflow/react';
 import type { Recipe } from '../types/data';
 import type { RecipeNodeType } from '../types/nodes';
+import type { TemperatureDiagnostics } from '../types/solver';
 import { ASSET_VERSION } from '../data/productIcons';
 import { useFlowStore } from '../stores/useFlowStore';
-import { getMachineCountBounds } from '../utils/machineCountConstraint';
+import { constrainMachineCount, getMachineCountBounds } from '../utils/machineCountConstraint';
 import { useFlowResultStore } from '../stores/useFlowResultStore';
 import { useGlobalSettingsStore } from '../stores/useGlobalSettingsStore';
-import { solveFlowPipeline } from './solverPipeline';
+import { resolveTemperatureStateForCandidateFlows, solveFlowPipeline } from './solverPipeline';
 import { getRateMultiplier } from '../utils/recipeComputation';
 import { createGraphResolutionContext } from '../utils/graphResolutionContext';
 import { buildHandleId, parseHandleId } from '../utils/idGenerator';
 import { getRecipeOptimizationMetrics } from '../utils/optimizationMetrics';
 import { getConfiguredScipBundlePath, type ScipBundlePath } from './scipBundle';
 import type { OptimizationConfiguration } from './optimizationConfig';
+import { areRatesEquivalent, hasMeaningfulMachineCountDifference } from '../utils/precision';
+import {
+  formatThermalLoopDiagnostic,
+  formatTemperatureInputLimitViolation,
+} from '../utils/temperatureDiagnostics';
 
 export interface RatioObjectiveWeights {
   powerUse: number;
@@ -202,6 +208,7 @@ export interface RatioOptimizerResponse {
   diagnostics?: RatioFailureDiagnostics;
   nativeFailure?: RatioNativeFailureDiagnostics;
   telemetry?: RatioSolverTelemetry;
+  temperatureDiagnostics?: TemperatureDiagnostics;
 }
 
 export interface RatioDeficientInputDiagnostic {
@@ -815,4 +822,186 @@ export function solveRatios(
   return {
     promise,
   };
+}
+
+const MAX_TEMPERATURE_AWARE_RATIO_SOLVES = 4;
+
+function areTemperatureAwareSolutionsEquivalent(
+  left: RatioOptimizerResponse,
+  right: RatioOptimizerResponse,
+): boolean {
+  if (
+    !left.machineCounts ||
+    !right.machineCounts ||
+    !left.connectionFlows ||
+    !right.connectionFlows
+  ) {
+    return false;
+  }
+
+  const machineCountIds = new Set([
+    ...Object.keys(left.machineCounts),
+    ...Object.keys(right.machineCounts),
+  ]);
+  for (const nodeId of machineCountIds) {
+    if (
+      hasMeaningfulMachineCountDifference(
+        left.machineCounts[nodeId] ?? 0,
+        right.machineCounts[nodeId] ?? 0,
+      )
+    ) {
+      return false;
+    }
+  }
+
+  const connectionIds = new Set([
+    ...Object.keys(left.connectionFlows),
+    ...Object.keys(right.connectionFlows),
+  ]);
+  for (const connectionId of connectionIds) {
+    if (
+      !areRatesEquivalent(
+        left.connectionFlows[connectionId] ?? 0,
+        right.connectionFlows[connectionId] ?? 0,
+      )
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function getTemperatureFailureReason(diagnostics: TemperatureDiagnostics): string {
+  const failedLoops = diagnostics.propagation.loops.filter((loop) => !loop.converged);
+  const limitViolations = diagnostics.propagation.temperatureInputLimitViolations;
+  const failures = [
+    ...limitViolations.map(formatTemperatureInputLimitViolation),
+    ...failedLoops
+      .filter((loop) => loop.reason !== 'input-temperature-cap-exceeded')
+      .map(formatThermalLoopDiagnostic),
+  ];
+  if (failures.length === 0) {
+    return 'Temperature and flow coupling did not converge.';
+  }
+  return failures.join('; ');
+}
+
+export function solveRatiosWithTemperatureResolution(
+  nodes: RecipeNodeType[],
+  edges: Edge[],
+  options: RatioOptimizerSessionOptions = {},
+  initialState?: ReturnType<typeof solveFlowPipeline>,
+): RatioOptimizerSession {
+  const promise = (async (): Promise<RatioOptimizerResult> => {
+    const globalSettings = useGlobalSettingsStore.getState().settings as unknown as Record<
+      string,
+      unknown
+    >;
+    const initialSnapshot = initialState ?? solveFlowPipeline(nodes, edges, globalSettings);
+    if (!initialSnapshot.temperatureDiagnostics.converged) {
+      return {
+        feasible: false,
+        error: `Cannot optimize ratios before temperature resolution converges: ${getTemperatureFailureReason(initialSnapshot.temperatureDiagnostics)}`,
+        temperatureDiagnostics: initialSnapshot.temperatureDiagnostics,
+      };
+    }
+
+    let result = await solveRatios(nodes, edges, {
+      ...options,
+      modelSnapshot: {
+        nodeRecipes: initialSnapshot.nodeRecipes,
+        resolvedProducts: initialSnapshot.resolvedProducts,
+      },
+    }).promise;
+    if (!result.feasible) {
+      return { ...result, temperatureDiagnostics: initialSnapshot.temperatureDiagnostics };
+    }
+    if (!result.machineCounts || !result.connectionFlows) {
+      return {
+        ...result,
+        feasible: false,
+        error:
+          'Ratio optimizer did not return machine counts and connection flows for verification.',
+        temperatureDiagnostics: initialSnapshot.temperatureDiagnostics,
+      };
+    }
+
+    let diagnostics = initialSnapshot.temperatureDiagnostics;
+    for (let solveIndex = 1; solveIndex < MAX_TEMPERATURE_AWARE_RATIO_SOLVES; solveIndex += 1) {
+      if (!result.machineCounts || !result.connectionFlows) {
+        return {
+          ...result,
+          feasible: false,
+          error:
+            'Ratio optimizer did not return machine counts and connection flows for verification.',
+          temperatureDiagnostics: diagnostics,
+        };
+      }
+      const previousMachineCounts = result.machineCounts;
+      const previousConnectionFlows = result.connectionFlows;
+      options.onProgress?.({
+        phase: 'building',
+        message: `Rechecking temperature-dependent recipes (${solveIndex + 1}/${MAX_TEMPERATURE_AWARE_RATIO_SOLVES}).`,
+        solver: 'unknown',
+        elapsedMs: 0,
+      });
+
+      const candidateNodes = nodes.map((node) => ({
+        ...node,
+        data: {
+          ...node.data,
+          machineCount: constrainMachineCount(node.data, previousMachineCounts[node.id] ?? 0),
+        },
+      }));
+      const candidateSnapshot = resolveTemperatureStateForCandidateFlows(
+        candidateNodes,
+        edges,
+        previousConnectionFlows,
+        globalSettings,
+      );
+      diagnostics = candidateSnapshot.temperatureDiagnostics;
+      if (!diagnostics.converged) {
+        return {
+          ...result,
+          feasible: false,
+          error: `Optimized flows did not produce a stable temperature state: ${getTemperatureFailureReason(diagnostics)}`,
+          temperatureDiagnostics: diagnostics,
+        };
+      }
+
+      const nextResult = await solveRatios(nodes, edges, {
+        ...options,
+        modelSnapshot: {
+          nodeRecipes: candidateSnapshot.nodeRecipes,
+          resolvedProducts: candidateSnapshot.resolvedProducts,
+        },
+      }).promise;
+      if (!nextResult.feasible) {
+        return { ...nextResult, temperatureDiagnostics: diagnostics };
+      }
+      if (!nextResult.machineCounts || !nextResult.connectionFlows) {
+        return {
+          ...nextResult,
+          feasible: false,
+          error:
+            'Ratio optimizer did not return machine counts and connection flows for temperature verification.',
+          temperatureDiagnostics: diagnostics,
+        };
+      }
+      if (areTemperatureAwareSolutionsEquivalent(result, nextResult)) {
+        return { ...nextResult, temperatureDiagnostics: diagnostics };
+      }
+      result = nextResult;
+    }
+
+    return {
+      ...result,
+      feasible: false,
+      error: `Temperature-dependent ratio optimization did not stabilize after ${MAX_TEMPERATURE_AWARE_RATIO_SOLVES} solves.`,
+      temperatureDiagnostics: diagnostics,
+    };
+  })();
+
+  return { promise };
 }

@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { getAutosaveTabId } from '../persistence/autosaveIdentity';
+import { useDataStore } from '../stores/useDataStore';
+import { useFlowResultStore } from '../stores/useFlowResultStore';
+import { useFlowStore } from '../stores/useFlowStore';
+import { areFlowResultVersionsCurrent } from '../utils/flowResultFreshness';
 import { AutosaveUpdateCoordinator } from './AutosaveUpdateCoordinator';
 import styles from './PwaManager.module.css';
 
@@ -8,9 +13,37 @@ type UpdateState = 'idle' | 'saving' | 'error';
 export function PwaManager() {
   const [updateState, setUpdateState] = useState<UpdateState>('idle');
   const [updateError, setUpdateError] = useState('');
+  const [visibleTemperatureWarningKey, setVisibleTemperatureWarningKey] = useState<string | null>(
+    null,
+  );
   const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null);
   const applyingUpdate = useRef(false);
   const coordinator = useRef<AutosaveUpdateCoordinator | null>(null);
+  const graphVersion = useFlowStore((state) => state.graphVersion);
+  const resultGraphVersion = useFlowResultStore((state) => state.graphVersion);
+  const resultDataDbVersion = useFlowResultStore((state) => state.dataDbVersion);
+  const temperatureDiagnostics = useFlowResultStore((state) => state.temperatureDiagnostics);
+  const dataDbVersion = useDataStore((state) => state.dbVersion);
+  const hasCurrentFlowResult = areFlowResultVersionsCurrent(
+    resultGraphVersion,
+    resultDataDbVersion,
+    graphVersion,
+    dataDbVersion,
+  );
+  const hasTemperatureWarning =
+    hasCurrentFlowResult && temperatureDiagnostics !== null && !temperatureDiagnostics.converged;
+  const temperatureWarningKey =
+    hasTemperatureWarning && temperatureDiagnostics
+      ? `${resultGraphVersion}:${resultDataDbVersion}:${temperatureDiagnostics.propagation.totalIterationsRun}:${temperatureDiagnostics.propagation.loops.map((loop) => `${loop.componentId}:${loop.reason}:${loop.residual}`).join('|')}`
+      : null;
+  const temperatureWarningMessage =
+    hasTemperatureWarning && temperatureDiagnostics
+      ? temperatureDiagnostics.propagation.limitReached ||
+        temperatureDiagnostics.coupling.limitReached ||
+        temperatureDiagnostics.propagation.temperatureInputLimitViolations.length > 0
+        ? 'Temperature propagation hit a limit. Results may be inaccurate.'
+        : 'Temperature propagation did not converge. Results may be inaccurate.'
+      : null;
 
   const applyUpdate = useCallback(async (worker?: ServiceWorker | null) => {
     if (!worker || applyingUpdate.current) return;
@@ -34,6 +67,20 @@ export function PwaManager() {
       applyingUpdate.current = false;
     }
   }, []);
+
+  useEffect(() => {
+    if (!temperatureWarningKey) return;
+
+    const showTimeoutId = window.setTimeout(
+      () => setVisibleTemperatureWarningKey(temperatureWarningKey),
+      0,
+    );
+    const hideTimeoutId = window.setTimeout(() => setVisibleTemperatureWarningKey(null), 8000);
+    return () => {
+      window.clearTimeout(showTimeoutId);
+      window.clearTimeout(hideTimeoutId);
+    };
+  }, [temperatureWarningKey]);
 
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
@@ -103,24 +150,35 @@ export function PwaManager() {
     };
   }, [applyUpdate]);
 
-  if (!import.meta.env.PROD) return null;
-
-  if (updateState === 'idle') return null;
+  const showUpdateStatus = import.meta.env.PROD && updateState !== 'idle';
+  const showTemperatureToast =
+    temperatureWarningKey !== null && visibleTemperatureWarningKey === temperatureWarningKey;
+  if (!showUpdateStatus && !showTemperatureToast) return null;
 
   return (
-    <aside className={styles.status} aria-live="polite">
-      {updateState === 'saving' && <span>Saving your graph before applying an update…</span>}
-      {updateState === 'error' && (
-        <>
-          <span>Update waiting. {updateError}</span>
-          <button
-            type="button"
-            onClick={() => void applyUpdate(registration?.waiting)}
-            disabled={!registration?.waiting}
-          >
-            Retry update
-          </button>
-        </>
+    <aside className={styles.notifications} aria-live="polite">
+      {showTemperatureToast && temperatureWarningMessage && (
+        <div className={`${styles.status} ${styles.temperatureWarning}`} role="status">
+          <AlertTriangle size={16} aria-hidden="true" />
+          <span>{temperatureWarningMessage}</span>
+        </div>
+      )}
+      {showUpdateStatus && (
+        <div className={styles.status}>
+          {updateState === 'saving' && <span>Saving your graph before applying an update…</span>}
+          {updateState === 'error' && (
+            <>
+              <span>Update waiting. {updateError}</span>
+              <button
+                type="button"
+                onClick={() => void applyUpdate(registration?.waiting)}
+                disabled={!registration?.waiting}
+              >
+                Retry update
+              </button>
+            </>
+          )}
+        </div>
       )}
     </aside>
   );

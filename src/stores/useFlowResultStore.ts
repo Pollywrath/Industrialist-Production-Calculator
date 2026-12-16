@@ -110,6 +110,34 @@ function areTemperatureDiagnosticsEqual(
     a.propagation.passesRun === b.propagation.passesRun &&
     a.propagation.iterationLimit === b.propagation.iterationLimit &&
     a.propagation.limitReached === b.propagation.limitReached &&
+    a.propagation.temperatureInputLimitViolations.length ===
+      b.propagation.temperatureInputLimitViolations.length &&
+    a.propagation.temperatureInputLimitViolations.every((input, index) => {
+      const otherInput = b.propagation.temperatureInputLimitViolations[index];
+      return (
+        input.nodeId === otherInput?.nodeId &&
+        input.inputIndex === otherInput?.inputIndex &&
+        input.temperature === otherInput?.temperature &&
+        input.min === otherInput?.min &&
+        input.max === otherInput?.max
+      );
+    }) &&
+    a.propagation.loops.length === b.propagation.loops.length &&
+    a.propagation.loops.every((loop, index) => {
+      const other = b.propagation.loops[index];
+      return (
+        loop.componentId === other?.componentId &&
+        loop.converged === other.converged &&
+        loop.iterationsRun === other.iterationsRun &&
+        loop.residual === other.residual &&
+        loop.damping === other.damping &&
+        loop.reason === other.reason &&
+        loop.nodeIds.length === other.nodeIds.length &&
+        loop.nodeIds.every((nodeId, nodeIndex) => nodeId === other.nodeIds[nodeIndex]) &&
+        loop.edgeIds.length === other.edgeIds.length &&
+        loop.edgeIds.every((edgeId, edgeIndex) => edgeId === other.edgeIds[edgeIndex])
+      );
+    }) &&
     a.coupling.converged === b.coupling.converged &&
     a.coupling.passesRun === b.coupling.passesRun &&
     a.coupling.passLimit === b.coupling.passLimit &&

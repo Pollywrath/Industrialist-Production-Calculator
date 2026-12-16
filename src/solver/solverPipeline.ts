@@ -250,6 +250,79 @@ function solveTemperatureCoupledPass(
   };
 }
 
+function resolveNodeRecipesForFlowState(
+  nodes: ReactFlowNode[],
+  edges: ReactFlowEdge[],
+  edgeFlows: Record<string, number>,
+  inputTemps: Record<string, Record<number, number>>,
+  settingsOverrides: SettingsOverrides,
+  resolvedProducts: Record<string, string>,
+  globalSettings: Record<string, unknown> | undefined,
+  results?: FlowResults,
+): Record<string, Recipe> {
+  const resolutionContext = createGraphResolutionContext(nodes, edges);
+  const nodeRecipes: Record<string, Recipe> = {};
+
+  for (const node of nodes) {
+    const nodeId = node.id;
+    const nodeOverrides = settingsOverrides[nodeId];
+    const settings =
+      nodeOverrides || node.data.settings ? { ...node.data.settings, ...nodeOverrides } : undefined;
+
+    const resolutionHelpers = resolutionContext.createHelpers(nodeId);
+    const helpers = {
+      flowRatesResolved: true,
+      machineCount: node.data.machineCount ?? 1,
+      resolveProduct: (side: 'input' | 'output', index: number): string => {
+        const handleId = buildHandleId(nodeId, side, index);
+        return resolvedProducts[handleId] ?? '';
+      },
+      hasConnection: (side: 'input' | 'output', index: number): boolean => {
+        return resolutionHelpers.hasConnection(side, index);
+      },
+      getConnectionOrder: resolutionHelpers.getConnectionOrder,
+      getConnectedRate: (side: 'input' | 'output', index: number): number => {
+        if (!results) {
+          const handleId = buildHandleId(nodeId, side, index);
+          const connectedEdges = resolutionContext.edgeLookup.get(handleId) ?? [];
+          return sumConnectedEdgeFlows(connectedEdges, edgeFlows, true);
+        }
+
+        const handleId = buildHandleId(nodeId, side, index);
+        const connectedEdges = resolutionContext.edgeLookup.get(handleId) ?? [];
+        return connectedEdges.reduce((total, edge) => {
+          const otherHandleId = side === 'input' ? edge.sourceHandle : edge.targetHandle;
+          if (!otherHandleId) return total;
+          const parsed = parseHandleId(otherHandleId);
+          if (!parsed) return total;
+          const otherFlows = results.get(side === 'input' ? edge.source : edge.target);
+          const flow =
+            side === 'input'
+              ? otherFlows?.outputFlows[parsed.index]
+              : otherFlows?.inputFlows[parsed.index];
+          return total + (flow?.rate ?? 0);
+        }, 0);
+      },
+      getFlowRate: (side: 'input' | 'output', index: number): number => {
+        const handleId = buildHandleId(nodeId, side, index);
+        const connectedEdges = resolutionContext.edgeLookup.get(handleId) ?? [];
+        return sumConnectedEdgeFlows(connectedEdges, edgeFlows, true);
+      },
+    };
+
+    const recipe = resolveActiveRecipe(node.data.recipeId, settings, nodeId, helpers, {
+      temperatureInputOverrides: inputTemps[nodeId],
+      suppressStoreTemperatureOverrides: true,
+      globalSettings,
+      gameVersion: node.data.gameVersion,
+    });
+
+    if (recipe) nodeRecipes[nodeId] = recipe;
+  }
+
+  return nodeRecipes;
+}
+
 export function createEmptyTemperatureDiagnostics(): TemperatureDiagnostics {
   return {
     converged: true,
@@ -260,12 +333,70 @@ export function createEmptyTemperatureDiagnostics(): TemperatureDiagnostics {
       passesRun: 0,
       iterationLimit: MAX_TEMPERATURE_PROPAGATION_ITERATIONS,
       limitReached: false,
+      loops: [],
+      temperatureInputLimitViolations: [],
     },
     coupling: {
       converged: true,
       passesRun: 0,
       passLimit: MAX_TEMPERATURE_COUPLED_PASSES,
       limitReached: false,
+    },
+  };
+}
+
+export function resolveTemperatureStateForCandidateFlows(
+  nodes: ReactFlowNode[],
+  edges: ReactFlowEdge[],
+  edgeFlows: Record<string, number>,
+  globalSettings?: Record<string, unknown>,
+): Pick<
+  SolverPipelineResult,
+  'edgeTemps' | 'inputTemps' | 'resolvedProducts' | 'nodeRecipes' | 'temperatureDiagnostics'
+> {
+  const normalizedFlows = normalizeEdgeFlows(edgeFlows);
+  const propagation = propagateTemperatures(nodes, edges, normalizedFlows, globalSettings);
+  const settingsOverrides = propagation.settingsOverrides;
+  const resolvedProducts = computeResolvedProducts(
+    new Map(nodes.map((node) => [node.id, node])),
+    edges,
+    globalSettings,
+  );
+  const nodeRecipes = resolveNodeRecipesForFlowState(
+    nodes,
+    edges,
+    normalizedFlows,
+    propagation.inputTemps,
+    settingsOverrides,
+    resolvedProducts,
+    globalSettings,
+  );
+
+  return {
+    edgeTemps: propagation.edgeTemps,
+    inputTemps: propagation.inputTemps,
+    resolvedProducts,
+    nodeRecipes,
+    temperatureDiagnostics: {
+      converged: propagation.converged,
+      propagation: {
+        converged: propagation.converged,
+        iterationsRun: propagation.iterationsRun,
+        totalIterationsRun: propagation.iterationsRun,
+        passesRun: 1,
+        iterationLimit: MAX_TEMPERATURE_PROPAGATION_ITERATIONS,
+        limitReached:
+          !propagation.converged &&
+          propagation.iterationsRun >= MAX_TEMPERATURE_PROPAGATION_ITERATIONS,
+        loops: propagation.loops,
+        temperatureInputLimitViolations: propagation.temperatureInputLimitViolations,
+      },
+      coupling: {
+        converged: true,
+        passesRun: 1,
+        passLimit: MAX_TEMPERATURE_COUPLED_PASSES,
+        limitReached: false,
+      },
     },
   };
 }
@@ -293,6 +424,7 @@ export function solveFlowPipeline(
   let temperaturePropagationPassesRun = 0;
   let totalTemperatureIterationsRun = 0;
   let temperatureCouplingPassesRun = 0;
+  let finalSettingsOverrides: SettingsOverrides = {};
 
   for (let pass = 0; pass < MAX_TEMPERATURE_COUPLED_PASSES; pass++) {
     temperatureCouplingPassesRun += 1;
@@ -307,6 +439,7 @@ export function solveFlowPipeline(
 
     finalResult = { ...finalResult, ...resultSnapshot };
     temperaturePropagation = propagation;
+    finalSettingsOverrides = settingsOverrides;
     temperaturePropagationPassesRun += 1;
     totalTemperatureIterationsRun += propagation.iterationsRun;
     needsFinalResync = false;
@@ -341,6 +474,7 @@ export function solveFlowPipeline(
       nodeRecipes: passResult.nodeRecipes,
     };
     temperaturePropagation = passResult.propagation;
+    finalSettingsOverrides = passResult.settingsOverrides;
     temperaturePropagationPassesRun += 1;
     totalTemperatureIterationsRun += passResult.propagation.iterationsRun;
     const nextOverrides = hasMeaningfulOverrides(nodesById, passResult.settingsOverrides)
@@ -355,6 +489,8 @@ export function solveFlowPipeline(
     settingsOverrides: {},
     iterationsRun: 0,
     converged: true,
+    loops: [],
+    temperatureInputLimitViolations: [],
   };
   finalResult.temperatureDiagnostics = {
     converged: propagation.converged && temperatureCouplingConverged,
@@ -367,6 +503,8 @@ export function solveFlowPipeline(
       limitReached:
         !propagation.converged &&
         propagation.iterationsRun >= MAX_TEMPERATURE_PROPAGATION_ITERATIONS,
+      loops: propagation.loops,
+      temperatureInputLimitViolations: propagation.temperatureInputLimitViolations,
     },
     coupling: {
       converged: temperatureCouplingConverged,
@@ -379,63 +517,15 @@ export function solveFlowPipeline(
   };
 
   finalResult.resolvedProducts = computeResolvedProducts(nodesById, edges, globalSettings);
-
-  const resolutionContext = createGraphResolutionContext(nodes, edges);
-  const nodeRecipes: Record<string, Recipe> = {};
-
-  for (const node of nodes) {
-    const nodeId = node.id;
-    const nodeOverrides = activeOverrides?.[nodeId];
-    const settings =
-      nodeOverrides || node.data.settings ? { ...node.data.settings, ...nodeOverrides } : undefined;
-
-    const resolutionHelpers = resolutionContext.createHelpers(nodeId);
-    const helpers = {
-      flowRatesResolved: true,
-      machineCount: node.data.machineCount ?? 1,
-      resolveProduct: (side: 'input' | 'output', index: number): string => {
-        const handleId = buildHandleId(nodeId, side, index);
-        return finalResult.resolvedProducts[handleId] ?? '';
-      },
-      hasConnection: (side: 'input' | 'output', index: number): boolean => {
-        return resolutionHelpers.hasConnection(side, index);
-      },
-      getConnectionOrder: resolutionHelpers.getConnectionOrder,
-      getConnectedRate: (side: 'input' | 'output', index: number): number => {
-        const handleId = buildHandleId(nodeId, side, index);
-        const connectedEdges = resolutionContext.edgeLookup.get(handleId) ?? [];
-        return connectedEdges.reduce((total, edge) => {
-          const otherHandleId = side === 'input' ? edge.sourceHandle : edge.targetHandle;
-          if (!otherHandleId) return total;
-          const parsed = parseHandleId(otherHandleId);
-          if (!parsed) return total;
-          const otherFlows = finalResult.results.get(side === 'input' ? edge.source : edge.target);
-          const flow =
-            side === 'input'
-              ? otherFlows?.outputFlows[parsed.index]
-              : otherFlows?.inputFlows[parsed.index];
-          return total + (flow?.rate ?? 0);
-        }, 0);
-      },
-      getFlowRate: (side: 'input' | 'output', index: number): number => {
-        const handleId = buildHandleId(nodeId, side, index);
-        const connectedEdges = resolutionContext.edgeLookup.get(handleId) ?? [];
-        return sumConnectedEdgeFlows(connectedEdges, finalResult.edgeFlows, true);
-      },
-    };
-
-    const recipe = resolveActiveRecipe(node.data.recipeId, settings, nodeId, helpers, {
-      temperatureInputOverrides: finalResult.inputTemps[nodeId],
-      suppressStoreTemperatureOverrides: true,
-      globalSettings,
-      gameVersion: node.data.gameVersion,
-    });
-
-    if (recipe) {
-      nodeRecipes[nodeId] = recipe;
-    }
-  }
-
-  finalResult.nodeRecipes = nodeRecipes;
+  finalResult.nodeRecipes = resolveNodeRecipesForFlowState(
+    nodes,
+    edges,
+    finalResult.edgeFlows,
+    finalResult.inputTemps,
+    finalSettingsOverrides ?? activeOverrides ?? {},
+    finalResult.resolvedProducts,
+    globalSettings,
+    finalResult.results,
+  );
   return finalResult;
 }

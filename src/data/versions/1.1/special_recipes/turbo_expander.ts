@@ -30,7 +30,7 @@ const nitrogenConfiguration: TurboExpanderConfiguration = {
   name: 'Nitrogen Expansion',
   inputProductId: 'p_pressurized_nitrogen',
   outputProductId: 'p_nitrogen',
-  inputTemperatureMax: 501.999,
+  inputTemperatureMax: 1_000_000,
   thermodynamicProperties: gasThermodynamicProperties.nitrogen,
   calibration: {
     referenceInputTemperatureC: 18,
@@ -48,7 +48,7 @@ const hydrogenConfiguration: TurboExpanderConfiguration = {
   name: 'Hydrogen Expansion',
   inputProductId: 'p_pressurized_hydrogen',
   outputProductId: 'p_hydrogen',
-  inputTemperatureMax: 462.999,
+  inputTemperatureMax: 1_000_000,
   thermodynamicProperties: gasThermodynamicProperties.hydrogen,
   calibration: {
     referenceInputTemperatureC: 18,
@@ -66,7 +66,7 @@ const heliumConfiguration: TurboExpanderConfiguration = {
   name: 'Helium Expansion',
   inputProductId: 'p_pressurized_helium',
   outputProductId: 'p_helium',
-  inputTemperatureMax: 395.499,
+  inputTemperatureMax: 1_000_000,
   thermodynamicProperties: gasThermodynamicProperties.helium,
   calibration: {
     referenceInputTemperatureC: 18,

@@ -23,6 +23,7 @@ tools/*
 !tools/canvas-renderer-preference.test.mjs
 !tools/layout-groups.test.mjs
 !tools/autocomplete.test.mjs
+!tools/ratio-temperature-optimizer.test.mjs
 !tools/systemic-balancer.test.mjs
 !tools/design-rules-baseline.json
 # Local precision and solver diagnostics; retain on disk without committing.
