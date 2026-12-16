@@ -6,19 +6,25 @@ import { roundTo } from '../../../../utils/precision';
 
 const AMBIENT_TEMPERATURE = 18;
 const MAX_FLOW_PER_MACHINE = 120;
-const PASSIVE_WATER_CONDUCTANCE = 5_050;
-const DEFAULT_PASSIVE_CONDUCTANCE = 10_000;
-const POWERED_WATER_CONDUCTANCE = 100_000;
-// Gas measurements are labeled passive in the supplied notes, but their power state is unverified.
-const POWERED_CONDUCTANCE_MULTIPLIER = POWERED_WATER_CONDUCTANCE / PASSIVE_WATER_CONDUCTANCE;
 const POWERED_POWER_USE = 250_000;
 
-const WATER_PRODUCTS = new Set([
-  'p_water',
-  'p_filtered_water',
-  'p_distilled_water',
-  'p_contaminated_water',
-]);
+function calculateElectricRadiator(
+  inputTemp: number,
+  flowrate: number,
+  shc: number,
+  powered: boolean,
+  ambientTemp = AMBIENT_TEMPERATURE,
+): number {
+  if (flowrate <= 0 || shc <= 0) {
+    return inputTemp;
+  }
+
+  const shcMultiplier = shc >= 4180 ? 10 : 1;
+  const fanMultiplier = powered ? 20 : 1;
+  const ua = 500 * shcMultiplier * fanMultiplier;
+
+  return ambientTemp + (inputTemp - ambientTemp) * Math.exp(-ua / (flowrate * shc));
+}
 
 const settings = {
   fluid_product: {
@@ -56,20 +62,12 @@ function computeRadiatorRecipe(
       : MAX_FLOW_PER_MACHINE;
   const inputTemperature = (settingsValues.input_temperature as number) ?? AMBIENT_TEMPERATURE;
   const specificHeatCapacity = getProduct(productId, '1.1')?.shc ?? 25;
-  const passiveConductance = WATER_PRODUCTS.has(productId)
-    ? PASSIVE_WATER_CONDUCTANCE
-    : DEFAULT_PASSIVE_CONDUCTANCE;
-  const conductance = powered
-    ? WATER_PRODUCTS.has(productId)
-      ? POWERED_WATER_CONDUCTANCE
-      : passiveConductance * POWERED_CONDUCTANCE_MULTIPLIER
-    : passiveConductance;
-  const outputTemperature =
-    flowRate > 0 && specificHeatCapacity > 0
-      ? AMBIENT_TEMPERATURE +
-        (inputTemperature - AMBIENT_TEMPERATURE) *
-          Math.exp(-conductance / (flowRate * specificHeatCapacity))
-      : inputTemperature;
+  const outputTemperature = calculateElectricRadiator(
+    inputTemperature,
+    flowRate,
+    specificHeatCapacity,
+    powered,
+  );
 
   return {
     id: recipeId,
@@ -140,7 +138,7 @@ export const electric_radiator_01: SpecialRecipe = {
   id: 'r_electric_radiator_01',
   name: 'Fluid Cooling (Unpowered)',
   machine_id: 'm_electric_radiator',
-  description: 'Passively cools fluid toward 18°C using an empirical heat-transfer model.',
+  description: 'Passively cools fluid toward 18°C using a specific-heat-based heat-transfer model.',
   settings,
   inputTemperatureSettings: { 0: 'input_temperature' },
   autocompleteOutputTemperatureDependsOnInputs: true,
@@ -168,8 +166,7 @@ export const electric_radiator_02: SpecialRecipe = {
   id: 'r_electric_radiator_02',
   name: 'Fluid Cooling (Powered)',
   machine_id: 'm_electric_radiator',
-  description:
-    'Uses powered fans to cool fluid toward 18°C. The powered conductance multiplier is calibrated from water and extrapolated to other fluids.',
+  description: 'Uses powered fans to cool fluid toward 18°C with increased heat transfer.',
   settings,
   inputTemperatureSettings: { 0: 'input_temperature' },
   autocompleteOutputTemperatureDependsOnInputs: true,

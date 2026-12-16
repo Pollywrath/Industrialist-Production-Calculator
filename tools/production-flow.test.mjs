@@ -182,6 +182,19 @@ test('boiler coolant fluid setting controls its linked input and output in both 
   }
 });
 
+test('1.1 standard boiler uses its thermal capacity without a heat-loss setting', () => {
+  assert.equal(boilerV11.BoilerCapacity, 300_000);
+  assert.equal(boilerV11.boiler_standard.settings.heat_loss, undefined);
+
+  const settings = { enable_coolant: 'yes', coolant_temp: 240, water_temp: 18 };
+  const recipe = boilerV11.boiler_standard.compute(settings);
+  const recipeWithLegacyHeatLoss = boilerV11.boiler_standard.compute({
+    ...settings,
+    heat_loss: 100,
+  });
+  assert.deepEqual(recipe.outputs, recipeWithLegacyHeatLoss.outputs);
+});
+
 test('1.0 steam condenser coolant flow controls water use and condensation temperatures', () => {
   const condenser = steamCondenserV10.steam_condenser_01;
   assert.equal(condenser.settings.coolant_flow.default, 800);
@@ -232,6 +245,9 @@ test('1.1 product SHC data drives the standard boiler and heat-exchanger calcula
     p_pressurized_nitrogen: 1040,
     p_pressurized_hydrogen: 1021.7,
     p_pressurized_helium: 741.4,
+    p_steam: 139.3333333333,
+    p_low_pressure_steam: 139.3333333333,
+    p_high_pressure_steam: 139.3333333333,
     p_methane: 55,
     p_tail_gas: 50,
     p_crude_oil: 25,
@@ -342,17 +358,17 @@ test('1.1 electric radiator uses configured fluid and flow for fitted passive an
   assert.equal(passiveWater.inputs[0].quantity, 6);
   assert.equal(passiveWater.outputs[0].quantity, 6);
   assert.equal(passiveWater.power_use, 0);
-  assert.ok(Math.abs(passiveWater.outputs[0].temperature - 289.66) < 0.3);
+  assert.ok(Math.abs(passiveWater.outputs[0].temperature - 289.99) < 0.01);
   assert.equal(poweredWater.power_use, 250_000);
   assert.ok(Math.abs(poweredWater.outputs[0].temperature - 24.154) < 0.1);
 
   const waterSamples = [
-    [electricRadiatorV11.electric_radiator_01, 6, 350, 289.66],
-    [electricRadiatorV11.electric_radiator_01, 9, 257.3, 227.2],
-    [electricRadiatorV11.electric_radiator_01, 12, 200, 182.6],
-    [electricRadiatorV11.electric_radiator_02, 6, 257.3, 22.435],
-    [electricRadiatorV11.electric_radiator_02, 9, 350, 41.2],
-    [electricRadiatorV11.electric_radiator_02, 12, 200, 42.8],
+    [electricRadiatorV11.electric_radiator_01, 6, 350, 289.99],
+    [electricRadiatorV11.electric_radiator_01, 9, 257.3, 227.52],
+    [electricRadiatorV11.electric_radiator_01, 12, 200, 182.73],
+    [electricRadiatorV11.electric_radiator_02, 6, 257.3, 22.44],
+    [electricRadiatorV11.electric_radiator_02, 9, 350, 41.27],
+    [electricRadiatorV11.electric_radiator_02, 12, 200, 42.79],
   ];
   for (const [recipeDefinition, flowRate, inputTemperature, expectedTemperature] of waterSamples) {
     const recipe = recipeDefinition.compute({
@@ -367,11 +383,11 @@ test('1.1 electric radiator uses configured fluid and flow for fitted passive an
   }
 
   const gasSamples = [
-    ['p_pressurized_nitrogen', 120, 350, 324.4],
-    ['p_pressurized_nitrogen', 12, 299.97, 144.52],
-    ['p_pressurized_nitrogen', 24, 299.94, 206.81],
-    ['p_pressurized_hydrogen', 24, 299.94, 205.46],
-    ['p_pressurized_helium', 24, 299.94, 178.73],
+    ['p_pressurized_nitrogen', 120, 350, 348.67],
+    ['p_pressurized_nitrogen', 12, 299.97, 288.9],
+    ['p_pressurized_nitrogen', 24, 299.94, 294.35],
+    ['p_pressurized_hydrogen', 24, 299.94, 294.25],
+    ['p_pressurized_helium', 24, 299.94, 292.13],
   ];
   for (const [productId, flowRate, inputTemperature, expectedTemperature] of gasSamples) {
     const recipe = electricRadiatorV11.electric_radiator_01.compute({
@@ -417,9 +433,9 @@ test('recipe selector seeds and distributes boiler and radiator stream rates', (
     gameVersion: '1.1',
   });
   assert.equal(defaultBoiler.inputs[0].product_id, 'p_pressurized_nitrogen');
-  assert.equal(defaultBoiler.inputs[0].quantity, 86.54);
+  assert.ok(Math.abs(defaultBoiler.inputs[0].quantity - 90_000 / 1040) < 1e-10);
   assert.equal(defaultBoiler.inputs[1].product_id, 'p_water');
-  assert.equal(defaultBoiler.inputs[1].quantity, 21.53);
+  assert.ok(Math.abs(defaultBoiler.inputs[1].quantity - 90_000 / 4180) < 1e-10);
 
   const heliumCases = [
     [30, 1, 30],
@@ -441,7 +457,7 @@ test('recipe selector seeds and distributes boiler and radiator stream rates', (
     null,
   );
   assert.equal(productSearchConfiguration.machineCount, 1);
-  assert.equal(productSearchConfiguration.settings.stream_a_flow, 120);
+  assert.ok(Math.abs(productSearchConfiguration.settings.stream_a_flow - 90_000 / 741.4) < 1e-10);
   assert.equal(boilerV11.boiler_heat_exchanger.autocompleteOutputTemperatureDependsOnInputs, true);
 
   const autocompleteBoilerConfiguration = boilerV11.boiler_heat_exchanger.sizeAutocompleteSettings(
@@ -507,7 +523,7 @@ test('1.1 electric radiator uses connected inlet temperature and flow in the sol
   assert.equal(recipe.inputs[0].product_id, 'p_water');
   assert.equal(recipe.inputs[0].quantity, 6);
   assert.equal(recipe.outputs[0].quantity, 6);
-  assert.ok(Math.abs(recipe.outputs[0].temperature - 289.66) < 0.3);
+  assert.ok(Math.abs(recipe.outputs[0].temperature - 289.99) < 0.01);
   assert.equal(
     snapshot.edgeTemps['source-to-radiator'],
     snapshot.nodeRecipes['radiator-source'].outputs[0].temperature,
@@ -548,7 +564,7 @@ test('linked thermal recipes use per-machine flow during temperature propagation
     },
   );
   assert.ok(
-    Math.abs(radiatorTemperatures.inputTemps['radiator-probe'][0] - 289.66) < 0.3,
+    Math.abs(radiatorTemperatures.inputTemps['radiator-probe'][0] - 289.99) < 0.01,
     'two radiators should each cool 6 L/s when the linked stream carries 12 L/s total',
   );
 
@@ -1117,7 +1133,7 @@ test('1.1 heat exchangers calculate outlet temperatures from configured flows an
     });
 
     assert.equal(recipe.machine_id, machine);
-    assert.equal(recipe.name, 'Edit in Settings');
+    assert.equal(recipe.name, 'Heat Exchanger');
     assert.equal(recipe.power_use, 0);
     assert.deepEqual(
       recipe.inputs.map(({ quantity }) => quantity),
@@ -1255,15 +1271,11 @@ test('nuclear plant keeps all handles visible and converts fuel hourly rates', (
   assert.doesNotMatch(nuclearPowerPlantV10.nuclear_power_plant_01.description, /edit.*settings/i);
 });
 
-test('manual power and heat-exchanger recipes are structural changes across versions', () => {
+test('manual power recipes require version updates but heat exchangers remain compatible', () => {
   for (const recipeId of [
     'r_coal_power_plant_01',
     'r_festive_coal_power_plant_01',
     'r_modular_turbine_01',
-    'r_heat_exchanger_01',
-    'r_heat_exchanger_02',
-    'r_vertical_heat_exchanger_01',
-    'r_vertical_heat_exchanger_02',
   ]) {
     assert.equal(
       recipeNodeVersion.requiresManualRecipeNodeVersionUpdate(
@@ -1284,6 +1296,34 @@ test('manual power and heat-exchanger recipes are structural changes across vers
         '1.0',
       ),
       true,
+    );
+  }
+
+  for (const recipeId of [
+    'r_heat_exchanger_01',
+    'r_heat_exchanger_02',
+    'r_vertical_heat_exchanger_01',
+    'r_vertical_heat_exchanger_02',
+  ]) {
+    assert.equal(
+      recipeNodeVersion.requiresManualRecipeNodeVersionUpdate(
+        {
+          id: recipeId,
+          data: { recipeId, gameVersion: '1.0', settings: {} },
+        },
+        '1.1',
+      ),
+      false,
+    );
+    assert.equal(
+      recipeNodeVersion.requiresManualRecipeNodeVersionUpdate(
+        {
+          id: recipeId,
+          data: { recipeId, gameVersion: '1.1', settings: {} },
+        },
+        '1.0',
+      ),
+      false,
     );
   }
 });
@@ -1607,20 +1647,23 @@ test('linked flow quantities remain per-machine before solver machine-count scal
 
 test('linked stream flow limits follow the resolved fluid', () => {
   const cases = [
-    ['p_water', 21.53],
-    ['p_pressurized_nitrogen', 86.54],
-    ['p_pressurized_hydrogen', 88.09],
-    ['p_pressurized_helium', 120],
-    ['p_contaminated_water', 120],
+    ['p_water', 90_000 / 4180],
+    ['p_pressurized_nitrogen', 90_000 / 1040],
+    ['p_pressurized_hydrogen', 90_000 / 1021.7],
+    ['p_pressurized_helium', 90_000 / 741.4],
+    ['p_contaminated_water', 90_000 / 4180],
+    ['p_steam', 360],
+    ['p_hydrogen', 360],
+    ['p_exhaust', 90_000 / 350],
   ];
   const nodes = [];
   const edges = [];
 
   cases.forEach(([productId], index) => {
-    const source = fluidSpawner(`source-${index}`, 200, productId);
+    const source = fluidSpawner(`source-${index}`, 400, productId);
     const boiler = recipeNode(`boiler-${index}`, 'r_boiler_02', {
       stream_a_product: productId,
-      stream_a_flow: 200,
+      stream_a_flow: 400,
       temperature_a: 20,
       temperature_b: 200,
     });

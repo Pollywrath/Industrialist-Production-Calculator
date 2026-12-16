@@ -10,10 +10,6 @@ export const manifest: VersionManifest = {
     'r_coal_power_plant_01',
     'r_festive_coal_power_plant_01',
     'r_modular_turbine_01',
-    'r_heat_exchanger_01',
-    'r_heat_exchanger_02',
-    'r_vertical_heat_exchanger_01',
-    'r_vertical_heat_exchanger_02',
   ],
   taxonomy: {
     categories: {

@@ -12,7 +12,7 @@ export interface CoolantProperties {
 }
 
 export const AmbientTemp = 18.0;
-export const BoilerCapacity = 75000;
+export const BoilerCapacity = 300_000;
 
 export function getCoolantProperties(coolantId: string): CoolantProperties {
   let efficiency = 1.0;
@@ -132,61 +132,14 @@ function getSteamOutputQuantity(
 
 // Overall heat-transfer coefficient used by the fitted model (W/°C).
 const HEAT_EXCHANGER_U = 18_000;
-const BOILER_MAX_HEAT_EXCHANGER_FLOW = 120;
+const HEAT_EXCHANGER_THERMAL_CAPACITY = 90_000;
+const MAX_FLOW_FOR_LOW_SHC_FLUID = 360;
+const LOW_SHC_THRESHOLD = 250;
 const MAX_HEAT_CAPACITY_RATIO = 0.99999;
 
 type HeatExchangerFluidProperties = {
   /** Specific heat capacity in J/(L·°C), read from the product data. */
   specificHeatCapacity: number;
-  /** Maximum flow through the Boiler heat exchanger in L/s. */
-  maximumFlow: number;
-  /** Buffer capacities are retained as reference data; Recipe does not model them. */
-  inletStorage: number;
-  outletStorage: number;
-};
-
-type HeatExchangerFlowProperties = Omit<HeatExchangerFluidProperties, 'specificHeatCapacity'>;
-
-const DEFAULT_HEAT_EXCHANGER_FLOW: HeatExchangerFlowProperties = {
-  maximumFlow: 120,
-  inletStorage: 360,
-  outletStorage: 360,
-};
-
-const WATER_HEAT_EXCHANGER_FLOW: HeatExchangerFlowProperties = {
-  maximumFlow: 21.53,
-  inletStorage: 21.53,
-  outletStorage: 90,
-};
-
-// Maximum flow and buffer capacities from the supplied data.
-const HEAT_EXCHANGER_FLOW_PROPERTIES: Record<string, HeatExchangerFlowProperties> = {
-  // Water, filtered water, and distilled water share the measured flow limit.
-  p_water: WATER_HEAT_EXCHANGER_FLOW,
-  p_distilled_water: WATER_HEAT_EXCHANGER_FLOW,
-  p_filtered_water: WATER_HEAT_EXCHANGER_FLOW,
-
-  p_pressurized_nitrogen: {
-    maximumFlow: 86.54,
-    inletStorage: 86.54,
-    outletStorage: 90,
-  },
-  p_pressurized_hydrogen: {
-    maximumFlow: 88.09,
-    inletStorage: 88.09,
-    outletStorage: 90,
-  },
-  p_pressurized_helium: {
-    maximumFlow: 121.32,
-    inletStorage: 121.32,
-    outletStorage: 90,
-  },
-
-  p_exhaust: {
-    maximumFlow: 120,
-    inletStorage: 257.14,
-    outletStorage: 257.14,
-  },
 };
 
 const DEFAULT_HEAT_EXCHANGER_FLUID_A = 'p_pressurized_nitrogen';
@@ -195,16 +148,14 @@ const DEFAULT_HEAT_EXCHANGER_FLUID_B = 'p_water';
 function getHeatExchangerFluidProperties(productId: string): HeatExchangerFluidProperties {
   return {
     specificHeatCapacity: getProduct(productId, '1.1')?.shc ?? 25,
-    ...(HEAT_EXCHANGER_FLOW_PROPERTIES[productId] ?? DEFAULT_HEAT_EXCHANGER_FLOW),
   };
 }
 
 function getMaximumBoilerHeatExchangerFlow(productId: string): number {
-  return Math.min(
-    HEAT_EXCHANGER_FLOW_PROPERTIES[productId]?.maximumFlow ??
-      DEFAULT_HEAT_EXCHANGER_FLOW.maximumFlow,
-    BOILER_MAX_HEAT_EXCHANGER_FLOW,
-  );
+  const specificHeatCapacity = getHeatExchangerFluidProperties(productId).specificHeatCapacity;
+  return specificHeatCapacity < LOW_SHC_THRESHOLD
+    ? MAX_FLOW_FOR_LOW_SHC_FLUID
+    : HEAT_EXCHANGER_THERMAL_CAPACITY / specificHeatCapacity;
 }
 
 function getConfiguredBoilerHeatExchangerFlow(flowSetting: unknown, productId: string): number {
@@ -303,12 +254,6 @@ export const boiler_standard: SpecialRecipe = {
       default: 240,
       min: -273.15,
     },
-    heat_loss: {
-      type: 'number',
-      label: 'Heat Loss (°C) (output clamped to 18°C)',
-      default: 0.5,
-      min: 0,
-    },
   },
   inputTemperatureSettings: {
     0: 'water_temp',
@@ -317,17 +262,16 @@ export const boiler_standard: SpecialRecipe = {
   allowAutocompleteLinkedOutputRecirculation: true,
   preventAutocompleteRecipeChaining: true,
   getAutocompleteSettings: (defaults) => [
-    { ...defaults, enable_coolant: 'yes', heat_loss: 0 },
+    { ...defaults, enable_coolant: 'yes' },
     ...[120, 220, 320].map((temperature) => ({
       ...defaults,
       enable_coolant: 'yes',
       water_temp: temperature,
       coolant_temp: temperature,
-      heat_loss: 0,
       __autocomplete_recirculate_coolant: true,
       __autocomplete_minimum_water_temperature: temperature,
     })),
-    { ...defaults, enable_coolant: 'no', water_temp: 120, heat_loss: 0 },
+    { ...defaults, enable_coolant: 'no', water_temp: 120 },
   ],
   getAutocompleteInputTemperatureRange: (settings, inputIndex, productId) => {
     if (inputIndex === 0 && settings.__autocomplete_recirculate_coolant === true) {
@@ -349,7 +293,6 @@ export const boiler_standard: SpecialRecipe = {
     const isCoolantEnabled = (settings.enable_coolant as string) !== 'no';
     const coolantFluid = (settings.coolant_fluid as string) ?? 'p_water';
     const waterTemp = (settings.water_temp as number) ?? 18;
-    const heatLoss = (settings.heat_loss as number) ?? 1;
 
     if (isCoolantEnabled) {
       const coolantTemp = (settings.coolant_temp as number) ?? 240;
@@ -383,14 +326,14 @@ export const boiler_standard: SpecialRecipe = {
           {
             product_id: coolantFluid,
             quantity: 3,
-            temperature: Math.max(18, roundTo(coolantOutTemp - heatLoss, 2)),
+            temperature: Math.max(18, roundTo(coolantOutTemp, 2)),
             product_link_id: 'coolant',
             port_ids: ['m_boiler_port_3'],
           },
           {
             product_id: 'p_steam',
             quantity: steamQty,
-            temperature: Math.max(18, roundTo(steamOutTemp - heatLoss, 2)),
+            temperature: Math.max(18, roundTo(steamOutTemp, 2)),
             port_ids: ['m_boiler_port_1'],
           },
         ],
@@ -424,7 +367,7 @@ export const boiler_standard: SpecialRecipe = {
           {
             product_id: 'p_steam',
             quantity: steamQty,
-            temperature: Math.max(18, roundTo(steamOutTemp - heatLoss, 2)),
+            temperature: Math.max(18, roundTo(steamOutTemp, 2)),
             port_ids: ['m_boiler_port_1'],
           },
         ],
@@ -454,7 +397,7 @@ export const boiler_heat_exchanger: SpecialRecipe = {
     stream_a_flow: {
       type: 'number',
       label: 'Stream A Flow Rate (L/s per machine)',
-      default: getMaximumBoilerHeatExchangerFlow(DEFAULT_HEAT_EXCHANGER_FLUID_A),
+      default: HEAT_EXCHANGER_THERMAL_CAPACITY / 1040,
       min: 0,
       getMax: (settings) =>
         getMaximumBoilerHeatExchangerFlow(
@@ -470,7 +413,7 @@ export const boiler_heat_exchanger: SpecialRecipe = {
     stream_b_flow: {
       type: 'number',
       label: 'Stream B Flow Rate (L/s per machine)',
-      default: getMaximumBoilerHeatExchangerFlow(DEFAULT_HEAT_EXCHANGER_FLUID_B),
+      default: HEAT_EXCHANGER_THERMAL_CAPACITY / 4180,
       min: 0,
       getMax: (settings) =>
         getMaximumBoilerHeatExchangerFlow(

@@ -103,7 +103,7 @@
       "sell_price": 0.03,
       "rp_multiplier": 0,
       "type": "Fluid",
-      "shc": 25
+      "shc": 139.3333333333
     },
     {
       "id": "p_refined_diesel",
@@ -337,7 +337,7 @@
       "sell_price": 0.03,
       "rp_multiplier": 0,
       "type": "Fluid",
-      "shc": 25
+      "shc": 139.3333333333
     },
     {
       "id": "p_hydrogen",
@@ -498,7 +498,7 @@
       "sell_price": 0.03,
       "rp_multiplier": 0,
       "type": "Fluid",
-      "shc": 25
+      "shc": 139.3333333333
     },
     {
       "id": "p_liquid_oxygen",
