@@ -265,7 +265,7 @@ test('autocomplete completes missing inputs on an existing target node', async (
   );
 });
 
-test('autocomplete only routes crude oil at 550°C or hotter to the v1.1 separator', async () => {
+test('autocomplete can route crude oil below 550°C to the v1.1 separator', async () => {
   const coldSource = recipeNode('cold-crude-source', 'r_fluid_spawner_01', 1, {
     gameVersion: '1.1',
     settings: {
@@ -286,7 +286,7 @@ test('autocomplete only routes crude oil at 550°C or hotter to the v1.1 separat
   );
 
   assert.ok(crudeInputEdge, 'the separator should receive a crude oil source');
-  assert.notEqual(crudeInputEdge.source, coldSource.id, 'cold crude must not feed the separator');
+  assert.equal(crudeInputEdge.source, coldSource.id, 'cold crude can feed the separator');
 
   const selectedSource = plannedNode(plan, crudeInputEdge.source);
   const resolvedSource = solverPipeline.solveFlowPipeline(
@@ -296,7 +296,7 @@ test('autocomplete only routes crude oil at 550°C or hotter to the v1.1 separat
   ).nodeRecipes[selectedSource.id];
   const outputIndex = idGenerator.parseHandleId(crudeInputEdge.sourceHandle).index;
   assert.equal(resolvedSource.outputs[outputIndex].product_id, 'p_crude_oil');
-  assert.ok(resolvedSource.outputs[outputIndex].temperature >= 550);
+  assert.equal(resolvedSource.outputs[outputIndex].temperature, 549);
 });
 
 test('autocomplete routes water-free gas only within the selected cryogenic recipe temperature band', async () => {

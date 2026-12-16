@@ -569,7 +569,7 @@ test('linked thermal recipes use per-machine flow during temperature propagation
   );
 });
 
-test('crude oil separator is static in 1.0 and requires 550°C feed in 1.1', () => {
+test('crude oil separator is static in 1.0 and scales its 1.1 output with feed temperature', () => {
   const recipeId = 'r_crude_oil_separator_01';
   const v10Recipe = lookup.getRecipe(recipeId, '1.0');
   const v11Recipe = lookup.getRecipe(recipeId, '1.1');
@@ -582,13 +582,13 @@ test('crude oil separator is static in 1.0 and requires 550°C feed in 1.1', () 
   assert.deepEqual(
     crudeOilSeparatorV11.crude_oil_separator_01
       .compute({ input_temperature: 549 })
-      .outputs.map((output) => output.quantity),
-    [0, 0, 0],
+      .outputs.map((output) => Number(output.quantity.toFixed(5))),
+    [0.64125, 0.285, 0.31579],
   );
   assert.deepEqual(
     crudeOilSeparatorV11.crude_oil_separator_01
-      .compute({ input_temperature: 550 })
-      .outputs.map((output) => output.quantity),
+      .compute({ input_temperature: 600 })
+      .outputs.map((output) => Number(output.quantity.toFixed(5))),
     [0.675, 0.3, 0.3],
   );
 });
@@ -782,7 +782,7 @@ test('v1.1 gas cryogenic plant uses connected feed temperature for its output ga
   );
 });
 
-test('v1.1 crude oil separator uses connected inlet temperature for its minimum-feed gate', () => {
+test('v1.1 crude oil separator uses connected inlet temperature for its output rates', () => {
   const source = fluidSpawner('hot-crude-source', 1.5, 'p_crude_oil');
   source.data.gameVersion = '1.1';
   const separator = recipeNode('separator', 'r_crude_oil_separator_01', {
@@ -794,14 +794,16 @@ test('v1.1 crude oil separator uses connected inlet temperature for its minimum-
   source.data.settings.temperature = 549;
   const underTemperatureSnapshot = solve([source, separator], edges);
   assert.deepEqual(
-    underTemperatureSnapshot.nodeRecipes.separator.outputs.map((output) => output.quantity),
-    [0, 0, 0],
+    underTemperatureSnapshot.nodeRecipes.separator.outputs.map((output) =>
+      Number(output.quantity.toFixed(5)),
+    ),
+    [0.64125, 0.285, 0.31579],
   );
 
-  source.data.settings.temperature = 550;
-  const thresholdSnapshot = solve([source, separator], edges);
+  source.data.settings.temperature = 600;
+  const hotSnapshot = solve([source, separator], edges);
   assert.deepEqual(
-    thresholdSnapshot.nodeRecipes.separator.outputs.map((output) => output.quantity),
+    hotSnapshot.nodeRecipes.separator.outputs.map((output) => Number(output.quantity.toFixed(5))),
     [0.675, 0.3, 0.3],
   );
 });
