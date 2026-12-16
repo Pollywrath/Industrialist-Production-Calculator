@@ -1267,6 +1267,146 @@
           "temperature": 18
         }
       ]
+    },
+    {
+      "id": "r_advanced_diesel_refinery_01",
+      "name": "Crude Diesel to Poor Diesel",
+      "machine_id": "m_advanced_diesel_refinery",
+      "cycle_time": 1,
+      "power_use": 225000,
+      "power_type": "MV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_machine_oil",
+          "quantity": 0.15,
+          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+        },
+        {
+          "product_id": "p_crude_diesel",
+          "quantity": 3.15,
+          "port_ids": ["m_advanced_diesel_refinery_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_residue",
+          "quantity": 0.28,
+          "temperature": 18,
+          "port_ids": ["m_advanced_diesel_refinery_port_6"]
+        },
+        {
+          "product_id": "p_poor_quality_diesel",
+          "quantity": 2.87,
+          "temperature": 18,
+          "port_ids": ["m_advanced_diesel_refinery_port_4"]
+        }
+      ]
+    },
+    {
+      "id": "r_advanced_diesel_refinery_02",
+      "name": "Diesel to Refined Diesel",
+      "machine_id": "m_advanced_diesel_refinery",
+      "cycle_time": 1,
+      "power_use": 225000,
+      "power_type": "MV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_machine_oil",
+          "quantity": 0.15,
+          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+        },
+        {
+          "product_id": "p_diesel",
+          "quantity": 2.59,
+          "port_ids": ["m_advanced_diesel_refinery_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_residue",
+          "quantity": 0.21,
+          "temperature": 18,
+          "port_ids": ["m_advanced_diesel_refinery_port_6"]
+        },
+        {
+          "product_id": "p_refined_diesel",
+          "quantity": 2.38,
+          "temperature": 18,
+          "port_ids": ["m_advanced_diesel_refinery_port_4"]
+        }
+      ]
+    },
+    {
+      "id": "r_advanced_diesel_refinery_03",
+      "name": "Poor Diesel to Diesel",
+      "machine_id": "m_advanced_diesel_refinery",
+      "cycle_time": 1,
+      "power_use": 225000,
+      "power_type": "MV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_machine_oil",
+          "quantity": 0.15,
+          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+        },
+        {
+          "product_id": "p_poor_quality_diesel",
+          "quantity": 2.87,
+          "port_ids": ["m_advanced_diesel_refinery_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_residue",
+          "quantity": 0.28,
+          "temperature": 18,
+          "port_ids": ["m_advanced_diesel_refinery_port_6"]
+        },
+        {
+          "product_id": "p_diesel",
+          "quantity": 2.59,
+          "temperature": 18,
+          "port_ids": ["m_advanced_diesel_refinery_port_4"]
+        }
+      ]
+    },
+    {
+      "id": "r_advanced_diesel_refinery_04",
+      "name": "Refined Diesel to Gasoline",
+      "machine_id": "m_advanced_diesel_refinery",
+      "cycle_time": 1,
+      "power_use": 225000,
+      "power_type": "MV",
+      "pollution": 0,
+      "inputs": [
+        {
+          "product_id": "p_machine_oil",
+          "quantity": 0.15,
+          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+        },
+        {
+          "product_id": "p_refined_diesel",
+          "quantity": 2.38,
+          "port_ids": ["m_advanced_diesel_refinery_port_2"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_residue",
+          "quantity": 0.21,
+          "temperature": 18,
+          "port_ids": ["m_advanced_diesel_refinery_port_6"]
+        },
+        {
+          "product_id": "p_gasoline",
+          "quantity": 2.17,
+          "temperature": 18,
+          "port_ids": ["m_advanced_diesel_refinery_port_4"]
+        }
+      ]
     }
   ],
   "deletedIds": ["r_lng_plant_01", "r_gas_refinery_01", "r_condenser_01"]
