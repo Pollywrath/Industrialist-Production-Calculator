@@ -14,6 +14,9 @@ await lookup.initializeDatabase();
 const boilerV10 = await viteServer.ssrLoadModule(
   '/src/data/versions/1.0/special_recipes/boiler.ts',
 );
+const steamCondenserV10 = await viteServer.ssrLoadModule(
+  '/src/data/versions/1.0/special_recipes/steam_condenser.ts',
+);
 const boilerV11 = await viteServer.ssrLoadModule(
   '/src/data/versions/1.1/special_recipes/boiler.ts',
 );
@@ -177,6 +180,43 @@ test('boiler coolant fluid setting controls its linked input and output in both 
     assert.equal(selectedRecipe.inputs[1].product_link_id, 'coolant');
     assert.equal(selectedRecipe.outputs[0].product_link_id, 'coolant');
   }
+});
+
+test('1.0 steam condenser coolant flow controls water use and condensation temperatures', () => {
+  const condenser = steamCondenserV10.steam_condenser_01;
+  assert.equal(condenser.settings.coolant_flow.default, 800);
+  assert.equal(condenser.settings.coolant_flow.min, 0);
+  assert.equal(condenser.settings.coolant_flow.max, 800);
+
+  const fullFlow = condenser.compute({
+    coolant_temp: 21,
+    steam_temp: 198,
+    steam_flow: 24000,
+    coolant_flow: 800,
+  });
+  const reducedFlow = condenser.compute({
+    coolant_temp: 21,
+    steam_temp: 198,
+    steam_flow: 24000,
+    coolant_flow: 400,
+  });
+  assert.equal(fullFlow.inputs[0].quantity, 800);
+  assert.equal(fullFlow.outputs[0].quantity, 800);
+  assert.equal(reducedFlow.inputs[0].quantity, 400);
+  assert.equal(reducedFlow.outputs[0].quantity, 400);
+  assert.ok(reducedFlow.outputs[1].temperature > fullFlow.outputs[1].temperature);
+  assert.ok(Math.abs(reducedFlow.outputs[1].temperature - 3558 / 43) < 1e-10);
+
+  const noCoolant = condenser.compute({
+    coolant_temp: 21,
+    steam_temp: 198,
+    steam_flow: 24000,
+    coolant_flow: 0,
+  });
+  assert.equal(noCoolant.inputs[0].quantity, 0);
+  assert.equal(noCoolant.outputs[0].quantity, 0);
+  assert.equal(noCoolant.inputs[1].quantity, 0);
+  assert.equal(noCoolant.outputs[1].quantity, 0);
 });
 
 test('1.1 product SHC data drives the standard boiler and heat-exchanger calculations', () => {

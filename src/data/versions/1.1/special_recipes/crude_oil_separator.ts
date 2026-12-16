@@ -19,10 +19,7 @@ function round(value: number, decimals: number): number {
 
 export function calculateCrudeOilSeparator(temperature: number): CrudeOilSeparatorOutput {
   const gasolineYield = round(
-    Math.min(
-      0.25,
-      Math.max(0.02, 0.02 + 0.23 * (Math.max(0, temperature) / 950) ** 0.58),
-    ),
+    Math.min(0.25, Math.max(0.02, 0.02 + 0.23 * (Math.max(0, temperature) / 950) ** 0.58)),
     2,
   );
   const gasolineFlow = INPUT_FLOW * gasolineYield;

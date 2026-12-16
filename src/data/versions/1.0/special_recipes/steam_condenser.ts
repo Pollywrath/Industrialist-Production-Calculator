@@ -5,6 +5,7 @@ import { formatTemperature } from '../../../../utils/unitFormatting';
 
 const MAX_COOLANT_FLOW = 800;
 const MAX_STEAM_FLOW = 24000;
+const DEFAULT_COOLANT_FLOW = MAX_COOLANT_FLOW;
 const DEFAULT_STEAM_FLOW = MAX_STEAM_FLOW;
 
 export interface CondenserSteadyStateResult {
@@ -24,8 +25,9 @@ export function computeSteadyState(
   coolantTemp: number,
   steamTemp: number,
   steamFlow: number,
+  coolantFlow: number = DEFAULT_COOLANT_FLOW,
 ): CondenserSteadyStateResult {
-  const f = MAX_COOLANT_FLOW;
+  const f = Number.isFinite(coolantFlow) ? clamp(coolantFlow, 0, MAX_COOLANT_FLOW) : 0;
   const q = Number.isFinite(steamFlow) ? clamp(steamFlow, 0, MAX_STEAM_FLOW) : 0;
 
   const a = f / 3000;
@@ -44,7 +46,7 @@ export function computeSteadyState(
 
   if (D > 0) {
     hypCondensate = (a * (1 - b) * coolantTemp + b * steamTemp) / D;
-    if (hypCondensate < threshold) {
+    if (f > 0 && q > 0 && hypCondensate < threshold) {
       tCoolant = (a * coolantTemp + b * (1 - a) * steamTemp) / D;
       tCondensate = hypCondensate;
       tCoolantOutput = tCondensate;
@@ -79,16 +81,21 @@ function getConfiguredSteamFlow(settings: Record<string, unknown>): number {
   return (settings.steam_flow as number) ?? DEFAULT_STEAM_FLOW;
 }
 
+function getConfiguredCoolantFlow(settings: Record<string, unknown>): number {
+  return (settings.coolant_flow as number) ?? DEFAULT_COOLANT_FLOW;
+}
+
 function getMaximumCoolantTemperature(settings: Record<string, unknown>): number | null {
   const steamTemp = (settings.steam_temp as number) ?? 198;
   const steamFlow = getConfiguredSteamFlow(settings);
+  const coolantFlow = getConfiguredCoolantFlow(settings);
   let low = -273.15;
   let high = 1_000_000;
-  if (!computeSteadyState(low, steamTemp, steamFlow).isCondensing) return null;
+  if (!computeSteadyState(low, steamTemp, steamFlow, coolantFlow).isCondensing) return null;
 
   for (let iteration = 0; iteration < 48; iteration += 1) {
     const midpoint = (low + high) / 2;
-    if (computeSteadyState(midpoint, steamTemp, steamFlow).isCondensing) {
+    if (computeSteadyState(midpoint, steamTemp, steamFlow, coolantFlow).isCondensing) {
       low = midpoint;
     } else {
       high = midpoint;
@@ -127,6 +134,14 @@ export const steam_condenser_01: SpecialRecipe = {
       default: 198,
       min: -273.15,
     },
+    coolant_flow: {
+      type: 'number',
+      label: 'Distilled Water Flow',
+      default: DEFAULT_COOLANT_FLOW,
+      min: 0,
+      max: MAX_COOLANT_FLOW,
+      step: 1,
+    },
     steam_flow: {
       type: 'number',
       label: 'Input Steam Flow',
@@ -137,9 +152,10 @@ export const steam_condenser_01: SpecialRecipe = {
       dynamicLabel: (settings) => {
         const coolantTemp = (settings.coolant_temp as number) ?? 21;
         const steamTemp = (settings.steam_temp as number) ?? 198;
+        const coolantFlow = getConfiguredCoolantFlow(settings);
         const steamFlow = getConfiguredSteamFlow(settings);
 
-        const result = computeSteadyState(coolantTemp, steamTemp, steamFlow);
+        const result = computeSteadyState(coolantTemp, steamTemp, steamFlow, coolantFlow);
         if (result.isCondensing) {
           return `Input Steam Flow - Status: Condensing (Coolant Out: ${formatTemperature(result.tCoolantOutput)}, Condensate: ${formatTemperature(result.tCondensate)})`;
         } else {
@@ -151,9 +167,10 @@ export const steam_condenser_01: SpecialRecipe = {
   compute: (settings) => {
     const coolantTemp = (settings.coolant_temp as number) ?? 21;
     const steamTemp = (settings.steam_temp as number) ?? 198;
+    const coolantFlow = getConfiguredCoolantFlow(settings);
     const steamFlow = getConfiguredSteamFlow(settings);
 
-    const result = computeSteadyState(coolantTemp, steamTemp, steamFlow);
+    const result = computeSteadyState(coolantTemp, steamTemp, steamFlow, coolantFlow);
 
     const recipe: Recipe = {
       id: 'r_steam_condenser_01',
