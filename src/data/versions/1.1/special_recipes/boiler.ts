@@ -441,7 +441,7 @@ export const boiler_standard: SpecialRecipe = {
 // Heat-exchanger recipe (r_boiler_02).
 export const boiler_heat_exchanger: SpecialRecipe = {
   id: 'r_boiler_02',
-  name: 'Heat Exchanger',
+  name: 'HX Mode',
   machine_id: 'm_boiler',
   description: 'Formulas are experimental',
   settings: {

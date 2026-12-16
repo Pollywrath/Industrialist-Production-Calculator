@@ -1047,7 +1047,7 @@ test('1.1 modular turbine takes measured steam settings and HV output', () => {
   assert.doesNotMatch(modularTurbineV11.modular_turbine_01.description, /edit.*settings/i);
 });
 
-test('1.1 heat exchangers use measured coolant, 1:30 steam feed, and output temperatures', () => {
+test('1.1 heat exchangers calculate outlet temperatures from configured flows and inlet temperatures', () => {
   const variants = [
     {
       recipe: heatExchangerV11.heat_exchanger_distilled_water,
@@ -1077,6 +1077,15 @@ test('1.1 heat exchangers use measured coolant, 1:30 steam feed, and output temp
 
   for (const { recipe: specialRecipe, coolantProduct, machine, ports } of variants) {
     const blank = specialRecipe.compute({});
+    assert.equal(specialRecipe.settings.coolant_flow.min, 0);
+    assert.equal(specialRecipe.settings.coolant_flow.max, 400);
+    assert.equal(specialRecipe.settings.hps_flow.min, 0);
+    assert.equal(specialRecipe.settings.hps_flow.max, 12000);
+    assert.deepEqual(specialRecipe.inputTemperatureSettings, {
+      0: 'water_temp',
+      1: 'coolant_temp',
+    });
+    assert.equal(specialRecipe.autocompleteOutputTemperatureDependsOnInputs, true);
     assert.deepEqual(
       blank.inputs.map(({ product_id, quantity, allowZeroQuantity }) => [
         product_id,
@@ -1103,8 +1112,8 @@ test('1.1 heat exchangers use measured coolant, 1:30 steam feed, and output temp
     const recipe = specialRecipe.compute({
       coolant_flow: 80,
       hps_flow: 12000,
-      coolant_output_temperature: 90,
-      hps_output_temperature: 330,
+      water_temp: 18,
+      coolant_temp: 330,
     });
 
     assert.equal(recipe.machine_id, machine);
@@ -1128,14 +1137,48 @@ test('1.1 heat exchangers use measured coolant, 1:30 steam feed, and output temp
       recipe.outputs.map(({ port_ids }) => port_ids[0]),
       ports.slice(2).map((port) => `${machine}_${port}`),
     );
+    assert.ok(Math.abs(recipe.outputs[0].temperature - 25.430062206141827) < 1e-9);
+    assert.ok(Math.abs(recipe.outputs[1].temperature - 282.5699377938582) < 1e-9);
+
+    const cappedRecipe = specialRecipe.compute({
+      coolant_flow: 450,
+      hps_flow: 15000,
+      water_temp: 18,
+      coolant_temp: 330,
+    });
     assert.deepEqual(
-      recipe.outputs.map(({ temperature }) => temperature),
-      [90, 330],
+      cappedRecipe.inputs.map(({ quantity }) => quantity),
+      [400, 400],
     );
+    assert.deepEqual(
+      cappedRecipe.outputs.map(({ quantity }) => quantity),
+      [400, 12000],
+    );
+
+    const noFlowRecipe = specialRecipe.compute({
+      coolant_flow: 0,
+      hps_flow: 0,
+      water_temp: 25,
+      coolant_temp: 300,
+    });
+    assert.deepEqual(
+      noFlowRecipe.outputs.map(({ temperature }) => temperature),
+      [300, 25],
+    );
+
     assert.doesNotMatch(specialRecipe.description, /edit.*settings/i);
     assert.equal(registry.getSpecialRecipe(specialRecipe.id, '1.1')?.id, specialRecipe.id);
     assert.notEqual(registry.getSpecialRecipe(specialRecipe.id, '1.0')?.name, 'Edit in Settings');
   }
+
+  const lowerColdFlow = heatExchangerV11.heat_exchanger_distilled_water.compute({
+    coolant_flow: 400,
+    hps_flow: 6000,
+    water_temp: 18,
+    coolant_temp: 330,
+  });
+  assert.ok(Math.abs(lowerColdFlow.outputs[0].temperature - 135.38074425092387) < 1e-9);
+  assert.ok(Math.abs(lowerColdFlow.outputs[1].temperature - 327.23851149815226) < 1e-9);
 });
 
 test('nuclear plant keeps all handles visible and converts fuel hourly rates', () => {
