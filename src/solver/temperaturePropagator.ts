@@ -4,6 +4,7 @@ import type {
   ThermalLoopDiagnostic,
   TemperatureInputLimitViolation,
 } from '../types/solver';
+import type { Recipe } from '../types/data';
 import { resolveActiveRecipe } from '../data/lookup';
 import { getSpecialRecipe } from '../data/registry';
 import { parseHandleId, buildHandleId } from '../utils/idGenerator';
@@ -206,6 +207,7 @@ export function propagateTemperatures(
 
   const inputTemps = createDictionary<Record<number, number>>();
   const nodeOutputTemps = createDictionary<number[]>();
+  const specialRecipeBaseRecipes = createDictionary<Recipe | undefined>();
   const incomingEdges = createDictionary<Record<number, ReactFlowEdge[]>>();
   const connectedTargetHandles = new Set<string>();
   const dependencyGraph = new Map<string, Set<string>>();
@@ -225,6 +227,13 @@ export function propagateTemperatures(
       },
     );
     nodeOutputTemps[node.id] = recipe?.outputs.map((output) => output.temperature ?? 18) ?? [];
+    const specialRecipe = getSpecialRecipe(
+      node.data.recipeId,
+      node.data.gameVersion,
+    );
+    if (specialRecipe) {
+      specialRecipeBaseRecipes[node.id] = recipe;
+    }
   }
 
   for (const edge of edges) {
@@ -272,20 +281,34 @@ export function propagateTemperatures(
     node: ReactFlowNode,
     outputTemperatures: Record<string, number[]>,
   ): NodeTemperatureState => {
-    const baseRecipe = resolveActiveRecipe(
-      node.data.recipeId,
-      node.data.settings,
-      node.id,
-      getHelpers(node.id),
-      {
-        suppressStoreTemperatureOverrides: true,
-        globalSettings,
-        gameVersion: node.data.gameVersion,
-      },
-    );
+    const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
+    const baseRecipe =
+      specialRecipe?.inputTemperatureSettings
+        ? (specialRecipeBaseRecipes[node.id] ??
+          resolveActiveRecipe(
+            node.data.recipeId,
+            node.data.settings,
+            node.id,
+            getHelpers(node.id),
+            {
+              suppressStoreTemperatureOverrides: true,
+              globalSettings,
+              gameVersion: node.data.gameVersion,
+            },
+          ))
+        : resolveActiveRecipe(
+            node.data.recipeId,
+            node.data.settings,
+            node.id,
+            getHelpers(node.id),
+            {
+              suppressStoreTemperatureOverrides: true,
+              globalSettings,
+              gameVersion: node.data.gameVersion,
+            },
+          );
     if (!baseRecipe) return { inputTemps: createDictionary<number>(), outputTemps: [] };
 
-    const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
     const resolvedInputTemps = createDictionary<number>();
     for (let inputIndex = 0; inputIndex < baseRecipe.inputs.length; inputIndex += 1) {
       const handleId = buildHandleId(node.id, 'input', inputIndex);
@@ -387,27 +410,24 @@ export function propagateTemperatures(
 
     for (let iteration = 0; iteration < MAX_TEMPERATURE_PROPAGATION_ITERATIONS; iteration += 1) {
       loopIterations = iteration + 1;
-      const nextStates = componentNodes.map((node) => ({
-        node,
-        state: resolveNodeState(node, nodeOutputTemps),
-      }));
-      if (nextStates.some(({ state }) => !hasFiniteState(state))) {
-        allStatesFinite = false;
-        reason = 'non-finite';
-        residual = Number.POSITIVE_INFINITY;
-        break;
-      }
-
       residual = 0;
       const currentDeltas = new Map<string, number[]>();
       let isOscillating = false;
-      for (const { node, state } of nextStates) {
+
+      for (const node of componentNodes) {
         const previousState = {
           inputTemps: inputTemps[node.id] ?? createDictionary<number>(),
           outputTemps: nodeOutputTemps[node.id] ?? [],
         };
-        residual = Math.max(residual, getStateResidual(previousState, state));
+        const state = resolveNodeState(node, nodeOutputTemps);
+        if (!hasFiniteState(state)) {
+          allStatesFinite = false;
+          reason = 'non-finite';
+          residual = Number.POSITIVE_INFINITY;
+          break;
+        }
 
+        residual = Math.max(residual, getStateResidual(previousState, state));
         const deltas = state.outputTemps.map((temperature, index) => {
           const previousTemperature = previousState.outputTemps[index];
           const delta =
@@ -424,13 +444,22 @@ export function propagateTemperatures(
           return delta;
         });
         currentDeltas.set(node.id, deltas);
+
+        const previousOutputTemps = nodeOutputTemps[node.id] ?? [];
+        const nextOutputTemps =
+          previousOutputTemps.length === state.outputTemps.length
+            ? state.outputTemps.map(
+                (temperature, index) =>
+                  previousOutputTemps[index] + damping * (temperature - previousOutputTemps[index]),
+              )
+            : state.outputTemps;
+        inputTemps[node.id] = state.inputTemps;
+        nodeOutputTemps[node.id] = nextOutputTemps;
       }
 
+      if (reason === 'non-finite') break;
+
       if (residual <= TEMPERATURE_CONVERGENCE_TOLERANCE) {
-        for (const { node, state } of nextStates) {
-          inputTemps[node.id] = state.inputTemps;
-          nodeOutputTemps[node.id] = state.outputTemps;
-        }
         loopConverged = true;
         break;
       }
@@ -453,7 +482,6 @@ export function propagateTemperatures(
             ? stableProgressStreak + 1
             : 0;
         if (residualGrowthStreak >= 3) {
-          // Under-relaxation cannot stabilize monotonic growth, so advance toward full updates.
           damping = Math.min(MAX_TEMPERATURE_DAMPING, damping * 2);
           residualGrowthStreak = 0;
           stableProgressStreak = 0;
@@ -472,18 +500,6 @@ export function propagateTemperatures(
         break;
       }
 
-      for (const { node, state } of nextStates) {
-        const previousOutputTemps = nodeOutputTemps[node.id] ?? [];
-        const nextOutputTemps =
-          previousOutputTemps.length === state.outputTemps.length
-            ? state.outputTemps.map(
-                (temperature, index) =>
-                  previousOutputTemps[index] + damping * (temperature - previousOutputTemps[index]),
-              )
-            : state.outputTemps;
-        inputTemps[node.id] = state.inputTemps;
-        nodeOutputTemps[node.id] = nextOutputTemps;
-      }
       previousDeltas = currentDeltas;
       previousResidual = residual;
     }

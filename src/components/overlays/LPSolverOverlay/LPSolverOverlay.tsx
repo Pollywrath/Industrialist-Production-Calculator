@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { useUIStore } from '../../../stores/useUIStore';
 import { useFlowStore } from '../../../stores/useFlowStore';
 import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore';
+import { useFlowResultStore } from '../../../stores/useFlowResultStore';
+import { useDataStore } from '../../../stores/useDataStore';
 import {
   canPerformTutorialAction,
   completeTutorialAction,
@@ -16,7 +18,7 @@ import {
   type RatioFailureDiagnostics,
   type RatioSolverProgress,
 } from '../../../solver/ratioOptimizer';
-import { solveFlowPipeline } from '../../../solver/solverPipeline';
+import { createEmptyTemperatureDiagnostics, solveFlowPipeline } from '../../../solver/solverPipeline';
 import {
   cancelAutocomplete,
   solveAutocomplete,
@@ -242,7 +244,23 @@ export function LPSolverOverlay() {
       string,
       unknown
     >;
-    const initialFlowSnapshot = solveFlowPipeline(nodes, recipeEdges, globalSettings);
+    const flowResultState = useFlowResultStore.getState();
+    const isFlowSnapshotCurrent =
+      flowResultState.graphVersion === useFlowStore.getState().graphVersion &&
+      flowResultState.dataDbVersion === useDataStore.getState().dbVersion &&
+      flowResultState.temperatureDiagnostics !== null;
+    const initialFlowSnapshot: ReturnType<typeof solveFlowPipeline> = isFlowSnapshotCurrent
+      ? {
+          results: new Map(),
+          edgeFlows: flowResultState.edgeFlows,
+          edgeTemps: flowResultState.edgeTemps,
+          inputTemps: flowResultState.inputTemps,
+          resolvedProducts: flowResultState.resolvedProducts,
+          nodeRecipes: flowResultState.nodeRecipes,
+          temperatureDiagnostics:
+            flowResultState.temperatureDiagnostics ?? createEmptyTemperatureDiagnostics(),
+        }
+      : solveFlowPipeline(nodes, recipeEdges, globalSettings);
     const optimizerPayload = buildRatioOptimizerPayload(nodes, recipeEdges, {
       modelSnapshot: {
         nodeRecipes: initialFlowSnapshot.nodeRecipes,

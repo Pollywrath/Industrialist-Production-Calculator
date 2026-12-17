@@ -603,6 +603,7 @@ test('recirculating heat-exchanger feedback converges above the old gas input ca
   assert.equal(loop.converged, true);
   assert.deepEqual(propagation.temperatureInputLimitViolations, []);
   assert.ok(loop.iterationsRun < propagation.iterationLimit);
+  assert.ok(loop.iterationsRun < 300);
   assert.ok(result.inputTemps['turbo-expander'][0] > 501.999);
   assert.equal(
     result.nodeRecipes['turbo-expander'].outputs[0].temperature,

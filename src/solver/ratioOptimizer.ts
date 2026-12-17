@@ -946,6 +946,9 @@ export function solveRatiosWithTemperatureResolution(
         solver: 'unknown',
         elapsedMs: 0,
       });
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 0);
+      });
 
       const candidateNodes = nodes.map((node) => ({
         ...node,
