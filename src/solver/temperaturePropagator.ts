@@ -227,10 +227,7 @@ export function propagateTemperatures(
       },
     );
     nodeOutputTemps[node.id] = recipe?.outputs.map((output) => output.temperature ?? 18) ?? [];
-    const specialRecipe = getSpecialRecipe(
-      node.data.recipeId,
-      node.data.gameVersion,
-    );
+    const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
     if (specialRecipe) {
       specialRecipeBaseRecipes[node.id] = recipe;
     }
@@ -282,31 +279,18 @@ export function propagateTemperatures(
     outputTemperatures: Record<string, number[]>,
   ): NodeTemperatureState => {
     const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
-    const baseRecipe =
-      specialRecipe?.inputTemperatureSettings
-        ? (specialRecipeBaseRecipes[node.id] ??
-          resolveActiveRecipe(
-            node.data.recipeId,
-            node.data.settings,
-            node.id,
-            getHelpers(node.id),
-            {
-              suppressStoreTemperatureOverrides: true,
-              globalSettings,
-              gameVersion: node.data.gameVersion,
-            },
-          ))
-        : resolveActiveRecipe(
-            node.data.recipeId,
-            node.data.settings,
-            node.id,
-            getHelpers(node.id),
-            {
-              suppressStoreTemperatureOverrides: true,
-              globalSettings,
-              gameVersion: node.data.gameVersion,
-            },
-          );
+    const baseRecipe = specialRecipe?.inputTemperatureSettings
+      ? (specialRecipeBaseRecipes[node.id] ??
+        resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id, getHelpers(node.id), {
+          suppressStoreTemperatureOverrides: true,
+          globalSettings,
+          gameVersion: node.data.gameVersion,
+        }))
+      : resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id, getHelpers(node.id), {
+          suppressStoreTemperatureOverrides: true,
+          globalSettings,
+          gameVersion: node.data.gameVersion,
+        });
     if (!baseRecipe) return { inputTemps: createDictionary<number>(), outputTemps: [] };
 
     const resolvedInputTemps = createDictionary<number>();

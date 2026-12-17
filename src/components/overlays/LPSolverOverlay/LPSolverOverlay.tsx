@@ -18,7 +18,10 @@ import {
   type RatioFailureDiagnostics,
   type RatioSolverProgress,
 } from '../../../solver/ratioOptimizer';
-import { createEmptyTemperatureDiagnostics, solveFlowPipeline } from '../../../solver/solverPipeline';
+import {
+  createEmptyTemperatureDiagnostics,
+  solveFlowPipeline,
+} from '../../../solver/solverPipeline';
 import {
   cancelAutocomplete,
   solveAutocomplete,
