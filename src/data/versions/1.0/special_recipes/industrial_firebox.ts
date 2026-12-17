@@ -9,11 +9,19 @@ const FUEL_MAP: Record<string, { product_id: string; energy: number }> = {
   'Oak Log': { product_id: 'p_oak_log', energy: 16000 },
 };
 
+const DEFAULT_FUEL_TYPE = 'Coke Fuel';
+const FLUID_OUTPUT_PRODUCTS = new Set([
+  'p_sulfur_dioxide',
+  'p_water',
+  'p_filtered_water',
+  'p_distilled_water',
+]);
+
 const settingDefinitions = {
   fuel_type: {
     type: 'select' as const,
     label: 'Fuel Type',
-    default: 'Coke Fuel',
+    default: DEFAULT_FUEL_TYPE,
     options: [
       { label: 'Coal', value: 'Coal' },
       { label: 'Coke Fuel', value: 'Coke Fuel' },
@@ -23,21 +31,44 @@ const settingDefinitions = {
   },
 };
 
-const getFuel = (settings: Record<string, unknown>) => {
-  const fuelType = (settings.fuel_type as string) ?? 'Coal';
-  return FUEL_MAP[fuelType] ?? FUEL_MAP['Coal'];
+const getFuelType = (settings: Record<string, unknown>) => {
+  const fuelType = settings.fuel_type;
+  return typeof fuelType === 'string' && Object.hasOwn(FUEL_MAP, fuelType)
+    ? fuelType
+    : DEFAULT_FUEL_TYPE;
 };
 
-const getCycleTime =
-  (energy: number, extra: number = 0) =>
-  (settings: Record<string, unknown>) => {
-    const fuel = getFuel(settings);
-    return Math.ceil(energy / fuel.energy) + extra;
-  };
+const getFuel = (settings: Record<string, unknown>) => {
+  return FUEL_MAP[getFuelType(settings)];
+};
+
+const getCycleTime = (energyRequirement: number) => (settings: Record<string, unknown>) =>
+  Math.max(1, energyRequirement / getFuel(settings).energy);
 
 const getFuelQty = (energy: number) => (settings: Record<string, unknown>) => {
   const fuel = getFuel(settings);
   return roundTo(energy / fuel.energy, 6);
+};
+
+const addOakLogSodiumCarbonate = (recipe: Recipe, settings: Record<string, unknown>): Recipe => {
+  const onlyOutput = recipe.outputs[0];
+  if (
+    getFuelType(settings) !== 'Oak Log' ||
+    recipe.outputs.length !== 1 ||
+    !onlyOutput ||
+    !FLUID_OUTPUT_PRODUCTS.has(onlyOutput.product_id)
+  ) {
+    return recipe;
+  }
+
+  recipe.outputs.push({
+    product_id: 'p_sodium_carbonate',
+    quantity: 16 * recipe.cycle_time,
+    temperature: 18,
+    voidable: true,
+    port_ids: ['m_industrial_firebox_port_1'],
+  });
+  return recipe;
 };
 
 const commonResolveSettings = (productId: string) => {
@@ -62,7 +93,7 @@ export const industrial_firebox_01: SpecialRecipe = {
 
     const recipe: Recipe = {
       id: 'r_industrial_firebox_01',
-      name: `Sulfur Dioxide (${(settings.fuel_type as string) ?? 'Coal'})`,
+      name: `Sulfur Dioxide (${getFuelType(settings)})`,
       machine_id: 'm_industrial_firebox',
       cycle_time: cycleTime,
       power_use: 0,
@@ -87,7 +118,7 @@ export const industrial_firebox_01: SpecialRecipe = {
       ],
     };
 
-    return recipe;
+    return addOakLogSodiumCarbonate(recipe, settings);
   },
 };
 
@@ -105,7 +136,7 @@ export const industrial_firebox_02: SpecialRecipe = {
 
     const recipe: Recipe = {
       id: 'r_industrial_firebox_02',
-      name: `Boron Production (${(settings.fuel_type as string) ?? 'Coal'})`,
+      name: `Boron Production (${getFuelType(settings)})`,
       machine_id: 'm_industrial_firebox',
       cycle_time: cycleTime,
       power_use: 0,
@@ -130,7 +161,7 @@ export const industrial_firebox_02: SpecialRecipe = {
       ],
     };
 
-    return recipe;
+    return addOakLogSodiumCarbonate(recipe, settings);
   },
 };
 
@@ -148,7 +179,7 @@ export const industrial_firebox_03: SpecialRecipe = {
 
     const recipe: Recipe = {
       id: 'r_industrial_firebox_03',
-      name: `Water Heating (${(settings.fuel_type as string) ?? 'Coal'})`,
+      name: `Water Heating (${getFuelType(settings)})`,
       machine_id: 'm_industrial_firebox',
       cycle_time: cycleTime,
       power_use: 0,
@@ -173,7 +204,7 @@ export const industrial_firebox_03: SpecialRecipe = {
       ],
     };
 
-    return recipe;
+    return addOakLogSodiumCarbonate(recipe, settings);
   },
 };
 
@@ -191,7 +222,7 @@ export const industrial_firebox_04: SpecialRecipe = {
 
     const recipe: Recipe = {
       id: 'r_industrial_firebox_04',
-      name: `Filtered Water Heating (${(settings.fuel_type as string) ?? 'Coal'})`,
+      name: `Filtered Water Heating (${getFuelType(settings)})`,
       machine_id: 'm_industrial_firebox',
       cycle_time: cycleTime,
       power_use: 0,
@@ -216,7 +247,7 @@ export const industrial_firebox_04: SpecialRecipe = {
       ],
     };
 
-    return recipe;
+    return addOakLogSodiumCarbonate(recipe, settings);
   },
 };
 
@@ -234,7 +265,7 @@ export const industrial_firebox_05: SpecialRecipe = {
 
     const recipe: Recipe = {
       id: 'r_industrial_firebox_05',
-      name: `Distilled Water Heating (${(settings.fuel_type as string) ?? 'Coal'})`,
+      name: `Distilled Water Heating (${getFuelType(settings)})`,
       machine_id: 'm_industrial_firebox',
       cycle_time: cycleTime,
       power_use: 0,
@@ -263,7 +294,7 @@ export const industrial_firebox_05: SpecialRecipe = {
       ],
     };
 
-    return recipe;
+    return addOakLogSodiumCarbonate(recipe, settings);
   },
 };
 
@@ -281,7 +312,7 @@ export const industrial_firebox_06: SpecialRecipe = {
 
     const recipe: Recipe = {
       id: 'r_industrial_firebox_06',
-      name: `Salt Solution Separation (${(settings.fuel_type as string) ?? 'Coal'})`,
+      name: `Salt Solution Separation (${getFuelType(settings)})`,
       machine_id: 'm_industrial_firebox',
       cycle_time: cycleTime,
       power_use: 0,
@@ -317,7 +348,7 @@ export const industrial_firebox_06: SpecialRecipe = {
       ],
     };
 
-    return recipe;
+    return addOakLogSodiumCarbonate(recipe, settings);
   },
 };
 

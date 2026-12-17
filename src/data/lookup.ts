@@ -10,6 +10,7 @@ import productsV10 from './versions/1.0/products.json';
 import researchesV10 from './versions/1.0/researches.json';
 import {
   getAllSpecialRecipes,
+  getAllSpecialRecipeCompatibilityAliases,
   getAllStaticSpecialRecipes,
   getSpecialRecipe,
   isSpecialRecipeDeleted,
@@ -563,7 +564,12 @@ function buildVersionDatabase(
   };
   versionDatabases.set(version, database);
 
-  const specialRecipeIds = new Set(getAllSpecialRecipes(version).map((recipe) => recipe.id));
+  const compatibilityAliases = getAllSpecialRecipeCompatibilityAliases(version);
+  const compatibilityAliasIds = new Set(compatibilityAliases.map((recipe) => recipe.id));
+  const specialRecipeIds = new Set([
+    ...getAllSpecialRecipes(version).map((recipe) => recipe.id),
+    ...compatibilityAliasIds,
+  ]);
   const recipeBaseline = [
     ...defaultRecipes.filter(
       (recipe) => !getSpecialRecipe(recipe.id, '1.0') && !specialRecipeIds.has(recipe.id),
@@ -572,11 +578,17 @@ function buildVersionDatabase(
   ];
   const recipes = resolveVersionedEntities(
     recipeBaseline,
-    getLayer<Recipe>('recipes'),
+    getLayer<Recipe>('recipes').map((layer) => ({
+      ...layer,
+      upserts: layer.upserts.filter((recipe) => !specialRecipeIds.has(recipe.id)),
+    })),
     overrides,
     'recipe',
     version,
-  ).filter((recipe) => !isSpecialRecipeDeleted(recipe.id, version));
+  ).filter(
+    (recipe) =>
+      !compatibilityAliasIds.has(recipe.id) && !isSpecialRecipeDeleted(recipe.id, version),
+  );
 
   for (const recipe of recipes) {
     const specialRecipe = getSpecialRecipe(recipe.id, version);
@@ -588,6 +600,22 @@ function buildVersionDatabase(
     database.recipeMap.set(recipe.id, recipe);
   }
   database.recipes = recipes;
+
+  for (const alias of compatibilityAliases) {
+    const defaults = Object.entries(alias.settings).reduce(
+      (settings, [key, definition]) => {
+        settings[key] = definition.default;
+        return settings;
+      },
+      {} as Record<string, unknown>,
+    );
+    const recipe = alias.compute(defaults);
+    recipe.version = alias.version ?? version;
+    recipe.potential_outputs = getSpecialPotentialProducts(alias, 'output', products);
+    recipe.potential_inputs = getSpecialPotentialProducts(alias, 'input', products);
+    recipe.isSellTrash = !!alias.isSellTrash;
+    database.recipeMap.set(alias.id, recipe);
+  }
 
   for (const virtualMachine of buildVirtualModularMachines(machines, version)) {
     database.machineMap.set(virtualMachine.id, virtualMachine);

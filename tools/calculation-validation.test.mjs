@@ -1155,3 +1155,187 @@ test('duplicate identifiers are reported with both database context and record i
     { id: 'product:a', index: 1, firstIndex: 0 },
   ]);
 });
+
+test('natural gas well boosters calculate partial production, power, and consumption', () => {
+  const computeWell = (recipeId, settings = {}) =>
+    lookup.resolveActiveRecipe(recipeId, settings, undefined, undefined, {
+      gameVersion: '1.1',
+    });
+
+  const base = computeWell('r_natural_gas_well_01');
+  assert.equal(base.outputs[0].quantity, 30);
+  assert.equal(base.power_use, 45000);
+  assert.deepEqual(base.inputs, []);
+
+  const nitrogen = computeWell('r_natural_gas_well_02', {
+    fluid_booster: 'p_nitrogen',
+    fluid_input_per_second: 20,
+  });
+  assert.equal(nitrogen.outputs[0].quantity, 50);
+  assert.equal(nitrogen.power_use, 78750);
+  assert.equal(nitrogen.inputs[0].quantity, 20);
+
+  const quantizedNitrogen = computeWell('r_natural_gas_well_02', {
+    fluid_booster: 'p_nitrogen',
+    fluid_input_per_second: 10.005,
+  });
+  assert.ok(Math.abs(quantizedNitrogen.outputs[0].quantity - 40.01) < 1e-10);
+  assert.equal(quantizedNitrogen.power_use, 61891.875);
+  assert.equal(quantizedNitrogen.inputs[0].quantity, 10.01);
+
+  const quantizedTie = computeWell('r_natural_gas_well_02', {
+    fluid_booster: 'p_nitrogen',
+    fluid_input_per_second: 1.005,
+  });
+  assert.ok(Math.abs(quantizedTie.outputs[0].quantity - 31.01) < 1e-10);
+  assert.equal(quantizedTie.inputs[0].quantity, 1.01);
+
+  const partialSand = computeWell('r_natural_gas_well_07', {
+    fluid_booster: 'p_nitrogen',
+    fluid_input_per_second: 20,
+    item_booster: 'p_sand',
+    item_input_per_second: 0.5,
+  });
+  assert.equal(partialSand.outputs[0].quantity, 56.25);
+  assert.equal(partialSand.power_use, 118125);
+  assert.deepEqual(
+    partialSand.inputs.map(({ product_id, quantity }) => ({ product_id, quantity })),
+    [
+      { product_id: 'p_nitrogen', quantity: 15 },
+      { product_id: 'p_sand', quantity: 0.5 },
+    ],
+  );
+
+  const carriedSandSurplus = computeWell('r_natural_gas_well_07', {
+    fluid_booster: 'p_nitrogen',
+    fluid_input_per_second: 15,
+    item_booster: 'p_sand',
+    item_input_per_second: 0.75,
+  });
+  assert.ok(Math.abs(carriedSandSurplus.outputs[0].quantity - 59.375) < 1e-10);
+  assert.equal(carriedSandSurplus.power_use, 137812.5);
+  assert.deepEqual(
+    carriedSandSurplus.inputs.map(({ product_id, quantity }) => ({ product_id, quantity })),
+    [
+      { product_id: 'p_nitrogen', quantity: 12.5 },
+      { product_id: 'p_sand', quantity: 0.75 },
+    ],
+  );
+
+  const aggregate = computeWell('r_natural_gas_well_10', {
+    fluid_booster: 'p_nitrogen',
+    fluid_input_per_second: 10,
+    item_booster: 'p_aggregate',
+    item_input_per_second: 1,
+  });
+  assert.equal(aggregate.outputs[0].quantity, 100);
+  assert.equal(aggregate.power_use, 123750);
+  assert.deepEqual(
+    aggregate.inputs.map(({ product_id, quantity }) => ({ product_id, quantity })),
+    [
+      { product_id: 'p_nitrogen', quantity: 10 },
+      { product_id: 'p_aggregate', quantity: 1 },
+    ],
+  );
+
+  const overlappingAggregate = computeWell('r_natural_gas_well_10', {
+    fluid_booster: 'p_nitrogen',
+    fluid_input_per_second: 5,
+    item_booster: 'p_aggregate',
+    item_input_per_second: 0.5,
+  });
+  assert.ok(Math.abs(overlappingAggregate.outputs[0].quantity - 65) < 1e-10);
+  assert.equal(overlappingAggregate.power_use, 84375);
+  assert.deepEqual(
+    overlappingAggregate.inputs.map(({ product_id, quantity }) => ({ product_id, quantity })),
+    [
+      { product_id: 'p_nitrogen', quantity: 5 },
+      { product_id: 'p_aggregate', quantity: 0.5 },
+    ],
+  );
+
+  const cappedInput = computeWell('r_natural_gas_well_08', {
+    fluid_booster: 'p_pressurized_nitrogen',
+    fluid_input_per_second: 2,
+    item_booster: 'p_sand',
+    item_input_per_second: 1,
+  });
+  assert.equal(cappedInput.outputs[0].quantity, 93.75);
+  assert.equal(cappedInput.power_use, 225000);
+  assert.deepEqual(
+    cappedInput.inputs.map(({ product_id, quantity }) => ({ product_id, quantity })),
+    [
+      { product_id: 'p_pressurized_nitrogen', quantity: 1 },
+      { product_id: 'p_sand', quantity: 1 },
+    ],
+  );
+});
+
+test('v1.1 natural gas well recipe IDs and legacy input ordering remain compatible', () => {
+  const recipesV11 = lookup.getAllRecipes('1.1');
+  const computeWell = (recipeId) =>
+    lookup.resolveActiveRecipe(recipeId, {}, undefined, undefined, {
+      gameVersion: '1.1',
+    });
+
+  assert.deepEqual(
+    recipesV11
+      .filter((recipe) => recipe.machine_id === 'm_natural_gas_well')
+      .map((recipe) => recipe.id),
+    ['r_natural_gas_well_01'],
+  );
+  for (let recipeNumber = 2; recipeNumber <= 12; recipeNumber++) {
+    const recipeId = `r_natural_gas_well_${String(recipeNumber).padStart(2, '0')}`;
+    assert.equal(computeWell(recipeId).id, recipeId, `${recipeId} remains compatible`);
+  }
+
+  assert.deepEqual(
+    computeWell('r_natural_gas_well_05').inputs.map((input) => input.product_id),
+    ['p_sand'],
+  );
+  assert.deepEqual(
+    computeWell('r_natural_gas_well_07').inputs.map((input) => input.product_id),
+    ['p_nitrogen', 'p_sand'],
+  );
+  assert.ok(Math.abs(computeWell('r_natural_gas_well_07').outputs[0].quantity - 62.5) < 1e-10);
+});
+
+test('industrial firebox uses fractional cycle times and defaults to Coke Fuel', () => {
+  const firebox = registry.getSpecialRecipe('r_industrial_firebox_01', '1.0');
+  assert.ok(firebox);
+  assert.equal(firebox.settings.fuel_type.default, 'Coke Fuel');
+
+  const missingFuel = firebox.compute({});
+  assert.equal(missingFuel.inputs[0].product_id, 'p_coke_fuel');
+  assert.equal(missingFuel.name, 'Sulfur Dioxide (Coke Fuel)');
+  assert.equal(missingFuel.cycle_time, 1.5);
+  assert.equal(missingFuel.inputs[0].quantity, 1.5);
+
+  const invalidFuel = firebox.compute({ fuel_type: 'invalid' });
+  assert.equal(invalidFuel.inputs[0].product_id, 'p_coke_fuel');
+  assert.equal(invalidFuel.name, 'Sulfur Dioxide (Coke Fuel)');
+});
+
+test('Oak Log adds 16/s Sodium Carbonate only to single-fluid-output firebox recipes', () => {
+  const computeFirebox = (recipeId) =>
+    lookup.resolveActiveRecipe(recipeId, { fuel_type: 'Oak Log' }, undefined, undefined, {
+      gameVersion: '1.0',
+    });
+  const sodiumOutput = (recipe) =>
+    recipe.outputs.find((output) => output.product_id === 'p_sodium_carbonate');
+
+  const sulfurDioxide = computeFirebox('r_industrial_firebox_01');
+  const sulfurDioxideByproduct = sodiumOutput(sulfurDioxide);
+  assert.ok(sulfurDioxideByproduct);
+  assert.equal(sulfurDioxide.cycle_time, 56.25);
+  assert.equal(sulfurDioxide.inputs[0].quantity, 56.25);
+  assert.equal(sulfurDioxideByproduct.quantity / sulfurDioxide.cycle_time, 16);
+  assert.equal(sulfurDioxideByproduct.temperature, 18);
+  assert.deepEqual(sulfurDioxideByproduct.port_ids, ['m_industrial_firebox_port_1']);
+
+  const waterHeating = computeFirebox('r_industrial_firebox_03');
+  assert.equal(sodiumOutput(waterHeating).quantity / waterHeating.cycle_time, 16);
+
+  assert.equal(sodiumOutput(computeFirebox('r_industrial_firebox_02')), undefined);
+  assert.equal(sodiumOutput(computeFirebox('r_industrial_firebox_06')), undefined);
+});

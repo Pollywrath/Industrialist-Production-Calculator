@@ -4,6 +4,10 @@ const GAS_CONSTANT = 8.314462618;
 const MIN_TEMPERATURE_K = 1e-6;
 const MAX_TEMPERATURE_K = 6000;
 
+export const GAS_MINIMUM_TEMPERATURE_C = -273.15;
+// Shared high-temperature inlet ceiling; helium compression uses a lower per-gas cap.
+export const GAS_MAXIMUM_TEMPERATURE_C = 5726.85;
+
 export interface ShomateRange {
   minTemperatureK: number;
   maxTemperatureK: number;

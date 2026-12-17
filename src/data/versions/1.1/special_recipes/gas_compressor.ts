@@ -3,6 +3,7 @@ import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { getProduct } from '../../../lookup';
 import {
   calculateGasCompression,
+  GAS_MAXIMUM_TEMPERATURE_C,
   gasThermodynamicProperties,
   type GasProcessCalibration,
   type GasThermodynamicProperties,
@@ -20,6 +21,7 @@ interface GasCompressorConfiguration {
   name: string;
   inputProductId: string;
   outputProductId: string;
+  inputTemperatureMin: number;
   inputTemperatureMax: number;
   thermodynamicProperties: GasThermodynamicProperties;
   calibration: GasProcessCalibration;
@@ -30,7 +32,8 @@ const nitrogenConfiguration: GasCompressorConfiguration = {
   name: 'Nitrogen Compression',
   inputProductId: 'p_nitrogen',
   outputProductId: 'p_pressurized_nitrogen',
-  inputTemperatureMax: 1_000_000,
+  inputTemperatureMin: -195,
+  inputTemperatureMax: GAS_MAXIMUM_TEMPERATURE_C,
   thermodynamicProperties: gasThermodynamicProperties.nitrogen,
   calibration: {
     referenceInputTemperatureC: 18,
@@ -47,7 +50,8 @@ const hydrogenConfiguration: GasCompressorConfiguration = {
   name: 'Hydrogen Compression',
   inputProductId: 'p_hydrogen',
   outputProductId: 'p_pressurized_hydrogen',
-  inputTemperatureMax: 1_000_000,
+  inputTemperatureMin: -250,
+  inputTemperatureMax: GAS_MAXIMUM_TEMPERATURE_C,
   thermodynamicProperties: gasThermodynamicProperties.hydrogen,
   calibration: {
     referenceInputTemperatureC: 18,
@@ -64,7 +68,8 @@ const heliumConfiguration: GasCompressorConfiguration = {
   name: 'Helium Compression',
   inputProductId: 'p_helium',
   outputProductId: 'p_pressurized_helium',
-  inputTemperatureMax: 1_000_000,
+  inputTemperatureMin: -268,
+  inputTemperatureMax: 2000,
   thermodynamicProperties: gasThermodynamicProperties.helium,
   calibration: {
     referenceInputTemperatureC: 18,
@@ -95,7 +100,7 @@ function createGasCompressorRecipe(configuration: GasCompressorConfiguration): S
         type: 'number',
         label: 'Input Temperature (°C)',
         default: 18,
-        min: -273.12,
+        min: configuration.inputTemperatureMin,
         max: configuration.inputTemperatureMax,
       },
     },

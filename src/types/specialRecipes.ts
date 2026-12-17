@@ -91,6 +91,11 @@ export interface SpecialRecipe {
   version?: GameVersion;
   name: string;
   machine_id: string;
+  compatibilityAliases?: {
+    id: string;
+    name: string;
+    defaultSettings: Record<string, unknown>;
+  }[];
   isSellTrash?: boolean;
   autocompleteDisposalPriority?: 'primary' | 'secondary' | 'last-resort';
   description?: string;

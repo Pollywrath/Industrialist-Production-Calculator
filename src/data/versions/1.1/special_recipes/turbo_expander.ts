@@ -3,6 +3,8 @@ import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { getProduct } from '../../../lookup';
 import {
   calculateGasExpansion,
+  GAS_MAXIMUM_TEMPERATURE_C,
+  GAS_MINIMUM_TEMPERATURE_C,
   gasThermodynamicProperties,
   type GasProcessCalibration,
   type GasThermodynamicProperties,
@@ -30,7 +32,7 @@ const nitrogenConfiguration: TurboExpanderConfiguration = {
   name: 'Nitrogen Expansion',
   inputProductId: 'p_pressurized_nitrogen',
   outputProductId: 'p_nitrogen',
-  inputTemperatureMax: 1_000_000,
+  inputTemperatureMax: GAS_MAXIMUM_TEMPERATURE_C,
   thermodynamicProperties: gasThermodynamicProperties.nitrogen,
   calibration: {
     referenceInputTemperatureC: 18,
@@ -39,7 +41,7 @@ const nitrogenConfiguration: TurboExpanderConfiguration = {
     baselinePower: 1410000,
     referenceShc: 1040,
     baselineOutputTemperature: -101.2942,
-    minimumOutputTemperature: -194.99,
+    minimumOutputTemperature: -195,
   },
 };
 
@@ -48,7 +50,7 @@ const hydrogenConfiguration: TurboExpanderConfiguration = {
   name: 'Hydrogen Expansion',
   inputProductId: 'p_pressurized_hydrogen',
   outputProductId: 'p_hydrogen',
-  inputTemperatureMax: 1_000_000,
+  inputTemperatureMax: GAS_MAXIMUM_TEMPERATURE_C,
   thermodynamicProperties: gasThermodynamicProperties.hydrogen,
   calibration: {
     referenceInputTemperatureC: 18,
@@ -57,7 +59,7 @@ const hydrogenConfiguration: TurboExpanderConfiguration = {
     baselinePower: 1140000,
     referenceShc: 1021.7,
     baselineOutputTemperature: -86.74995912354682,
-    minimumOutputTemperature: -249.98,
+    minimumOutputTemperature: -250,
   },
 };
 
@@ -66,7 +68,7 @@ const heliumConfiguration: TurboExpanderConfiguration = {
   name: 'Helium Expansion',
   inputProductId: 'p_pressurized_helium',
   outputProductId: 'p_helium',
-  inputTemperatureMax: 1_000_000,
+  inputTemperatureMax: GAS_MAXIMUM_TEMPERATURE_C,
   thermodynamicProperties: gasThermodynamicProperties.helium,
   calibration: {
     referenceInputTemperatureC: 18,
@@ -75,7 +77,7 @@ const heliumConfiguration: TurboExpanderConfiguration = {
     baselinePower: 1170000,
     referenceShc: 741.4,
     baselineOutputTemperature: -130.7108594048445,
-    minimumOutputTemperature: -267.98,
+    minimumOutputTemperature: -268,
   },
 };
 
@@ -98,7 +100,7 @@ function createTurboExpanderRecipe(configuration: TurboExpanderConfiguration): S
         type: 'number',
         label: 'Input Temperature (°C)',
         default: 18,
-        min: -273.12,
+        min: GAS_MINIMUM_TEMPERATURE_C,
         max: configuration.inputTemperatureMax,
       },
     },

@@ -1,4 +1,4 @@
-import type { SpecialRecipe } from '../types/specialRecipes';
+import type { SettingDefinition, SpecialRecipe } from '../types/specialRecipes';
 import type { GameVersion } from './gameVersions';
 import { GAME_VERSIONS, getGameVersionLineage, parseDataOverrideId } from './gameVersions';
 import { useGlobalSettingsStore } from '../stores/useGlobalSettingsStore';
@@ -23,13 +23,62 @@ const RESOLVED_RECIPE_MAPS = new Map<
   GameVersion,
   {
     recipes: Map<string, SpecialRecipe>;
+    aliases: Map<string, SpecialRecipe>;
     deletedIds: Set<string>;
   }
 >();
 const STATIC_RECIPE_MAPS = new Map<
   GameVersion,
-  { recipes: Map<string, SpecialRecipe>; deletedIds: Set<string> }
+  {
+    recipes: Map<string, SpecialRecipe>;
+    aliases: Map<string, SpecialRecipe>;
+    deletedIds: Set<string>;
+  }
 >();
+
+function createCompatibilityAliases(
+  recipes: Map<string, SpecialRecipe>,
+): Map<string, SpecialRecipe> {
+  const aliases = new Map<string, SpecialRecipe>();
+  for (const recipe of recipes.values()) {
+    for (const alias of recipe.compatibilityAliases ?? []) {
+      const settings: Record<string, SettingDefinition> = {};
+      for (const [key, definition] of Object.entries(recipe.settings)) {
+        const defaultValue = alias.defaultSettings[key];
+        if (!Object.hasOwn(alias.defaultSettings, key)) {
+          settings[key] = definition;
+        } else if (definition.type === 'number') {
+          settings[key] = {
+            ...definition,
+            default:
+              typeof defaultValue === 'number' && Number.isFinite(defaultValue)
+                ? defaultValue
+                : definition.default,
+          };
+        } else if (definition.type === 'product') {
+          settings[key] = {
+            ...definition,
+            default: typeof defaultValue === 'string' ? defaultValue : definition.default,
+          };
+        } else {
+          settings[key] = { ...definition, default: defaultValue };
+        }
+      }
+      aliases.set(alias.id, {
+        ...recipe,
+        id: alias.id,
+        name: alias.name,
+        settings,
+        compatibilityAliases: undefined,
+        compute: (recipeSettings, globalSettings, nodeId, helpers) => ({
+          ...recipe.compute(recipeSettings, globalSettings, nodeId, helpers),
+          id: alias.id,
+        }),
+      });
+    }
+  }
+  return aliases;
+}
 
 function registerSpecialRecipe(
   target: Record<string, SpecialRecipe>,
@@ -90,6 +139,7 @@ export function setSpecialRecipeOverrides(
 
 function getStaticRecipeMap(version: GameVersion): {
   recipes: Map<string, SpecialRecipe>;
+  aliases: Map<string, SpecialRecipe>;
   deletedIds: Set<string>;
 } {
   const cached = STATIC_RECIPE_MAPS.get(version);
@@ -119,13 +169,14 @@ function getStaticRecipeMap(version: GameVersion): {
     }
   }
 
-  const resolved = { recipes, deletedIds };
+  const resolved = { recipes, aliases: createCompatibilityAliases(recipes), deletedIds };
   STATIC_RECIPE_MAPS.set(version, resolved);
   return resolved;
 }
 
 function getRecipeMap(version: GameVersion): {
   recipes: Map<string, SpecialRecipe>;
+  aliases: Map<string, SpecialRecipe>;
   deletedIds: Set<string>;
 } {
   const cached = RESOLVED_RECIPE_MAPS.get(version);
@@ -167,7 +218,7 @@ function getRecipeMap(version: GameVersion): {
       deletedIds.delete(parsed.entityId);
     }
   }
-  const resolved = { recipes, deletedIds };
+  const resolved = { recipes, aliases: createCompatibilityAliases(recipes), deletedIds };
   RESOLVED_RECIPE_MAPS.set(version, resolved);
   return resolved;
 }
@@ -180,7 +231,8 @@ export function getSpecialRecipe(
   recipeId: string,
   version: GameVersion = activeVersion(),
 ): SpecialRecipe | undefined {
-  return getRecipeMap(version).recipes.get(recipeId);
+  const recipeMap = getRecipeMap(version);
+  return recipeMap.recipes.get(recipeId) ?? recipeMap.aliases.get(recipeId);
 }
 
 export function getAllSpecialRecipes(version: GameVersion = activeVersion()): SpecialRecipe[] {
@@ -191,11 +243,18 @@ export function getAllStaticSpecialRecipes(version: GameVersion): SpecialRecipe[
   return Array.from(getStaticRecipeMap(version).recipes.values());
 }
 
+export function getAllSpecialRecipeCompatibilityAliases(
+  version: GameVersion = activeVersion(),
+): SpecialRecipe[] {
+  return Array.from(getRecipeMap(version).aliases.values());
+}
+
 export function getStaticSpecialRecipe(
   recipeId: string,
   version: GameVersion,
 ): SpecialRecipe | undefined {
-  return getStaticRecipeMap(version).recipes.get(recipeId);
+  const recipeMap = getStaticRecipeMap(version);
+  return recipeMap.recipes.get(recipeId) ?? recipeMap.aliases.get(recipeId);
 }
 
 export function isSpecialRecipeDeleted(

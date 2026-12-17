@@ -952,6 +952,28 @@ test('1.1 gas expansion preserves its 18°C baselines and responds to hot inlet 
   }
 });
 
+test('1.1 gas expansion clamps cold output to the gas-specific minimum temperatures', () => {
+  const cases = [
+    [turboExpanderV11.turbo_expander_01, -195],
+    [turboExpanderV11.turbo_expander_02, -250],
+    [turboExpanderV11.turbo_expander_03, -268],
+  ];
+
+  for (const [specialRecipe, minimumTemperature] of cases) {
+    const cold = specialRecipe.compute({ input_temp: -273 });
+    assert.equal(cold.outputs[0].temperature, minimumTemperature);
+  }
+});
+
+test('1.1 gas turbomachinery settings use model and gas-specific temperature ranges', () => {
+  assert.equal(turboExpanderV11.turbo_expander_01.settings.input_temp.min, -273.15);
+  assert.equal(turboExpanderV11.turbo_expander_01.settings.input_temp.max, 5726.85);
+  assert.equal(gasCompressorV11.gas_compressor_01.settings.input_temp.min, -195);
+  assert.equal(gasCompressorV11.gas_compressor_02.settings.input_temp.min, -250);
+  assert.equal(gasCompressorV11.gas_compressor_03.settings.input_temp.min, -268);
+  assert.equal(gasCompressorV11.gas_compressor_03.settings.input_temp.max, 2000);
+});
+
 test('1.1 gas turbomachinery power scales with volumetric flow and heat-capacity tier', () => {
   const nitrogen = gasThermodynamicsV11.gasThermodynamicProperties.nitrogen;
   const compressorCalibration = {
@@ -969,7 +991,7 @@ test('1.1 gas turbomachinery power scales with volumetric flow and heat-capacity
     baselinePower: 1410000,
     referenceShc: 1040,
     baselineOutputTemperature: -101.2942,
-    minimumOutputTemperature: -194.99,
+    minimumOutputTemperature: -195,
   };
   const compressor = gasThermodynamicsV11.calculateGasCompression(
     nitrogen,
