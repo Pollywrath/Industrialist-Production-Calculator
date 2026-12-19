@@ -38,7 +38,10 @@ export interface LayoutEdgePriorityOptions {
 export type LayoutGreedySwitchType = 'OFF' | 'ONE_SIDED_GREEDY_SWITCH' | 'TWO_SIDED_GREEDY_SWITCH';
 
 export type LayoutLayeringStrategy =
-  'NETWORK_SIMPLEX' | 'LONGEST_PATH' | 'MIN_WIDTH' | 'COFFMAN_GRAHAM';
+  | 'NETWORK_SIMPLEX'
+  | 'LONGEST_PATH'
+  | 'MIN_WIDTH'
+  | 'COFFMAN_GRAHAM';
 
 export interface ResolvedLayoutOptions {
   elkSpacing: LayoutSpacingOptions;

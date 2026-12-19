@@ -135,7 +135,8 @@ function getLayer<T extends { id: string }>(
 ): VersionedLayer<T>[] {
   return GAME_VERSIONS.filter((version) => version.id !== '1.0').map((version) => {
     const change = versionDiffs[version.id]?.[category] as unknown as
-      { upserts: T[]; deletedIds: string[] } | undefined;
+      | { upserts: T[]; deletedIds: string[] }
+      | undefined;
     return {
       version: version.id,
       upserts: change?.upserts ?? [],

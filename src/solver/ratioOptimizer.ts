@@ -318,7 +318,9 @@ export interface RatioOptimizerWarmupResult {
 }
 
 export type RatioOptimizerWorkerRequest =
-  RatioOptimizerWarmupRequest | RatioOptimizerRequest | RatioOptimizerCancelRequest;
+  | RatioOptimizerWarmupRequest
+  | RatioOptimizerRequest
+  | RatioOptimizerCancelRequest;
 export type RatioOptimizerWorkerMessage =
   | RatioOptimizerProgressMessage
   | RatioOptimizerNativeStageMessage

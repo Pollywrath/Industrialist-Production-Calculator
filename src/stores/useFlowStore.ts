@@ -2198,7 +2198,8 @@ const useFlowStore = create(
       updateGroupNodeData: (nodeId, data, options) => {
         const state = get();
         const oldNode = state.nodes.find((n) => n.id === nodeId && isGroupNode(n)) as
-          GroupNodeType | undefined;
+          | GroupNodeType
+          | undefined;
         if (!oldNode) return;
 
         if (data.collapsed !== undefined && data.collapsed !== oldNode.data.collapsed) {
@@ -2262,7 +2263,8 @@ const useFlowStore = create(
       collapseGroup: (groupId: string) => {
         const state = get();
         const groupNode = state.nodes.find((n) => n.id === groupId && isGroupNode(n)) as
-          GroupNodeType | undefined;
+          | GroupNodeType
+          | undefined;
         if (!groupNode || groupNode.data.collapsed) return;
 
         get().runTransaction(() => {
@@ -2339,7 +2341,8 @@ const useFlowStore = create(
       expandGroup: (groupId: string) => {
         const state = get();
         const groupNode = state.nodes.find((n) => n.id === groupId && isGroupNode(n)) as
-          GroupNodeType | undefined;
+          | GroupNodeType
+          | undefined;
         if (!groupNode || !groupNode.data.collapsed) return;
 
         get().runTransaction(() => {

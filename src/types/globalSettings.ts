@@ -33,7 +33,12 @@ export function isGameMonth(value: unknown): value is GameMonth {
 }
 
 export type GameDifficulty =
-  'normal' | 'hard' | 'impossible' | 'impossible2' | 'sandbox' | 'sandbox_plus';
+  | 'normal'
+  | 'hard'
+  | 'impossible'
+  | 'impossible2'
+  | 'sandbox'
+  | 'sandbox_plus';
 
 export function isGameDifficulty(
   value: unknown,
