@@ -1371,11 +1371,7 @@ function buildInitialModel(
   existingEdges: Edge[],
   globalSettings: GlobalSettings,
 ): AutocompleteModel {
-  const currentSnapshot = solveFlowPipeline(
-    existingNodes,
-    existingEdges,
-    globalSettings,
-  );
+  const currentSnapshot = solveFlowPipeline(existingNodes, existingEdges, globalSettings);
   const descriptorCatalog = buildRecipeDescriptorCatalog(globalSettings);
 
   let candidates: AutocompleteCandidate[] = [];
@@ -2317,11 +2313,7 @@ function materializePlan(
   const recipeEdges = nextEdges.filter(
     (edge) => recipeNodeIds.has(edge.source) && recipeNodeIds.has(edge.target),
   );
-  const verification = solveFlowPipeline(
-    recipeNodes,
-    recipeEdges,
-    globalSettings,
-  );
+  const verification = solveFlowPipeline(recipeNodes, recipeEdges, globalSettings);
   if (!verification.temperatureDiagnostics.converged) {
     return { error: 'Temperature and recipe settings did not settle during graph verification.' };
   }
@@ -2588,11 +2580,7 @@ async function refineAutocompletePlanWithRoundedCounts(
       solver: 'native',
     });
 
-    const inputSnapshot = solveFlowPipeline(
-      workingNodes,
-      plan.edges,
-      globalSettings,
-    );
+    const inputSnapshot = solveFlowPipeline(workingNodes, plan.edges, globalSettings);
     if (!inputSnapshot.temperatureDiagnostics.converged) {
       return fallback(
         'Rounded-count refinement could not resolve the generated recipes; the continuous autocomplete plan was kept.',
@@ -2639,11 +2627,7 @@ async function refineAutocompletePlanWithRoundedCounts(
       },
     }));
 
-    const outputSnapshot = solveFlowPipeline(
-      workingNodes,
-      plan.edges,
-      globalSettings,
-    );
+    const outputSnapshot = solveFlowPipeline(workingNodes, plan.edges, globalSettings);
     if (!outputSnapshot.temperatureDiagnostics.converged) {
       lastWarning =
         'Rounded-count refinement did not settle recipe temperatures; checking again with the updated counts.';

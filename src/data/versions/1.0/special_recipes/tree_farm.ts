@@ -40,10 +40,7 @@ function areVariantMachinesEnabled(globalSettings?: GlobalSettings): boolean {
   return globalSettings?.showVariantLimited === true;
 }
 
-function isMachineOptionAllowed(
-  machineId: string,
-  globalSettings?: GlobalSettings,
-): boolean {
+function isMachineOptionAllowed(machineId: string, globalSettings?: GlobalSettings): boolean {
   const requestedVersion = globalSettings?.gameVersion;
   const gameVersion = isGameVersion(requestedVersion) ? requestedVersion : undefined;
   const machine = getMachine(machineId, gameVersion);
@@ -55,10 +52,7 @@ function isMachineOptionAllowed(
   return areVariantMachinesEnabled(globalSettings);
 }
 
-function getControllerOptions(
-  settings: Record<string, unknown>,
-  globalSettings?: GlobalSettings,
-) {
+function getControllerOptions(settings: Record<string, unknown>, globalSettings?: GlobalSettings) {
   const selectedControllerId = settings.controller_id;
   return CONTROLLER_OPTIONS.filter(
     (option) =>
@@ -66,10 +60,7 @@ function getControllerOptions(
   );
 }
 
-function getTreeOptions(
-  settings: Record<string, unknown>,
-  globalSettings?: GlobalSettings,
-) {
+function getTreeOptions(settings: Record<string, unknown>, globalSettings?: GlobalSettings) {
   const selectedTreeId = settings.tree_id;
   return TREE_OPTIONS.filter(
     (option) =>
@@ -99,10 +90,7 @@ function getControllerId(
   return getSelectedMachineId(settings, 'controller_id', DEFAULT_CONTROLLER_ID, options);
 }
 
-function getTreeId(
-  settings: Record<string, unknown>,
-  globalSettings?: GlobalSettings,
-): string {
+function getTreeId(settings: Record<string, unknown>, globalSettings?: GlobalSettings): string {
   const options = getTreeOptions(settings, globalSettings);
   return getSelectedMachineId(settings, 'tree_id', DEFAULT_TREE_ID, options);
 }

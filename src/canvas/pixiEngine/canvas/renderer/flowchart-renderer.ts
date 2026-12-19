@@ -2084,14 +2084,12 @@ export function createFlowchartRenderer(
     ];
 
     const labelBounds = [
-      ...labels.map(
-        (label): Bounds => ({
-          minX: label.x - label.width * label.anchor.x,
-          minY: label.y - label.height * label.anchor.y,
-          maxX: label.x + label.width * (1 - label.anchor.x),
-          maxY: label.y + label.height * (1 - label.anchor.y),
-        }),
-      ),
+      ...labels.map((label): Bounds => ({
+        minX: label.x - label.width * label.anchor.x,
+        minY: label.y - label.height * label.anchor.y,
+        maxX: label.x + label.width * (1 - label.anchor.x),
+        maxY: label.y + label.height * (1 - label.anchor.y),
+      })),
       ...visibleStatusBadges.map((badge): Bounds => {
         const bounds = badge.getLocalBounds();
 

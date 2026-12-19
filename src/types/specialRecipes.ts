@@ -41,9 +41,7 @@ export interface ProductSettingDefinition extends BaseSettingDefinition {
 }
 
 export type SettingDefinition =
-  | NumberSettingDefinition
-  | SelectSettingDefinition
-  | ProductSettingDefinition;
+  NumberSettingDefinition | SelectSettingDefinition | ProductSettingDefinition;
 
 export interface SpecialRecipeAutocompleteContext {
   globalSettings?: GlobalSettings;

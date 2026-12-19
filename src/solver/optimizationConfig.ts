@@ -2,11 +2,7 @@ export type OptimizationMode = 'ratios' | 'autocomplete';
 export type MachineCountBasis = 'whole' | 'continuous';
 
 export type OptimizationMetricId =
-  | 'powerUse'
-  | 'pollution'
-  | 'machineCost'
-  | 'machineSpace'
-  | 'modelCount';
+  'powerUse' | 'pollution' | 'machineCost' | 'machineSpace' | 'modelCount';
 
 export interface OptimizationMetricConfig {
   enabled: boolean;

@@ -50,9 +50,7 @@ export interface ProjectedEdgeEntity extends ProjectedEntityBase {
 }
 
 export type ProjectedRenderEntity =
-  | ProjectedNodeEntity
-  | ProjectedGroupEntity
-  | ProjectedEdgeEntity;
+  ProjectedNodeEntity | ProjectedGroupEntity | ProjectedEdgeEntity;
 
 export interface ProjectedRenderPlanInput {
   readonly nodes: readonly ProjectedNodeEntity[];

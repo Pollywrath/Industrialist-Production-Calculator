@@ -67,8 +67,7 @@ export function GenericDataList({ type, selectedId, onSelect }: GenericDataListP
       const pending =
         effectiveVersion === gameVersion
           ? (pendingSubset[entry.id] as
-              | (Partial<typeof entry> & { _tombstone?: boolean; _isNew?: boolean })
-              | undefined)
+              (Partial<typeof entry> & { _tombstone?: boolean; _isNew?: boolean }) | undefined)
           : undefined;
       const item = pending?._tombstone ? entry : overlayPendingEdit(entry, pending);
       return item
