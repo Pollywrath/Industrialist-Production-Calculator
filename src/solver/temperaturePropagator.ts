@@ -5,6 +5,7 @@ import type {
   TemperatureInputLimitViolation,
 } from '../types/solver';
 import type { Recipe } from '../types/data';
+import type { GlobalSettings } from '../types/globalSettings';
 import { resolveActiveRecipe } from '../data/lookup';
 import { getSpecialRecipe } from '../data/registry';
 import { parseHandleId, buildHandleId } from '../utils/idGenerator';
@@ -85,7 +86,7 @@ function getNormalizedTemperatureOverrides(
   node: ReactFlowNode,
   specialRecipe: NonNullable<ReturnType<typeof getSpecialRecipe>>,
   inputTemps: Record<number, number>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): { settings: Record<string, unknown>; inputTemps: Record<number, number> } {
   const settings = Object.fromEntries(
     Object.entries(specialRecipe.settings ?? {}).map(([key, definition]) => [
@@ -134,7 +135,7 @@ function getNormalizedTemperatureOverrides(
 function getTemperatureInputLimitViolations(
   nodes: ReactFlowNode[],
   inputTemps: Record<string, Record<number, number>>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): TemperatureInputLimitViolation[] {
   const violations: TemperatureInputLimitViolation[] = [];
 
@@ -188,7 +189,7 @@ export function propagateTemperatures(
   nodes: ReactFlowNode[],
   edges: ReactFlowEdge[],
   edgeFlows: Record<string, number>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): TemperaturePropagationResult {
   const resolutionContext = createGraphResolutionContext(nodes, edges);
   const nodeById = new Map(nodes.map((node) => [node.id, node]));

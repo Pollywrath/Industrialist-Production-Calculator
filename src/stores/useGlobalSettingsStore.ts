@@ -13,21 +13,12 @@ import {
   type GameVersion,
   type GameDifficulty,
   type GameMonth,
+  type GlobalSettings,
 } from '../types/globalSettings';
 import {
   getDifficultyOptionsForVersion,
   getDifficultyRulesForVersion,
 } from '../data/versionManifest';
-
-export interface GlobalSettings {
-  gameVersion: GameVersion;
-  global_pollution: number;
-  current_month: GameMonth;
-  difficulty: GameDifficulty;
-  unlockedResearchIds: string[];
-  oreNodesEnabled: boolean;
-  showVariantLimited: boolean;
-}
 
 interface GlobalSettingsState {
   settings: GlobalSettings;

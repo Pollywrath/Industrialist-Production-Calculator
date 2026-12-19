@@ -243,10 +243,7 @@ export function LPSolverOverlay() {
     const recipeEdges = edges.filter(
       (edge) => recipeNodeIds.has(edge.source) && recipeNodeIds.has(edge.target),
     );
-    const globalSettings = useGlobalSettingsStore.getState().settings as unknown as Record<
-      string,
-      unknown
-    >;
+    const globalSettings = useGlobalSettingsStore.getState().settings;
     const flowResultState = useFlowResultStore.getState();
     const isFlowSnapshotCurrent =
       flowResultState.graphVersion === useFlowStore.getState().graphVersion &&

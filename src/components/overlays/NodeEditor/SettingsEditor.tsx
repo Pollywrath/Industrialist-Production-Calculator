@@ -12,6 +12,7 @@ import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore';
 import { useFlowStore } from '../../../stores/useFlowStore';
 import { useDashboardStore } from '../../../stores/useDashboardStore';
 import type { ResearchInfrastructureStats } from '../../../utils/researchInfrastructure';
+import type { GlobalSettings } from '../../../types/globalSettings';
 import { ValidatedNumberInput } from '../../shared/ValidatedNumberInput';
 import { SearchDropdown } from '../../shared/SearchDropdown';
 import { buildHandleId } from '../../../utils/idGenerator';
@@ -33,7 +34,7 @@ interface SettingItemProps {
   value: unknown;
   updateSetting: (key: string, val: unknown) => void;
   resolvedSettings: Record<string, unknown>;
-  globalSettings: Record<string, unknown>;
+  globalSettings: GlobalSettings;
   researchInfrastructure: ResearchInfrastructureStats;
   gameVersion?: GameVersion;
 }
@@ -46,7 +47,7 @@ function getProductOptions(def: ProductSettingDefinition, gameVersion?: GameVers
 function getSelectOptions(
   def: SelectSettingDefinition,
   settings: Record<string, unknown>,
-  globalSettings: Record<string, unknown>,
+  globalSettings: GlobalSettings,
 ) {
   return def.getOptions?.(settings, globalSettings) ?? def.options;
 }
@@ -213,7 +214,7 @@ export function SettingsEditor({ recipe, nodeId, gameVersion }: SettingsEditorPr
             value={value}
             updateSetting={updateSetting}
             resolvedSettings={resolvedSettings}
-            globalSettings={globalSettings as unknown as Record<string, unknown>}
+            globalSettings={globalSettings}
             researchInfrastructure={researchInfrastructure}
             gameVersion={gameVersion}
           />

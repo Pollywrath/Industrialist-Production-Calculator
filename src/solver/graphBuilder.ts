@@ -1,4 +1,5 @@
 import type { ReactFlowNode, ReactFlowEdge, SolverGraph, SolverConnection } from '../types/solver';
+import type { GlobalSettings } from '../types/globalSettings';
 import { resolveActiveRecipe } from '../data/lookup';
 import { getRateMultiplier } from '../utils/recipeComputation';
 import { parseHandleId, buildHandleId } from '../utils/idGenerator';
@@ -10,7 +11,7 @@ export function buildSolverGraph(
   edges: ReactFlowEdge[],
   settingsOverrides?: Record<string, Record<string, unknown>>,
   resolvedEdgeFlows?: Record<string, number>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): SolverGraph {
   const graph: SolverGraph = { nodes: {}, products: {} };
   const resolutionContext = createGraphResolutionContext(nodes, edges);

@@ -33,7 +33,7 @@ export const tree_scrubber_01: SpecialRecipe = {
   machine_id: 'm_tree_scrubber',
   settings: {},
   compute: (_settings, globalSettings) => {
-    const globalPollution = (globalSettings?.global_pollution as number) ?? 0;
+    const globalPollution = globalSettings?.global_pollution ?? 0;
     const pollution = calculatePollution(globalPollution);
     const residueQuantity = globalPollution <= -1500 ? 0 : 6;
 

@@ -8,7 +8,7 @@ export const air_separation_unit: SpecialRecipe = {
   machine_id: 'm_air_separation_unit',
   settings: {},
   compute: (_settings, globalSettings) => {
-    const pollution = (globalSettings?.global_pollution as number) ?? 10;
+    const pollution = globalSettings?.global_pollution ?? 10;
     const residueQuantity = clamp(pollution / 10, 1, 20);
 
     const recipe: Recipe = {
