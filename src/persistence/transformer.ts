@@ -63,7 +63,11 @@ function resolveRecipePorts(
 ): RecipePortCounts | undefined {
   const recipe =
     resolveActiveRecipe(node.recipeId, node.settings, undefined, undefined, {
-      globalSettings: { ...(globalSettings ?? {}), gameVersion: node.gameVersion },
+      globalSettings: {
+        ...useGlobalSettingsStore.getState().settings,
+        ...(globalSettings ?? {}),
+        gameVersion: node.gameVersion,
+      },
       gameVersion: node.gameVersion,
     }) ?? getRecipe(node.recipeId, node.gameVersion);
   const inputs = recipe?.inputs;

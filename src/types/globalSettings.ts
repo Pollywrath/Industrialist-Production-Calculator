@@ -49,3 +49,13 @@ export function isGameDifficulty(
     getDifficultyOptionsForVersion(version).some((difficulty) => difficulty.value === value)
   );
 }
+
+export interface GlobalSettings {
+  gameVersion: GameVersion;
+  global_pollution: number;
+  current_month: GameMonth;
+  difficulty: GameDifficulty;
+  unlockedResearchIds: string[];
+  oreNodesEnabled: boolean;
+  showVariantLimited: boolean;
+}

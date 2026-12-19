@@ -36,7 +36,7 @@ import {
 import { LEGACY_GAME_VERSION } from '../data/gameVersions';
 import type { GameVersion } from '../data/gameVersions';
 import { useGlobalSettingsStore } from './useGlobalSettingsStore';
-import type { GlobalSettings } from './useGlobalSettingsStore';
+import type { GlobalSettings } from '../types/globalSettings';
 import { addProductVersionLabel } from '../utils/productVersionLabel';
 import {
   EMPTY_GROUP_HEIGHT,

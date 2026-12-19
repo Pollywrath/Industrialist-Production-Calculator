@@ -358,7 +358,7 @@ function resolveGroupPresentationData(groupId: string): GroupPresentationData | 
     resultState.graphVersion === flowState.graphVersion &&
     resultState.dataDbVersion === dataDbVersion;
   const worldSettings = useGlobalSettingsStore.getState().settings;
-  const globalSettings = worldSettings as unknown as Record<string, unknown>;
+  const globalSettings = worldSettings;
   let totalMachineCost = 0;
   let totalPower = 0;
   let totalPollution = 0;
@@ -506,7 +506,7 @@ function projectCurrentFlow(
     resultState.dataDbVersion === dataDbVersion;
   const rateMode = useUIStore.getState().rateMode;
   const worldSettings = useGlobalSettingsStore.getState().settings;
-  const globalSettings = worldSettings as unknown as Record<string, unknown>;
+  const globalSettings = worldSettings;
   const recipePresentationByNodeId = new Map<string, PixiRecipePresentation>();
   const activeRecipeByNodeId = new Map<string, Recipe>();
   const manualVersionUpdateNodeIds = new Set<string>();

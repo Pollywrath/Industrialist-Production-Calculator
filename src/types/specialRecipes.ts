@@ -1,5 +1,6 @@
 import type { ProductType, Recipe } from './data';
 import type { GameVersion } from '../data/gameVersions';
+import type { GlobalSettings } from './globalSettings';
 import type { ResearchInfrastructureStats } from '../utils/researchInfrastructure';
 
 export type SettingType = 'number' | 'select' | 'product';
@@ -9,7 +10,7 @@ export interface BaseSettingDefinition {
   label: string;
   dynamicLabel?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     context?: { researchInfrastructure: ResearchInfrastructureStats },
   ) => string;
 }
@@ -19,7 +20,7 @@ export interface NumberSettingDefinition extends BaseSettingDefinition {
   default: number;
   min?: number;
   max?: number;
-  getMax?: (settings: Record<string, unknown>, globalSettings?: Record<string, unknown>) => number;
+  getMax?: (settings: Record<string, unknown>, globalSettings?: GlobalSettings) => number;
   step?: number;
 }
 
@@ -29,7 +30,7 @@ export interface SelectSettingDefinition extends BaseSettingDefinition {
   options: { label: string; value: unknown }[];
   getOptions?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
   ) => { label: string; value: unknown }[];
 }
 
@@ -45,11 +46,11 @@ export type SettingDefinition =
   | ProductSettingDefinition;
 
 export interface SpecialRecipeAutocompleteContext {
-  globalSettings?: Record<string, unknown>;
+  globalSettings?: GlobalSettings;
 }
 
 export interface SpecialRecipeAutocompleteSizingContext {
-  globalSettings?: Record<string, unknown>;
+  globalSettings?: GlobalSettings;
   requiredOutputRates: number[];
   machineCount: number;
 }
@@ -141,38 +142,38 @@ export interface SpecialRecipe {
   ) => RecipeSelectorConfiguration;
   compute: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
     helpers?: RecipeComputeHelpers,
   ) => Recipe;
   computeMachineCost?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
   ) => number;
   computeMachineCostIndependentOfMachineCount?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
   ) => number;
   computeModelCount?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
   ) => number;
   computeModelCountIndependentOfMachineCount?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
   ) => number;
   computeMachineSpace?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
   ) => number;
   computeMachineSpaceIndependentOfMachineCount?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
   ) => number;
 }

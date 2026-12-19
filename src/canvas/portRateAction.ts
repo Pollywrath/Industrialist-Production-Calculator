@@ -47,10 +47,7 @@ export function applyConnectedPortRate(nodeId: string, ref: HandleRef): boolean 
     return false;
   }
 
-  const globalSettings = useGlobalSettingsStore.getState().settings as unknown as Record<
-    string,
-    unknown
-  >;
+  const globalSettings = useGlobalSettingsStore.getState().settings;
   const machineCount = constrainMachineCount(
     node.data,
     calculateBalancedMachineCount(

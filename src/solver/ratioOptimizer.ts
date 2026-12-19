@@ -378,10 +378,7 @@ export function buildRatioOptimizerPayload(
   edges: Edge[],
   options: Pick<RatioOptimizerSessionOptions, 'modelSnapshot' | 'minimizeLinkedOutputExcess'> = {},
 ): RatioOptimizerPayload {
-  const globalSettings = useGlobalSettingsStore.getState().settings as unknown as Record<
-    string,
-    unknown
-  >;
+  const globalSettings = useGlobalSettingsStore.getState().settings;
   const committedSnapshot = options.modelSnapshot ?? getCommittedSolverSnapshot(nodes);
   const { nodeRecipes, resolvedProducts } =
     committedSnapshot ?? solveFlowPipeline(nodes, edges, globalSettings);
@@ -894,10 +891,7 @@ export function solveRatiosWithTemperatureResolution(
   initialState?: ReturnType<typeof solveFlowPipeline>,
 ): RatioOptimizerSession {
   const promise = (async (): Promise<RatioOptimizerResult> => {
-    const globalSettings = useGlobalSettingsStore.getState().settings as unknown as Record<
-      string,
-      unknown
-    >;
+    const globalSettings = useGlobalSettingsStore.getState().settings;
     const initialSnapshot = initialState ?? solveFlowPipeline(nodes, edges, globalSettings);
     if (!initialSnapshot.temperatureDiagnostics.converged) {
       return {

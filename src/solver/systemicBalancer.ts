@@ -5,6 +5,7 @@ import type {
   SolverConnection,
 } from '../types/solver';
 import type { Recipe } from '../types/data';
+import type { GlobalSettings } from '../types/globalSettings';
 import type { HandleRef } from '../types/nodes';
 import { buildHandleId, parseHandleId } from '../utils/idGenerator';
 import { getSpecialRecipe } from '../data/registry';
@@ -380,7 +381,7 @@ export function calculateBalancedRate(
   edges: ReactFlowEdge[],
   flowResults: Map<string, NodeFlowResult>,
   resolvedProducts: Record<string, string>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
   nodeRecipes?: Record<string, Recipe>,
 ): number {
   const linkedFlowBalance = getLinkedFlowBalance(
@@ -437,7 +438,7 @@ export function calculateBalancedMachineCount(
   edges: ReactFlowEdge[],
   flowResults: Map<string, NodeFlowResult>,
   resolvedProducts: Record<string, string>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
   nodeRecipes?: Record<string, Recipe>,
 ): number {
   const linkedFlowBalance = getLinkedFlowBalance(
@@ -578,7 +579,7 @@ function solveGoldenSection(
   edges: ReactFlowEdge[],
   flowResults: Map<string, NodeFlowResult>,
   scope: ComponentScope,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): number {
   const nodeFlows = flowResults.get(nodeId);
   const flowStatus = (ref.side === 'input' ? nodeFlows?.inputFlows : nodeFlows?.outputFlows)?.[

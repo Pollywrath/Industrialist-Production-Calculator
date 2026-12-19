@@ -2,6 +2,7 @@ import { getMachine } from '../data/lookup';
 import { getSpecialRecipe } from '../data/registry';
 import type { Recipe } from '../types/data';
 import type { GameVersion } from '../data/gameVersions';
+import type { GlobalSettings } from '../types/globalSettings';
 import { useFlowStore } from '../stores/useFlowStore';
 import { useGlobalSettingsStore } from '../stores/useGlobalSettingsStore';
 import { isRecipeNode } from '../types/nodes';
@@ -49,7 +50,7 @@ export function resolveOptimizationSettings(
 export function getRecipeOptimizationMetrics(
   recipe: Recipe,
   nodeSettings: Record<string, unknown> | undefined,
-  globalSettings: Record<string, unknown> | undefined,
+  globalSettings: GlobalSettings | undefined,
   nodeId?: string,
 ): RecipeOptimizationMetrics {
   const candidateNode = nodeId
@@ -58,7 +59,7 @@ export function getRecipeOptimizationMetrics(
   const nodeVersion = isRecipeNode(candidateNode) ? candidateNode.data.gameVersion : undefined;
   const version =
     nodeVersion ??
-    (globalSettings?.gameVersion as GameVersion | undefined) ??
+    globalSettings?.gameVersion ??
     useGlobalSettingsStore.getState().settings.gameVersion;
   const specialRecipe = getSpecialRecipe(recipe.id, version);
   const resolvedSettings = resolveOptimizationSettings(recipe.id, nodeSettings, version);
