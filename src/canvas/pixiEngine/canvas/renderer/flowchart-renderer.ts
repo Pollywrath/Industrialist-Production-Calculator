@@ -302,6 +302,7 @@ export interface CanvasProjectedScene {
 
 export interface CanvasSemanticEvents {
   readonly isDeleteMode?: () => boolean;
+  readonly hasActiveCanvasMode?: () => boolean;
   readonly onSelectionChange?: (selection: CanvasSelectionState | null) => void;
   readonly onNodeMove?: (
     nodes: readonly { readonly id: string; readonly x: number; readonly y: number }[],
@@ -3573,7 +3574,7 @@ export function createFlowchartRenderer(
     return true;
   }
 
-  function beginNodeDrag(nodeId: string, event: FederatedPointerEvent) {
+  function beginNodeDrag(nodeId: string, event: FederatedPointerEvent, preserveSelection = false) {
     const node = getDisplayNode(nodeId);
     if (!node) return;
     if (!interaction.nodeDragging) {
@@ -3584,7 +3585,7 @@ export function createFlowchartRenderer(
     }
     const group = graph.getGroup(nodeId);
     if (group?.collapsed) {
-      if (interaction.selection) setSelection({ type: 'group', id: nodeId });
+      if (interaction.selection && !preserveSelection) setSelection({ type: 'group', id: nodeId });
       semanticEvents.onGroupInteraction?.(nodeId, 'drag');
       const firstMember = group.memberNodeIds.find((id) => graph.getNode(id));
       if (firstMember) nodeDrag.start(firstMember, event, group.memberNodeIds, group.id);
@@ -3592,14 +3593,19 @@ export function createFlowchartRenderer(
       event.stopPropagation();
       return;
     }
-    if (interaction.selection && interaction.multiSelection && (event.ctrlKey || event.metaKey)) {
+    if (
+      !preserveSelection &&
+      interaction.selection &&
+      interaction.multiSelection &&
+      (event.ctrlKey || event.metaKey)
+    ) {
       toggleNodeSelection(nodeId);
       event.stopPropagation();
       return;
     }
-    if (interaction.selection && !selectedNodeIds.has(nodeId))
+    if (!preserveSelection && interaction.selection && !selectedNodeIds.has(nodeId))
       setSelection({ type: 'node', id: nodeId });
-    else if (primarySelectedNodeId !== nodeId) {
+    else if (!preserveSelection && primarySelectedNodeId !== nodeId) {
       if (interaction.selection)
         setNodeSelection([...selectedNodeIds], nodeId, { type: 'node', id: nodeId });
     }
@@ -3828,6 +3834,10 @@ export function createFlowchartRenderer(
       }
       const nodeGroup = graph.getGroup(nodeId);
       const isGroup = nodeGroup?.id === nodeId;
+      if (interaction.nodeDragging && semanticEvents.hasActiveCanvasMode?.()) {
+        beginNodeDrag(nodeId, event, true);
+        return true;
+      }
       const modeDecision = semanticEvents.onActionRequest?.({
         type: 'activate-canvas-target',
         target: isGroup
@@ -4214,11 +4224,16 @@ export function createFlowchartRenderer(
       ? (proposal) => semanticEvents.onActionRequest?.(proposal) ?? { status: 'cancelled' }
       : undefined,
     semanticEvents.onActionRequest
-      ? (nodeId, groupId) => {
-          semanticEvents.onActionRequest?.({
+      ? (nodeId, groupId, event) => {
+          const decision = semanticEvents.onActionRequest?.({
             type: 'activate-canvas-target',
-            target: groupId ? { type: 'group', groupId } : { type: 'node', nodeId, phase: 'click' },
+            target: groupId
+              ? { type: 'group', groupId, altKey: event?.altKey }
+              : { type: 'node', nodeId, phase: 'click', altKey: event?.altKey },
           });
+          if (decision?.status === 'ignored' && semanticEvents.hasActiveCanvasMode?.()) {
+            setSelection(groupId ? { type: 'group', id: groupId } : { type: 'node', id: nodeId });
+          }
         }
       : undefined,
   );
@@ -4795,7 +4810,7 @@ export function createFlowchartRenderer(
       updateEdgeRouteDrag(event);
       finishEdgeRouteDrag();
     }
-    nodeDrag.end(event);
+    nodeDrag.end(event, !outside);
     updateAutoPan(null);
     const { x, y } = event.global;
     const insideCanvas = x >= 0 && x <= app.screen.width && y >= 0 && y <= app.screen.height;

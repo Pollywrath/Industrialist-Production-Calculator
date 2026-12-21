@@ -299,36 +299,6 @@ test('autocomplete can route crude oil below 550°C to the v1.1 separator', asyn
   assert.equal(resolvedSource.outputs[outputIndex].temperature, 549);
 });
 
-test('autocomplete routes water-free gas only within the selected cryogenic recipe temperature band', async () => {
-  const tooColdSource = recipeNode('too-cold-water-free-gas-source', 'r_fluid_spawner_01', 1, {
-    gameVersion: '1.1',
-    settings: {
-      product_id: 'p_water-free_gas',
-      quantity: 100,
-      temperature: -95,
-    },
-  });
-  const validSource = recipeNode('valid-water-free-gas-source', 'r_fluid_spawner_01', 1, {
-    gameVersion: '1.1',
-    settings: {
-      product_id: 'p_water-free_gas',
-      quantity: 100,
-      temperature: -94,
-    },
-  });
-  const plant = recipeNode('cryogenic-plant-target', 'r_gas_cryogenic_plant_01', 1, {
-    gameVersion: '1.1',
-    settings: { input_temperature: -45 },
-    isTarget: true,
-  });
-  const plan = await solve([tooColdSource, validSource, plant], []);
-  const inputHandle = idGenerator.buildHandleId(plant.id, 'input', 0);
-  const inputEdge = plan.edges.find((candidate) => candidate.targetHandle === inputHandle);
-
-  assert.ok(inputEdge, 'the cryogenic plant should receive water-free gas');
-  assert.equal(inputEdge.source, validSource.id, 'the colder sibling boundary must be excluded');
-});
-
 test('autocomplete completes unconnected inputs on an existing non-target special recipe', async () => {
   const targetId = 'purple-gold-molder-target';
   const alloyerId = 'existing-purple-gold-alloyer';

@@ -23,7 +23,7 @@ interface ActiveDrag {
 type PreviewPosition = (id: string, position: Position | null) => void;
 type MoveNodesProposal = Extract<CanvasActionProposal, { readonly type: 'move-nodes' }>;
 type CommitPositions = (proposal: MoveNodesProposal) => CanvasActionDecision;
-type ClickAction = (nodeId: string, groupId?: string) => void;
+type ClickAction = (nodeId: string, groupId?: string, event?: FederatedPointerEvent) => void;
 
 const CLICK_SLOP_PX = 8;
 const LONG_PRESS_MS = 500;
@@ -101,10 +101,12 @@ export function createNodeDragInteraction(
     if (!activeDrag) return false;
     const pointer = world.toLocal(event.global);
     const screenStart = activeDrag.pointerScreenStart;
-    if (
-      screenStart &&
-      Math.hypot(event.global.x - screenStart.x, event.global.y - screenStart.y) > CLICK_SLOP_PX
-    ) {
+    if (screenStart && !activeDrag.pointerMoved) {
+      if (
+        Math.hypot(event.global.x - screenStart.x, event.global.y - screenStart.y) <= CLICK_SLOP_PX
+      ) {
+        return true;
+      }
       activeDrag.pointerMoved = true;
     }
     const dx = pointer.x - activeDrag.pointerStart.x;
@@ -122,7 +124,7 @@ export function createNodeDragInteraction(
     return true;
   }
 
-  function end(event?: FederatedPointerEvent) {
+  function end(event?: FederatedPointerEvent, allowClick = true) {
     if (event && activeDrag) move(event);
     const drag = activeDrag;
     activeDrag = null;
@@ -140,9 +142,10 @@ export function createNodeDragInteraction(
     } else if (
       !drag.moved &&
       !drag.pointerMoved &&
+      allowClick &&
       performance.now() - drag.startedAt < LONG_PRESS_MS
     ) {
-      onClick?.(drag.primaryNodeId, drag.groupId);
+      onClick?.(drag.primaryNodeId, drag.groupId, event);
     }
   }
 

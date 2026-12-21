@@ -124,7 +124,7 @@ const { getNodeTextVisibility } = await viteServer.ssrLoadModule(
 );
 const { shouldHandleDeleteTargetBeforeCanvasAction, shouldResolveDeleteAtPoint } =
   await viteServer.ssrLoadModule('/src/canvas/pixiEngine/canvas/interaction/graph-deletion.ts');
-const { calculateDragPositions } = await viteServer.ssrLoadModule(
+const { calculateDragPositions, createNodeDragInteraction } = await viteServer.ssrLoadModule(
   '/src/canvas/pixiEngine/canvas/interaction/node-drag.ts',
 );
 const { shouldRebuildProjectedPlanForSelection } = await viteServer.ssrLoadModule(
@@ -173,6 +173,92 @@ test('group drags snap one shared delta so collapsed members remain aligned', ()
   assert.equal(positions.get('member-b').x - starts.get('member-b').x, 152);
   assert.equal(positions.get('member-a').y - starts.get('member-a').y, 26);
   assert.equal(positions.get('member-b').y - starts.get('member-b').y, 26);
+});
+
+test('dragging selected nodes does not activate the mode click action', () => {
+  const nodes = [
+    recipeNode('selected-a', 'r_item_spawner_01', undefined, 0),
+    recipeNode('selected-b', 'r_paper_mill_01', undefined, 300),
+  ];
+  useFlowStore.getState().setNodesAndEdges(nodes, [], { recordHistory: false, resetHistory: true });
+  useUIStore.setState({ activeToggleId: 'multi_select' });
+  for (const node of nodes) useFlowStore.getState().toggleNodeSelection(node.id);
+  const graphNodes = new Map(
+    nodes.map((node) => [node.id, { id: node.id, x: node.position.x, y: node.position.y }]),
+  );
+  const committedMoves = [];
+  const drag = createNodeDragInteraction(
+    {
+      getNode: (id) => graphNodes.get(id),
+      moveNodes() {},
+    },
+    { toLocal: (point) => point },
+    { style: {} },
+    () => {},
+    (proposal) => {
+      committedMoves.push(proposal);
+      return { status: 'committed' };
+    },
+    (nodeId, _groupId, event) => {
+      applyPixiCanvasModeAction({
+        type: 'node',
+        nodeId,
+        phase: 'click',
+        altKey: event?.altKey,
+      });
+    },
+  );
+
+  drag.start(
+    'selected-a',
+    { global: { x: 10, y: 10 } },
+    nodes.map(({ id }) => id),
+  );
+  drag.move({ global: { x: 90, y: 90 } });
+  drag.end({ global: { x: 90, y: 90 } });
+
+  assert.equal(useFlowStore.getState().nodesMap.get('selected-a').data.isMultiSelected, true);
+  assert.equal(useFlowStore.getState().nodesMap.get('selected-b').data.isMultiSelected, true);
+  assert.deepEqual(committedMoves[0].positions.map(({ id }) => id).sort(), [
+    'selected-a',
+    'selected-b',
+  ]);
+});
+
+test('a node click still invokes the mode action and can deselect that node', () => {
+  const node = recipeNode('selected-a', 'r_item_spawner_01', undefined, 0);
+  useFlowStore
+    .getState()
+    .setNodesAndEdges([node], [], { recordHistory: false, resetHistory: true });
+  useUIStore.setState({ activeToggleId: 'multi_select' });
+  useFlowStore.getState().toggleNodeSelection(node.id);
+  const graph = {
+    getNode: (id) => (id === node.id ? { id, x: node.position.x, y: node.position.y } : undefined),
+    moveNodes() {},
+  };
+  const clickEvents = [];
+  const drag = createNodeDragInteraction(
+    graph,
+    { toLocal: (point) => point },
+    { style: {} },
+    () => {},
+    undefined,
+    (nodeId, _groupId, event) => {
+      clickEvents.push({ nodeId, altKey: event?.altKey });
+      applyPixiCanvasModeAction({
+        type: 'node',
+        nodeId,
+        phase: 'click',
+        altKey: event?.altKey,
+      });
+    },
+  );
+
+  drag.start(node.id, { global: { x: 10, y: 10 } }, [node.id]);
+  drag.end({ global: { x: 10, y: 10 }, altKey: false });
+
+  assert.deepEqual(clickEvents, [{ nodeId: 'selected-a', altKey: false }]);
+  assert.equal(useFlowStore.getState().nodesMap.get(node.id).data.isMultiSelected, false);
 });
 
 function groupNode() {

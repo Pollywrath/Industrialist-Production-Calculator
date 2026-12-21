@@ -649,91 +649,15 @@ test('crude oil separator is static in 1.0 and scales its 1.1 output with feed t
   );
 });
 
-test('v1.1 gas cryogenic plant recipes enforce their input temperature bands', () => {
+test('v1.1 gas cryogenic plant keeps recipe identities fixed to coldbox ranges', () => {
   const expectedRecipes = [
-    [
-      'r_gas_cryogenic_plant_01',
-      'p_water-free_gas',
-      -45,
-      -95,
-      55000,
-      [
-        ['p_methane', 15],
-        ['p_nitrogen', 1],
-        ['p_tail_gas', 44],
-      ],
-    ],
-    [
-      'r_gas_cryogenic_plant_02',
-      'p_water-free_gas',
-      -95,
-      -160,
-      55000,
-      [
-        ['p_methane', 55],
-        ['p_ngl', 12],
-        ['p_tail_gas', 20],
-      ],
-    ],
-    [
-      'r_gas_cryogenic_plant_03',
-      'p_water-free_gas',
-      -160,
-      undefined,
-      55000,
-      [
-        ['p_lng', 3],
-        ['p_residue', 10],
-        ['p_tail_gas', 35],
-      ],
-    ],
-    [
-      'r_gas_cryogenic_plant_04',
-      'p_tail_gas',
-      -115,
-      -145,
-      65000,
-      [
-        ['p_methane', 50],
-        ['p_ngl', 10],
-        ['p_residue', 5],
-      ],
-    ],
-    [
-      'r_gas_cryogenic_plant_05',
-      'p_tail_gas',
-      -145,
-      undefined,
-      65000,
-      [
-        ['p_methane', 50],
-        ['p_ngl', 10],
-        ['p_nitrogen', 5],
-      ],
-    ],
-    [
-      'r_gas_cryogenic_plant_06',
-      'p_methane',
-      -162,
-      -185,
-      75000,
-      [
-        ['p_lng', 7],
-        ['p_nitrogen', 1],
-        ['p_helium', 0.2],
-      ],
-    ],
-    [
-      'r_gas_cryogenic_plant_07',
-      'p_methane',
-      -185,
-      undefined,
-      75000,
-      [
-        ['p_lng', 7.5],
-        ['p_helium', 0.4],
-      ],
-    ],
+    ['r_gas_cryogenic_plant_01', 'p_water-free_gas', -45, 'nitrogen', -195],
+    ['r_gas_cryogenic_plant_02', 'p_water-free_gas', -95, 'nitrogen', -195],
+    ['r_gas_cryogenic_plant_03', 'p_water-free_gas', -160, 'nitrogen', -195],
+    ['r_gas_cryogenic_plant_04', 'p_tail_gas', -114.9, 'hydrogen', -218],
+    ['r_gas_cryogenic_plant_05', 'p_tail_gas', -145.19, 'hydrogen', -218],
+    ['r_gas_cryogenic_plant_06', 'p_methane', -161.9, 'hydrogen', -218],
+    ['r_gas_cryogenic_plant_07', 'p_methane', -185.66, 'hydrogen', -218],
   ];
 
   assert.equal(gasCryogenicPlantV11.gas_cryogenic_plant_recipes.length, expectedRecipes.length);
@@ -741,99 +665,300 @@ test('v1.1 gas cryogenic plant recipes enforce their input temperature bands', (
   for (const [
     recipeId,
     inputProductId,
-    maximumTemperature,
-    minimumTemperature,
-    powerUse,
-    outputProductQuantities,
+    targetTemperature,
+    coolingMethod,
+    coolantTemperature,
   ] of expectedRecipes) {
     const specialRecipe = gasCryogenicPlantV11.gas_cryogenic_plant_recipes.find(
       (recipe) => recipe.id === recipeId,
     );
     assert.ok(specialRecipe, `${recipeId} should be registered as a special recipe`);
     assert.equal(specialRecipe.machine_id, 'm_gas_cryogenic_plant');
-    assert.equal(specialRecipe.settings.input_temperature.default, maximumTemperature);
+    assert.equal(specialRecipe.settings.target_coldbox_temperature.default, targetTemperature);
+    assert.equal(specialRecipe.settings.cooling_method.default, coolingMethod);
+    assert.equal(specialRecipe.settings.coolant_inlet_temperature.default, coolantTemperature);
 
-    const validRecipe = specialRecipe.compute({ input_temperature: maximumTemperature });
+    const validRecipe = specialRecipe.compute({
+      cooling_method: coolingMethod,
+      coolant_inlet_temperature: coolantTemperature,
+      target_coldbox_temperature: targetTemperature,
+      target_gas_flow: 0,
+    });
+    assert.equal(validRecipe.name, specialRecipe.name);
     assert.equal(validRecipe.cycle_time, 1);
-    assert.equal(validRecipe.power_use, powerUse);
     assert.equal(validRecipe.power_type, 'MV');
     assert.equal(validRecipe.pollution, 0);
-    assert.deepEqual(validRecipe.inputs, [{ product_id: inputProductId, quantity: 100 }]);
-    assert.deepEqual(
-      validRecipe.outputs.map((output) => [output.product_id, output.quantity]),
-      outputProductQuantities,
-    );
-    assert.deepEqual(
-      specialRecipe
-        .compute({ input_temperature: maximumTemperature + 0.01 })
-        .outputs.map((output) => [output.product_id, output.quantity]),
-      outputProductQuantities.map(([productId]) => [productId, 0]),
+    assert.equal(validRecipe.inputs[0].product_id, inputProductId);
+    assert.equal(validRecipe.inputs[0].quantity, 0);
+    assert.ok(
+      validRecipe.outputs
+        .filter((output) => output.product_link_id !== 'coolant')
+        .every((output) => output.quantity === 0),
     );
 
-    const temperatureRange = specialRecipe.getAutocompleteInputTemperatureRange(
-      {},
-      0,
-      inputProductId,
-    );
-    assert.equal(temperatureRange.max, maximumTemperature);
-    assert.equal(
-      temperatureRange.min,
-      minimumTemperature === undefined ? undefined : minimumTemperature + 2e-6,
-    );
-    assert.equal(specialRecipe.getAutocompleteInputTemperatureRange({}, 0, 'p_water'), null);
-    assert.equal(specialRecipe.getAutocompleteInputTemperatureRange({}, 1, inputProductId), null);
-
-    if (minimumTemperature !== undefined) {
-      assert.deepEqual(
-        specialRecipe
-          .compute({ input_temperature: minimumTemperature })
-          .outputs.map((output) => [output.product_id, output.quantity]),
-        outputProductQuantities.map(([productId]) => [productId, 0]),
-      );
-      assert.deepEqual(
-        specialRecipe
-          .compute({ input_temperature: minimumTemperature + 0.01 })
-          .outputs.map((output) => [output.product_id, output.quantity]),
-        outputProductQuantities,
-      );
-    } else {
-      assert.deepEqual(
-        specialRecipe
-          .compute({ input_temperature: -273.15 })
-          .outputs.map((output) => [output.product_id, output.quantity]),
-        outputProductQuantities,
-      );
-    }
+    const outsideRange = specialRecipe.compute({
+      cooling_method: 'self_cooling',
+      target_coldbox_temperature: 18,
+      target_gas_flow: 100,
+    });
+    assert.equal(outsideRange.name, 'Outside recipe range');
+    assert.equal(outsideRange.inputs[0].quantity, 0);
+    assert.ok(outsideRange.outputs.every((output) => output.quantity === 0));
 
     assert.ok(lookup.getRecipe(recipeId, '1.1'));
   }
 });
 
-test('v1.1 gas cryogenic plant uses connected feed temperature for its output gate', () => {
+test('v1.1 WFG recipes use the refined crossover and warm efficiency threshold', () => {
+  const recipe1 = gasCryogenicPlantV11.gas_cryogenic_plant_recipes.find(
+    (candidate) => candidate.id === 'r_gas_cryogenic_plant_01',
+  );
+  const recipe2 = gasCryogenicPlantV11.gas_cryogenic_plant_recipes.find(
+    (candidate) => candidate.id === 'r_gas_cryogenic_plant_02',
+  );
+  const recipe3 = gasCryogenicPlantV11.gas_cryogenic_plant_recipes.find(
+    (candidate) => candidate.id === 'r_gas_cryogenic_plant_03',
+  );
+  assert.ok(recipe1);
+  assert.ok(recipe2);
+  assert.ok(recipe3);
+
+  const computeAt = (recipe, temperature) =>
+    recipe.compute({
+      cooling_method: 'nitrogen',
+      coolant_inlet_temperature: -195,
+      target_coldbox_temperature: temperature,
+      target_gas_flow: 0,
+    });
+  const recipe12Boundary = -69.99168606584635;
+  assert.equal(computeAt(recipe2, recipe12Boundary - 0.001).name, recipe2.name);
+  assert.equal(computeAt(recipe1, recipe12Boundary + 0.001).name, recipe1.name);
+  assert.equal(computeAt(recipe1, recipe12Boundary).name, recipe1.name);
+  assert.equal(computeAt(recipe2, recipe12Boundary).name, 'Outside recipe range');
+
+  const recipe3WarmThreshold = -160 + 10.08 * Math.sqrt(-2 * Math.log(0.05));
+  assert.equal(computeAt(recipe3, recipe3WarmThreshold).name, recipe3.name);
+  assert.equal(computeAt(recipe3, recipe3WarmThreshold + 0.001).name, 'Outside recipe range');
+});
+
+test('v1.1 gas cryogenic plant calculates products and linked coolant flows', () => {
+  const recipe = gasCryogenicPlantV11.gas_cryogenic_plant_recipes.find(
+    (candidate) => candidate.id === 'r_gas_cryogenic_plant_01',
+  );
+  assert.ok(recipe);
+
+  const result = recipe.compute({
+    input_temperature: 18,
+    cooling_method: 'nitrogen',
+    coolant_inlet_temperature: -195,
+    target_coldbox_temperature: -45,
+    target_gas_flow: 100,
+  });
+  const productOutputs = result.outputs.filter((output) => output.product_link_id !== 'coolant');
+  const coolantInput = result.inputs.find((input) => input.product_link_id === 'coolant');
+  const coolantOutput = result.outputs.find((output) => output.product_link_id === 'coolant');
+
+  assert.deepEqual(
+    productOutputs.map((output) => [output.product_id, Number(output.quantity.toFixed(5))]),
+    [
+      ['p_methane', 15],
+      ['p_nitrogen', 1],
+      ['p_tail_gas', 44],
+    ],
+  );
+  assert.ok(coolantInput);
+  assert.ok(coolantOutput);
+  assert.equal(coolantInput.product_id, 'p_nitrogen');
+  assert.equal(coolantOutput.product_id, 'p_nitrogen');
+  assert.ok(coolantInput.quantity > 0);
+  assert.equal(coolantOutput.quantity, coolantInput.quantity);
+
+  const cappedResult = recipe.compute({
+    input_temperature: 18,
+    cooling_method: 'nitrogen',
+    coolant_inlet_temperature: -195,
+    target_coldbox_temperature: -45,
+    target_gas_flow: 1000,
+  });
+  assert.ok(cappedResult.inputs[0].quantity < 1000);
+  assert.equal(
+    cappedResult.outputs.find((output) => output.product_id === 'p_tail_gas').quantity,
+    240,
+  );
+});
+
+test('v1.1 gas cryogenic plant recalculates its output cap at achieved temperature', () => {
+  const recipe = gasCryogenicPlantV11.gas_cryogenic_plant_recipes.find(
+    (candidate) => candidate.id === 'r_gas_cryogenic_plant_02',
+  );
+  assert.ok(recipe);
+
+  const result = recipe.compute({
+    input_temperature: 18,
+    cooling_method: 'hydrogen',
+    coolant_inlet_temperature: -180,
+    target_coldbox_temperature: -105,
+    target_gas_flow: 1000,
+  });
+  const gasFlow = result.inputs[0].quantity;
+  const achievedTemperature = result.outputs.find(
+    (output) => output.product_id === 'p_ngl',
+  ).temperature;
+  const achievedSigma = achievedTemperature >= -95 ? 15.04 : 15.13;
+  const achievedEfficiency = Math.exp(-0.5 * ((achievedTemperature + 95) / achievedSigma) ** 2);
+  const targetEfficiency = Math.exp(-0.5 * ((-105 + 95) / 15.13) ** 2);
+  const achievedFlowCap = 240 / (0.55 * achievedEfficiency);
+  const targetFlowCap = 240 / (0.55 * targetEfficiency);
+
+  assert.ok(achievedTemperature > -105);
+  assert.ok(gasFlow < targetFlowCap);
+  assert.ok(Math.abs(gasFlow - achievedFlowCap) < 1e-8);
+  assert.equal(result.outputs.find((output) => output.product_id === 'p_methane').quantity, 240);
+});
+
+test('v1.1 Tail Gas recipe 5 warms nitrogen and balances its sensible heat', () => {
+  const recipe = gasCryogenicPlantV11.gas_cryogenic_plant_recipes.find(
+    (candidate) => candidate.id === 'r_gas_cryogenic_plant_05',
+  );
+  assert.ok(recipe);
+
+  const result = recipe.compute({
+    input_temperature: 8.2,
+    cooling_method: 'hydrogen',
+    coolant_inlet_temperature: -218,
+    target_coldbox_temperature: -145.19,
+    target_gas_flow: 100,
+  });
+  const nitrogenOutput = result.outputs.find((output) => output.product_id === 'p_nitrogen');
+  const coolantInput = result.inputs.find((input) => input.product_link_id === 'coolant');
+
+  assert.ok(nitrogenOutput);
+  assert.ok(coolantInput);
+  assert.equal(nitrogenOutput.quantity, 5);
+  assert.equal(nitrogenOutput.temperature, 0.9 * 8.2 + 0.1 * -145.19);
+  assert.ok(Math.abs(coolantInput.quantity - 23.404912796898504) < 1e-8);
+});
+
+test('v1.1 gas cryogenic plant preserves outputs and adds power in self-cooling mode', () => {
+  const recipe = gasCryogenicPlantV11.gas_cryogenic_plant_recipes.find(
+    (candidate) => candidate.id === 'r_gas_cryogenic_plant_01',
+  );
+  assert.ok(recipe);
+
+  const result = recipe.compute({
+    input_temperature: 18,
+    cooling_method: 'self_cooling',
+    target_coldbox_temperature: -45,
+    target_gas_flow: 100,
+  });
+
+  assert.equal(result.name, recipe.name);
+  assert.equal(result.inputs.length, 1);
+  assert.ok(result.power_use > 55000);
+  assert.deepEqual(
+    result.outputs.map((output) => Number(output.quantity.toFixed(5))),
+    [15, 1, 44],
+  );
+  const capacity = Math.min(594750 + 750 * -45, 346000 + 25000 * 100);
+  assert.ok(result.power_use <= capacity);
+});
+
+test('v1.1 gas cryogenic plant warms the box to satisfy self-cooling capacity', () => {
+  const recipe = gasCryogenicPlantV11.gas_cryogenic_plant_recipes.find(
+    (candidate) => candidate.id === 'r_gas_cryogenic_plant_01',
+  );
+  assert.ok(recipe);
+
+  const result = recipe.compute({
+    input_temperature: 18,
+    cooling_method: 'self_cooling',
+    target_coldbox_temperature: -60,
+    target_gas_flow: 100,
+  });
+  const achievedTemperature =
+    (result.outputs.find((output) => output.product_id === 'p_methane').temperature - 16.2) / 0.1;
+  const efficiency = Math.exp(-0.5 * ((achievedTemperature + 45) / 15.03) ** 2);
+  const temperatureDelta = 18 - achievedTemperature;
+  const idlePower = Math.max(
+    (1000 / 6) * temperatureDelta,
+    ((10000 / 3) * temperatureDelta ** 2) / (achievedTemperature + 273.15),
+  );
+  const gasPower = 25000 + 300 * result.inputs[0].quantity;
+  const loadPower = idlePower * (1 + (25 * 1.22 * result.inputs[0].quantity) / 480);
+  const expectedPower =
+    gasPower + idlePower * (1 + (25 * (0.92 + 0.3 * efficiency) * result.inputs[0].quantity) / 480);
+  const capacity = Math.min(
+    594750 + 750 * achievedTemperature,
+    346000 + 25000 * result.inputs[0].quantity,
+  );
+
+  assert.ok(achievedTemperature > -60);
+  assert.ok(achievedTemperature < -45);
+  assert.ok(result.outputs.find((output) => output.product_id === 'p_methane').quantity > 0);
+  assert.ok(gasPower + loadPower <= capacity);
+  assert.ok(Math.abs(result.power_use - expectedPower) < 1e-8);
+  assert.ok(result.power_use <= capacity);
+});
+
+test('v1.1 gas cryogenic plant uses the correct self-cooling branch at -70°C', () => {
+  const recipeCases = [
+    ['r_gas_cryogenic_plant_02', -70.01, true],
+    ['r_gas_cryogenic_plant_02', -69.995, false],
+  ];
+
+  for (const [recipeId, temperature, coldBranch] of recipeCases) {
+    const recipe = gasCryogenicPlantV11.gas_cryogenic_plant_recipes.find(
+      (candidate) => candidate.id === recipeId,
+    );
+    assert.ok(recipe);
+    const result = recipe.compute({
+      input_temperature: 18,
+      cooling_method: 'self_cooling',
+      target_coldbox_temperature: temperature,
+      target_gas_flow: 1,
+    });
+    const efficiency = recipeId.endsWith('_02')
+      ? Math.exp(-0.5 * ((temperature + 95) / 15.04) ** 2)
+      : Math.exp(-0.5 * ((temperature + 45) / 15.03) ** 2);
+    const temperatureDelta = 18 - temperature;
+    const idlePower = Math.max(
+      (1000 / 6) * temperatureDelta,
+      ((10000 / 3) * temperatureDelta ** 2) / (temperature + 273.15),
+    );
+    const powerFactor = coldBranch ? 1.12 + 0.34 * efficiency : 0.92 + 0.3 * efficiency;
+    const expectedPower = 25300 + idlePower * (1 + (25 * powerFactor) / 480);
+    const capacity = Math.min(
+      594750 + 750 * temperature,
+      346000 + 25000 * result.inputs[0].quantity,
+    );
+
+    assert.equal(result.name, recipe.name);
+    assert.ok(Math.abs(result.power_use - expectedPower) < 1e-8);
+    assert.ok(result.power_use <= capacity);
+  }
+});
+
+test('v1.1 gas cryogenic plant uses connected feed temperature without gating products', () => {
   const source = fluidSpawner('cold-water-free-gas-source', 100, 'p_water-free_gas');
   source.data.gameVersion = '1.1';
   source.data.settings.temperature = -95;
   const plant = recipeNode('cryogenic-plant', 'r_gas_cryogenic_plant_01', {
-    input_temperature: -45,
+    input_temperature: 18,
+    cooling_method: 'nitrogen',
+    coolant_inlet_temperature: -195,
+    target_coldbox_temperature: -45,
+    target_gas_flow: 100,
   });
   plant.data.gameVersion = '1.1';
 
-  const coldSnapshot = solve(
+  const snapshot = solve(
     [source, plant],
     [edge('source-to-cryogenic-plant', 'cold-water-free-gas-source', 'cryogenic-plant')],
   );
   assert.deepEqual(
-    coldSnapshot.nodeRecipes['cryogenic-plant'].outputs.map((output) => output.quantity),
-    [0, 0, 0],
-  );
-
-  source.data.settings.temperature = -94;
-  const validSnapshot = solve(
-    [source, plant],
-    [edge('source-to-cryogenic-plant', 'cold-water-free-gas-source', 'cryogenic-plant')],
-  );
-  assert.deepEqual(
-    validSnapshot.nodeRecipes['cryogenic-plant'].outputs.map((output) => output.quantity),
+    snapshot.nodeRecipes['cryogenic-plant'].outputs
+      .filter((output) => output.product_link_id !== 'coolant')
+      .map((output) => Number(output.quantity.toFixed(5))),
     [15, 1, 44],
   );
 });

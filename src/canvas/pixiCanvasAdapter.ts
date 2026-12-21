@@ -960,6 +960,9 @@ export function attachPixiCanvasAdapter(
       isDeleteMode() {
         return getEffectiveToggleId(useUIStore.getState()) === 'delete_mode';
       },
+      hasActiveCanvasMode() {
+        return getEffectiveToggleId(useUIStore.getState()) !== null;
+      },
       onSelectionChange(selection) {
         isApplyingCanvasSelection = true;
         try {
