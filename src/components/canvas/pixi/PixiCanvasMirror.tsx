@@ -86,7 +86,12 @@ export function PixiCanvasMirror({
   const adapterRef = useRef<PixiCanvasAdapterHandle | null>(null);
   const viewportRef = useRef<Viewport | null>(null);
   const [themeRevision, setThemeRevision] = useState(0);
+  const callbacksRef = useRef({ onUnavailable, onBackendActive, onBackendAvailability });
   const fitViewRequestId = useUIStore((state) => state.fitViewRequestId);
+
+  useEffect(() => {
+    callbacksRef.current = { onUnavailable, onBackendActive, onBackendAvailability };
+  }, [onUnavailable, onBackendActive, onBackendAvailability]);
 
   useEffect(() => {
     const observer = new MutationObserver(() => setThemeRevision((revision) => revision + 1));
@@ -116,12 +121,11 @@ export function PixiCanvasMirror({
         lastError = error;
       }
 
-      onBackendAvailability(webglAvailable);
-
       if (disposed) return;
+      callbacksRef.current.onBackendAvailability(webglAvailable);
 
       if (!webglAvailable) {
-        onUnavailable(lastError);
+        callbacksRef.current.onUnavailable(lastError);
         return;
       }
 
@@ -157,9 +161,9 @@ export function PixiCanvasMirror({
 
           if (disposed) return;
 
-          onBackendAvailability(false);
+          callbacksRef.current.onBackendAvailability(false);
 
-          onUnavailable(
+          callbacksRef.current.onUnavailable(
             new Error(
               statusMessage
                 ? `PixiJS WebGL context was lost: ${statusMessage}`
@@ -171,20 +175,20 @@ export function PixiCanvasMirror({
         webglCanvas.addEventListener('webglcontextlost', webglContextLostHandler, { once: true });
 
         app = candidate;
-        onBackendActive();
+        callbacksRef.current.onBackendActive();
 
         adapterRef.current = attachPixiCanvasAdapter(
           candidate,
           host,
           (error) => {
             console.error('PixiJS canvas mirror could not be updated.', error);
-            onUnavailable(error);
+            callbacksRef.current.onUnavailable(error);
           },
           viewportRef.current ?? undefined,
         );
       } catch (error) {
         lastError = error;
-        onBackendAvailability(false);
+        if (!disposed) callbacksRef.current.onBackendAvailability(false);
 
         try {
           candidate.destroy({ removeView: true }, { children: true });
@@ -192,7 +196,7 @@ export function PixiCanvasMirror({
           console.warn('Failed to clean up an unavailable PixiJS renderer.', cleanupError);
         }
 
-        if (!disposed) onUnavailable(lastError);
+        if (!disposed) callbacksRef.current.onUnavailable(lastError);
       }
     };
 
@@ -213,7 +217,7 @@ export function PixiCanvasMirror({
       adapterRef.current = null;
       app?.destroy({ removeView: true }, { children: true });
     };
-  }, [onBackendActive, onBackendAvailability, onUnavailable, themeRevision]);
+  }, [themeRevision]);
 
   useEffect(() => {
     if (fitViewRequestId === 0) return;

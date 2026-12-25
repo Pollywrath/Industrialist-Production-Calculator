@@ -1,14 +1,70 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 
-export const underground_waste_facility_01: SpecialRecipe = {
+const r_underground_waste_facility_01Base: SpecialRecipe['base'] = {
   id: 'r_underground_waste_facility_01',
   name: 'Underground Waste Disposal',
   machine_id: 'm_underground_waste_facility',
+  cycle_time: 1,
+  power_use: 1000000,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'any_item',
+      quantity: 240,
+      variable: true,
+      port_ids: ['m_underground_waste_facility_port_3'],
+    },
+    {
+      product_id: 'any_fluid',
+      quantity: 240,
+      variable: true,
+      port_ids: ['m_underground_waste_facility_port_4'],
+    },
+    {
+      product_id: 'p_concrete_block',
+      quantity: 140,
+      independentOfMachineCount: true,
+      flowDependencies: [
+        {
+          sourceInputIndex: 0,
+          coefficient: 0.02,
+        },
+        {
+          sourceInputIndex: 1,
+          coefficient: 0.02,
+        },
+      ],
+      port_ids: ['m_underground_waste_facility_port_1'],
+    },
+    {
+      product_id: 'p_lead_ingot',
+      quantity: 70,
+      independentOfMachineCount: true,
+      flowDependencies: [
+        {
+          sourceInputIndex: 0,
+          coefficient: 0.01,
+        },
+        {
+          sourceInputIndex: 1,
+          coefficient: 0.01,
+        },
+      ],
+      port_ids: ['m_underground_waste_facility_port_2'],
+    },
+  ],
+  outputs: [],
+};
+
+const r_underground_waste_facility_01: SpecialRecipe = {
+  base: r_underground_waste_facility_01Base,
+
   isSellTrash: true,
   settings: {},
   flowDependentInputs: true,
-  compute: (_settings, _globalSettings, _nodeId, helpers) => {
+  compute: (context) => {
+    const helpers = context.helpers;
     let item1 = 'any_item';
     if (helpers?.hasConnection('input', 0)) {
       item1 = helpers.resolveProduct('input', 0) || 'any_item';
@@ -29,19 +85,12 @@ export const underground_waste_facility_01: SpecialRecipe = {
       const cycleTime = 7000 / totalFlow;
       concreteQuantity = 140 / cycleTime;
       leadQuantity = 70 / cycleTime;
-    } else if (helpers) {
+    } else if (helpers?.flowRatesResolved) {
       concreteQuantity = 0;
       leadQuantity = 0;
     }
 
-    const recipe: Recipe = {
-      id: 'r_underground_waste_facility_01',
-      name: 'Underground Waste Disposal',
-      machine_id: 'm_underground_waste_facility',
-      cycle_time: 1,
-      power_use: 1000000,
-      power_type: 'MV',
-      pollution: 0,
+    const recipe = {
       inputs: [
         {
           product_id: item1,
@@ -76,9 +125,10 @@ export const underground_waste_facility_01: SpecialRecipe = {
           port_ids: ['m_underground_waste_facility_port_2'],
         },
       ],
-      outputs: [],
     };
 
     return recipe;
   },
 };
+
+export { r_underground_waste_facility_01 };

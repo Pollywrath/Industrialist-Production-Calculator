@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type {
   SpecialRecipe,
   SpecialRecipeAutocompleteSizingContext,
@@ -243,10 +242,35 @@ function sizeAutocompleteSettings(
   };
 }
 
-export const tree_farm_01: SpecialRecipe = {
+const r_tree_farm_01Base: SpecialRecipe['base'] = {
   id: 'r_tree_farm_01',
   name: 'Tree Farm',
   machine_id: 'm_tree_farm',
+  cycle_time: 1,
+  power_use: 338276.683265,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_water',
+      quantity: 23.759999999999998,
+      port_ids: ['m_tree_farm_water_input_port_1'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_oak_log',
+      quantity: 3.3827668326477593,
+      temperature: 18,
+      voidable: true,
+      port_ids: ['m_tree_farm_output_port_1'],
+    },
+  ],
+};
+
+const r_tree_farm_01: SpecialRecipe = {
+  base: r_tree_farm_01Base,
+
   description:
     'Modular tree farm for producing oak logs. Configure controller, tree type, harvesters, sprinklers, and outputs.',
   settings: {
@@ -345,7 +369,9 @@ export const tree_farm_01: SpecialRecipe = {
     },
   },
   sizeAutocompleteSettings,
-  compute: (settings, globalSettings) => {
+  compute: (context) => {
+    const settings = context.settings;
+    const globalSettings = context.helpers.globalSettings;
     const treeCount = (settings.tree_count as number) ?? 600;
     const harvesterCount = (settings.harvester_count as number) ?? 20;
     const sprinklerCount = (settings.sprinkler_count as number) ?? 24;
@@ -364,14 +390,11 @@ export const tree_farm_01: SpecialRecipe = {
     const logsPerTree = getLogsPerTree(settings, globalSettings, controllerId, treeId);
     const treeName = getMachine(treeId)?.name ?? 'Tree';
 
-    const recipe: Recipe = {
-      id: 'r_tree_farm_01',
+    const recipe = {
       name: `${treeCount} ${treeName} Farm`,
-      machine_id: 'm_tree_farm',
-      cycle_time: 1,
+
       power_use: roundTo(powerUse, 6),
-      power_type: 'MV',
-      pollution: 0,
+
       inputs: [
         {
           product_id: 'p_water',
@@ -466,3 +489,5 @@ export const tree_farm_01: SpecialRecipe = {
     );
   },
 };
+
+export { r_tree_farm_01 };

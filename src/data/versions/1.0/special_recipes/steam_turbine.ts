@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { clamp } from '../../../../utils/precision';
 
@@ -32,6 +31,32 @@ const getInterpolatedPower = (temp: number) => {
   return lastRange[1];
 };
 
+const r_steam_turbine_01Base: SpecialRecipe['base'] = {
+  id: 'r_steam_turbine_01',
+  name: 'Steam Power + Water',
+  machine_id: 'm_steam_turbine',
+  cycle_time: 1,
+  power_use: -6080,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_steam',
+      quantity: 3,
+      port_ids: ['m_steam_turbine_port_3'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_water',
+      quantity: 0.1,
+      temperature: 66,
+      voidable: true,
+      port_ids: ['m_steam_turbine_port_2'],
+    },
+  ],
+};
+
 const settingDefinitions = {
   steam_temp: {
     type: 'number' as const,
@@ -41,30 +66,24 @@ const settingDefinitions = {
   },
 };
 
-const inputTemperatureSettings = {
+const thermalInlets = {
   0: 'steam_temp',
 };
 
-export const steam_turbine_01: SpecialRecipe = {
-  id: 'r_steam_turbine_01',
-  name: 'Steam Power + Water',
-  machine_id: 'm_steam_turbine',
+const r_steam_turbine_01: SpecialRecipe = {
+  base: r_steam_turbine_01Base,
+
   settings: settingDefinitions,
-  inputTemperatureSettings,
-  compute: (settings) => {
-    const steamTemp = (settings.steam_temp as number) ?? 200;
+  thermal: { inlets: thermalInlets },
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const steamTemp = temperatures[0] as number;
     const actualPowerOutput = Math.floor(getInterpolatedPower(steamTemp));
     const waterOutputTemp = Math.floor(clamp(steamTemp / 3, 40, 99));
 
-    const recipe: Recipe = {
-      id: 'r_steam_turbine_01',
-      name: 'Steam Power + Water',
-      machine_id: 'm_steam_turbine',
-      cycle_time: 1,
+    const recipe = {
       power_use: -actualPowerOutput,
-      power_type: 'MV',
-      pollution: 0,
-      inputs: [{ product_id: 'p_steam', quantity: 3, port_ids: ['m_steam_turbine_port_3'] }],
+
       outputs: [
         {
           product_id: 'p_water',
@@ -79,3 +98,5 @@ export const steam_turbine_01: SpecialRecipe = {
     return recipe;
   },
 };
+
+export { r_steam_turbine_01 };

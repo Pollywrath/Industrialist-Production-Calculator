@@ -14,7 +14,6 @@ import type {
 import type { EdgeStyleSettings } from '../stores/useEdgeThemeStore';
 import type { PixiRecipePresentation } from './pixiRecipePresentation';
 import { getMachineName, getProduct, getProductName, resolveActiveRecipe } from '../data/lookup';
-import { formatPollution, formatPower, formatTime } from '../utils/unitFormatting';
 import {
   isGroupNode,
   isRecipeNode,
@@ -22,7 +21,7 @@ import {
   type RecipeNodeData,
   type RecipeNodeType,
 } from '../types/nodes';
-import { buildHandleId, parseHandleId } from '../utils/idGenerator';
+import { buildHandleId, parseHandleId, machineIdFromRecipeId } from '../utils/idGenerator';
 import { getRecipeEntryHandleType } from '../utils/handleTypes';
 import type { GameVersion } from '../data/gameVersions';
 import { addProductVersionLabel } from '../utils/productVersionLabel';
@@ -114,41 +113,17 @@ function toPortId(nodeId: string, direction: PortDirection, logicalIndex: number
 
 function toUnavailableRecipeNode(
   node: RecipeNodeType,
-  previousNode?: GraphNode<'recipe', PixiRecipeData>,
-  needsWarningBackground = false,
+  needsWarningBackground: boolean,
 ): GraphNode<'recipe', PixiRecipeData> {
-  const ports: FlowPort[] = [];
-  for (const direction of ['input', 'output'] as const) {
-    const appOrder = direction === 'input' ? node.data.inputOrder : node.data.outputOrder;
-    const previousOrder =
-      direction === 'input' ? previousNode?.inputOrder : previousNode?.outputOrder;
-    const previousPorts = previousNode?.ports.filter((port) => port.direction === direction) ?? [];
-    const previousPortById = new Map(previousPorts.map((port) => [port.id, port]));
-    const previousIndices = (previousOrder ?? [])
-      .map((portId) => previousPortById.get(portId)?.logicalIndex)
-      .filter((index): index is number => index !== undefined);
-    const logicalIndices = appOrder ?? previousIndices;
-    for (const logicalIndex of logicalIndices) {
-      const previousPort = previousPorts.find((port) => port.logicalIndex === logicalIndex);
-      ports.push({
-        id: toPortId(node.id, direction, logicalIndex),
-        direction,
-        logicalIndex,
-        label: '',
-        ...(previousPort?.kind ? { kind: previousPort.kind } : {}),
-      });
-    }
-  }
-
   return {
     id: node.id,
     type: 'recipe',
-    label: 'Unknown Recipe',
+    label: node.data.recipeId,
     x: node.position.x,
     y: node.position.y,
-    ports,
-    inputOrder: buildPortOrder(node, 'input', ports),
-    outputOrder: buildPortOrder(node, 'output', ports),
+    ports: [],
+    inputOrder: [],
+    outputOrder: [],
     data: {
       recipeId: node.data.recipeId,
       machineCount: node.data.machineCount,
@@ -157,16 +132,11 @@ function toUnavailableRecipeNode(
         : {}),
       isTarget: !!node.data.isTarget,
       needsWarningBackground,
-      machineName: '—',
-      cycleTime: formatTime(0),
-      power: formatPower(0),
-      pollution: formatPollution(0),
+      machineName: getMachineName(machineIdFromRecipeId(node.data.recipeId), node.data.gameVersion),
       appData: node.data,
       ...(typeof node.height === 'number' && Number.isFinite(node.height)
         ? { heightOverride: node.height }
-        : previousNode?.data.heightOverride !== undefined
-          ? { heightOverride: previousNode.data.heightOverride }
-          : {}),
+        : {}),
     },
   };
 }
@@ -177,7 +147,13 @@ function buildPortOrder(
   ports: readonly FlowPort[],
 ): string[] {
   const appOrder = direction === 'input' ? node.data.inputOrder : node.data.outputOrder;
-  const logicalOrder = appOrder ?? ports.map((port) => port.logicalIndex);
+  const available = ports
+    .filter((port) => port.direction === direction)
+    .map((port) => port.logicalIndex);
+  const validOrder = appOrder?.filter((index) => available.includes(index));
+  const logicalOrder = validOrder
+    ? [...validOrder, ...available.filter((index) => !validOrder.includes(index))]
+    : available;
   const expectedCount = ports.filter((port) => port.direction === direction).length;
   if (
     logicalOrder.length !== expectedCount ||
@@ -481,23 +457,19 @@ export function projectAppGraphToPixiV1(input: PixiGraphProjectionInput): PixiGr
 
   for (const node of input.nodes) {
     if (isRecipeNode(node)) {
-      const recipe =
+      const liveRecipe =
         input.activeRecipeByNodeId?.get(node.id) ??
-        resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id);
-      const previousNodeForFallback = previousNodes.get(node.id);
-      if (!recipe) {
+        resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id, undefined, {
+          gameVersion: node.data.gameVersion,
+        });
+      if (!liveRecipe) {
         recipeNodes.push(
-          toUnavailableRecipeNode(
-            node,
-            previousNodeForFallback?.data.recipeId === node.data.recipeId
-              ? previousNodeForFallback
-              : undefined,
-            input.warningBackgroundNodeIds?.has(node.id) === true,
-          ),
+          toUnavailableRecipeNode(node, input.warningBackgroundNodeIds?.has(node.id) === true),
         );
         recipeNodeIds.add(node.id);
         continue;
       }
+      const recipe = liveRecipe;
       const previousNode = previousNodes.get(node.id);
       const projectedNode = projectRecipeNode(
         node,
@@ -553,11 +525,24 @@ export function projectAppGraphToPixiV1(input: PixiGraphProjectionInput): PixiGr
 
   const settings = toEdgeSettings(input.edgeStyle);
   const edges: PixiAppEdge[] = [];
+  const portIds = new Set(recipeNodes.flatMap((node) => node.ports.map((port) => port.id)));
   for (const edge of input.edges) {
     if (edge.id.startsWith('proxy-')) continue;
-    if (!recipeNodeIds.has(edge.source) || !recipeNodeIds.has(edge.target)) {
-      throw new Error(`Edge "${edge.id}" must reference recipe nodes.`);
-    }
+    const source = edge.sourceHandle && parseHandleId(edge.sourceHandle);
+    const target = edge.targetHandle && parseHandleId(edge.targetHandle);
+    if (
+      !recipeNodeIds.has(edge.source) ||
+      !recipeNodeIds.has(edge.target) ||
+      !source ||
+      source.nodeId !== edge.source ||
+      source.side !== 'output' ||
+      !target ||
+      target.nodeId !== edge.target ||
+      target.side !== 'input' ||
+      !portIds.has(edge.sourceHandle!) ||
+      !portIds.has(edge.targetHandle!)
+    )
+      continue;
     const previousEdge = previousEdges.get(edge.id);
     edges.push(projectEdge(edge, settings, previousEdge));
   }
@@ -567,7 +552,14 @@ export function projectAppGraphToPixiV1(input: PixiGraphProjectionInput): PixiGr
     graph: {
       nodes: recipeNodes,
       edges,
-      groups,
+      groups: groups.map((group) => {
+        const inputProxyPortIds = group.inputProxyPortIds?.filter((id) => portIds.has(id));
+        const outputProxyPortIds = group.outputProxyPortIds?.filter((id) => portIds.has(id));
+        return inputProxyPortIds?.length === group.inputProxyPortIds?.length &&
+          outputProxyPortIds?.length === group.outputProxyPortIds?.length
+          ? group
+          : { ...group, inputProxyPortIds, outputProxyPortIds };
+      }),
       edgeDefaults: settings,
     },
   };

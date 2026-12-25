@@ -4,11 +4,13 @@ import type { CanvasNode } from '../types/nodes';
 import type { EdgeControlPoint } from '../types/edges';
 import { parseHandleId, buildHandleId } from '../utils/idGenerator';
 import {
+  computeSpecialRecipeWithSettings,
   getAllResearches,
   getStaticResearches,
   getRecipe,
   resolveActiveRecipe,
 } from '../data/lookup';
+import { resolveIncomingSpecialRecipe } from '../data/registry';
 import { LEGACY_GAME_VERSION, parseDataOverrideId } from '../data/gameVersions';
 import { getBlockedResearchIds } from '../data/researchRules';
 import { getDifficultyRulesForVersion } from '../data/versionManifest';
@@ -60,7 +62,48 @@ function sanitizeSavedPoints(raw: unknown): EdgeControlPoint[] | undefined {
 function resolveRecipePorts(
   node: SavedRecipeNode,
   globalSettings: GlobalSettings | undefined,
+  overrides: SaveData['dataOverrides'],
 ): RecipePortCounts | undefined {
+  const override = overrides?.find((entry) => {
+    const parsed = parseDataOverrideId(entry.id);
+    return (
+      parsed?.category === 'recipe' &&
+      parsed.entityId === node.recipeId &&
+      parsed.version === node.gameVersion
+    );
+  });
+  if (override) {
+    if (override.data._tombstone) return undefined;
+    if (Array.isArray(override.data.inputs) && Array.isArray(override.data.outputs)) {
+      return { inputs: override.data.inputs.length, outputs: override.data.outputs.length };
+    }
+  }
+  const specialOverride = overrides?.find((entry) => {
+    const parsed = parseDataOverrideId(entry.id);
+    return (
+      parsed?.category === 'special_recipe' &&
+      parsed.entityId === node.recipeId &&
+      parsed.version === node.gameVersion
+    );
+  });
+  if (specialOverride) {
+    const definition = resolveIncomingSpecialRecipe(
+      node.recipeId,
+      node.gameVersion,
+      specialOverride.data,
+    );
+    if (!definition) return undefined;
+    const recipe = computeSpecialRecipeWithSettings(
+      definition,
+      node.settings ?? {},
+      node.gameVersion,
+      {
+        globalSettings: globalSettings ? { ...globalSettings } : undefined,
+        flowRatesResolved: true,
+      },
+    );
+    return { inputs: recipe.inputs.length, outputs: recipe.outputs.length };
+  }
   const recipe =
     resolveActiveRecipe(node.recipeId, node.settings, undefined, undefined, {
       globalSettings: { ...(globalSettings ?? {}), gameVersion: node.gameVersion },
@@ -79,8 +122,9 @@ export function migrateSaveData(
   const migrated = migrateSaveDataStrict(
     rawData,
     CURRENT_SAVE_VERSION,
-    (node, globalSettings) => resolveRecipePorts(node, globalSettings),
+    (node, globalSettings, overrides) => resolveRecipePorts(node, globalSettings, overrides),
     recipeOverridesForValidation,
+    true,
   );
 
   validateUnlockedResearches(migrated.globalSettings, recipeOverridesForValidation);
@@ -273,7 +317,11 @@ export function deserializeCanvas(
   edges: Edge[];
   globalSettings?: GlobalSettings;
 } {
-  const migrated = migrateSaveData(saveData, recipeOverridesForValidation);
+  const canvasData =
+    typeof saveData === 'object' && saveData !== null && !Array.isArray(saveData)
+      ? { ...(saveData as Record<string, unknown>), dataOverrides: undefined }
+      : saveData;
+  const migrated = migrateSaveData(canvasData, recipeOverridesForValidation);
   const nodes: CanvasNode[] = migrated.nodes.map((savedNode) => {
     if (savedNode.type === 'group') {
       return {

@@ -1,3 +1,4 @@
+import { dismissOnBackdropPointerDown } from '../../shared/overlayBackdrop';
 import { useState, type ComponentType, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -897,7 +898,12 @@ function HelpOverlayModal() {
     visibleArticles.find((article) => article.id === selectedArticleId) ?? visibleArticles[0];
 
   return createPortal(
-    <div className={styles['help-overlay']} onClick={() => setHelpOverlayOpen(false)}>
+    <div
+      className={styles['help-overlay']}
+      onPointerDown={(event) =>
+        dismissOnBackdropPointerDown(event, () => setHelpOverlayOpen(false))
+      }
+    >
       <div className={styles['help-modal']} onClick={(e) => e.stopPropagation()}>
         <div className={styles['help-header']}>
           <div className={styles['help-title']}>

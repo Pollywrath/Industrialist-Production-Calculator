@@ -7,6 +7,7 @@ import {
   isBaselineProduct,
 } from '../../../../data/lookup';
 import { useDataStore, overlayPendingEdit } from '../../../../stores/useDataStore';
+import { supportsProductSpecificHeatCapacity } from '../../../../data/versionManifest';
 import {
   handleTutorialDataFieldChange,
   isTutorialActive,
@@ -128,7 +129,7 @@ export function ProductForm({ selectedProductId, onSelectProduct }: ProductFormP
         />
       </div>
 
-      {gameVersion !== '1.0' && activeProduct.type === 'Fluid' && (
+      {supportsProductSpecificHeatCapacity(gameVersion) && activeProduct.type === 'Fluid' && (
         <div className={styles['form-group']}>
           <label className={styles['form-label']}>Specific Heat Capacity (J/L·°C)</label>
           <ValidatedNumberInput

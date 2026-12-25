@@ -8,6 +8,7 @@ import {
   resolveActiveRecipe,
 } from '../../../data/lookup';
 import { getSpecialRecipe } from '../../../data/registry';
+import { getRecipeSelectorConfiguration } from './recipeSelectorConfiguration';
 import {
   getRateMultiplier,
   getNormalizedCycleTime,
@@ -80,14 +81,12 @@ export function RecipeCard({
 }: RecipeCardProps) {
   const gameVersion = useGlobalSettingsStore((s) => s.settings.gameVersion);
   const specialRecipe = getSpecialRecipe(initialRecipe.id, gameVersion);
-  const selectorConfiguration = specialRecipe?.configureRecipeSelector?.(
+  const selectorConfiguration = getRecipeSelectorConfiguration(
+    specialRecipe,
     preselectedProductId,
     clickedRateInfo?.clickedPerSecondRate ?? null,
   );
-  const productSettings = preselectedProductId
-    ? specialRecipe?.resolveSettings?.(preselectedProductId)
-    : null;
-  const recipeSettings = selectorConfiguration?.settings ?? productSettings;
+  const recipeSettings = selectorConfiguration?.settings;
   let recipe = initialRecipe;
   if (recipeSettings) {
     recipe =
@@ -101,7 +100,7 @@ export function RecipeCard({
   const machineTier = getMachine(recipe.machine_id)?.tier || 1;
   let neededMachineCount = selectorConfiguration?.machineCount ?? 1;
 
-  if (!selectorConfiguration && clickedRateInfo) {
+  if (selectorConfiguration?.machineCount === undefined && clickedRateInfo) {
     const { clickedPerSecondRate } = clickedRateInfo;
     const targetList = preselectedSourceSide === 'input' ? recipe.outputs : recipe.inputs;
 

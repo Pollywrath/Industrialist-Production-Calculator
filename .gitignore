@@ -22,9 +22,13 @@ tools/*
 !tools/pixi-canvas-adapter.test.mjs
 !tools/canvas-renderer-preference.test.mjs
 !tools/layout-groups.test.mjs
-!tools/autocomplete.test.mjs
 !tools/ratio-temperature-optimizer.test.mjs
 !tools/systemic-balancer.test.mjs
+!tools/synthetic-recipes.mjs
+!tools/optimization-config.test.mjs
+!tools/precision.test.mjs
+!tools/versioned-data-entries.test.mjs
+!tools/special-recipe-contract.test.mjs
 !tools/design-rules-baseline.json
 # Local precision and solver diagnostics; retain on disk without committing.
 tools/autocomplete-precision-test.mjs

@@ -4,8 +4,8 @@ import type { StoreApi } from 'zustand';
 import type { HandleDataType, Recipe } from '../../../types/data';
 import { getSpecialRecipe } from '../../../data/registry';
 import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore';
-import { isProductEntryMatch } from './productMatch';
 import { classifyRecipeForProduct, matchesRecipeSelectorFilters } from './recipeFilter';
+import { matchesRecipeSelectorConnection } from './recipeSelectorConfiguration';
 
 export interface RecipeSelectorState {
   stage: 'select' | 'recipes';
@@ -63,6 +63,7 @@ export interface UseRecipeSelectorFiltersParams {
   preselectedProductId?: string | null;
   preselectedSourceSide?: 'input' | 'output' | null;
   preselectedHandleType?: HandleDataType | '' | null;
+  requestedRate?: number | null;
 }
 
 export function useRecipeSelectorFilters({
@@ -70,6 +71,7 @@ export function useRecipeSelectorFilters({
   preselectedProductId = null,
   preselectedSourceSide = null,
   preselectedHandleType = null,
+  requestedRate = null,
 }: UseRecipeSelectorFiltersParams) {
   const s = useRecipeSelectorStore(
     useShallow((state) => ({
@@ -109,9 +111,15 @@ export function useRecipeSelectorFilters({
       matchingRecipes = recipes.filter((r) => r.machine_id === s.selectedId);
       if (preselectedProductId && preselectedSourceSide) {
         matchingRecipes = matchingRecipes.filter((r) => {
-          const targetList = preselectedSourceSide === 'input' ? r.outputs : r.inputs;
-          return targetList.some((entry) =>
-            isProductEntryMatch(entry, preselectedProductId, preselectedHandleType),
+          const specialRecipe = getSpecialRecipe(r.id, gameVersion);
+          return matchesRecipeSelectorConnection(
+            r,
+            specialRecipe,
+            preselectedProductId,
+            preselectedSourceSide,
+            preselectedHandleType,
+            requestedRate,
+            gameVersion,
           );
         });
       }

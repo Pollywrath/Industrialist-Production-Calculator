@@ -5182,9 +5182,7 @@ export function createFlowchartRenderer(
             if (!(tileCanvas instanceof HTMLCanvasElement)) {
               throw new Error('The browser returned an unsupported Pixi export tile.');
             }
-            await drawCanvasExportTile(context, tileCanvas, tile, async () => {
-              // WebGL does not require the WebGPU-specific queue synchronization.
-            });
+            await drawCanvasExportTile(context, tileCanvas, tile, async () => {});
           } finally {
             tileCanvas.width = 0;
             tileCanvas.height = 0;

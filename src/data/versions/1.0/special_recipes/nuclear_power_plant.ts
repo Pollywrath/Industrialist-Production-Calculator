@@ -5,10 +5,86 @@ function rodsPerSecond(settings: Record<string, unknown>, key: string): number {
   return ((settings[key] as number) ?? 0) / 3600;
 }
 
-export const nuclear_power_plant_01: SpecialRecipe = {
+const r_nuclear_power_plant_01Base: SpecialRecipe['base'] = {
   id: 'r_nuclear_power_plant_01',
   name: 'Edit in Settings',
   machine_id: 'm_nuclear_power_plant',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'HV',
+  powerEffects: [
+    {
+      power_type: 'MV',
+      power_use: 0,
+      label: 'MV Power Consumption',
+    },
+    {
+      power_type: 'HV',
+      power_use: 0,
+      label: 'HV Power Consumption',
+    },
+  ],
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_boric_acid',
+      quantity: 0,
+      allowZeroQuantity: true,
+      port_ids: ['m_nuclear_power_plant_port_7'],
+    },
+    {
+      product_id: 'p_contaminated_water',
+      quantity: 0,
+      allowZeroQuantity: true,
+      port_ids: ['m_nuclear_power_plant_port_9'],
+    },
+    {
+      product_id: 'p_low_enrichment_fuel_rod',
+      quantity: 0,
+      allowZeroQuantity: true,
+      port_ids: ['m_nuclear_power_plant_port_12'],
+    },
+    {
+      product_id: 'p_standard_fuel_rod',
+      quantity: 0,
+      allowZeroQuantity: true,
+      port_ids: ['m_nuclear_power_plant_port_12'],
+    },
+    {
+      product_id: 'p_mox_fuel_rod',
+      quantity: 0,
+      allowZeroQuantity: true,
+      port_ids: ['m_nuclear_power_plant_port_12'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_contaminated_water',
+      quantity: 0,
+      allowZeroQuantity: true,
+      temperature: 0,
+      port_ids: ['m_nuclear_power_plant_port_8'],
+    },
+    {
+      product_id: 'p_spent_fuel',
+      quantity: 0,
+      allowZeroQuantity: true,
+      temperature: 18,
+      port_ids: ['m_nuclear_power_plant_port_10'],
+    },
+    {
+      product_id: 'p_spent_mox_fuel',
+      quantity: 0,
+      allowZeroQuantity: true,
+      temperature: 18,
+      port_ids: ['m_nuclear_power_plant_port_11'],
+    },
+  ],
+};
+
+const r_nuclear_power_plant_01: SpecialRecipe = {
+  base: r_nuclear_power_plant_01Base,
+
   description:
     'Measure your nuclear plant in-game and enter fuel rod and spent-fuel rates per hour; enter all other rates per second and power consumption in MMF/s.',
   excludeFromAutocomplete: true,
@@ -82,7 +158,8 @@ export const nuclear_power_plant_01: SpecialRecipe = {
       min: 0,
     },
   },
-  compute: (settings) => {
+  compute: (context) => {
+    const settings = context.settings;
     const mvPower = ((settings.mv_power_consumption_mmf as number) ?? 0) * 1_000_000;
     const hvPower = ((settings.hv_power_consumption_mmf as number) ?? 0) * 1_000_000;
     const boricAcidFlow = (settings.boric_acid_flow_per_second as number) ?? 0;
@@ -152,18 +229,14 @@ export const nuclear_power_plant_01: SpecialRecipe = {
       ],
     );
 
-    const recipe: Recipe = {
-      id: 'r_nuclear_power_plant_01',
-      name: 'Edit in Settings',
-      machine_id: 'm_nuclear_power_plant',
-      cycle_time: 1,
+    const recipe = {
       power_use: mvPower + hvPower,
-      power_type: 'HV',
+
       powerEffects: [
-        { power_type: 'MV', power_use: mvPower, label: 'MV Power Consumption' },
-        { power_type: 'HV', power_use: hvPower, label: 'HV Power Consumption' },
+        { power_type: 'MV' as const, power_use: mvPower, label: 'MV Power Consumption' },
+        { power_type: 'HV' as const, power_use: hvPower, label: 'HV Power Consumption' },
       ],
-      pollution: 0,
+
       inputs,
       outputs,
     };
@@ -171,3 +244,5 @@ export const nuclear_power_plant_01: SpecialRecipe = {
     return recipe;
   },
 };
+
+export { r_nuclear_power_plant_01 };

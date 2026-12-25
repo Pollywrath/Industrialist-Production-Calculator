@@ -21,6 +21,7 @@ import type { GameVersion } from '../../../../data/gameVersions';
 
 interface RecipeNodeInfoProps {
   recipe: Recipe | undefined;
+  recipeId?: string;
   machineName: string;
   machineCount: number;
   onOpenEditor: () => void;
@@ -34,10 +35,12 @@ interface RecipeNodeInfoProps {
   canUpdateVersion: boolean;
   onUpdateVersion: () => void;
   needsVersionMigration?: boolean;
+  canOpenEditor?: boolean;
 }
 
 export function RecipeNodeInfo({
   recipe,
+  recipeId,
   machineName,
   machineCount,
   onOpenEditor,
@@ -51,6 +54,7 @@ export function RecipeNodeInfo({
   canUpdateVersion,
   onUpdateVersion,
   needsVersionMigration,
+  canOpenEditor = true,
 }: RecipeNodeInfoProps) {
   const rateMode = useUIStore((s) => s.rateMode);
   const displayCycleTime = recipe ? getNormalizedCycleTime(recipe.cycle_time, rateMode) : 0;
@@ -72,7 +76,7 @@ export function RecipeNodeInfo({
     onOpenEditor();
   };
 
-  const displayName = recipe?.name || 'Unknown Recipe';
+  const displayName = recipe?.name || recipeId || 'Unknown Recipe';
   const showUpdateBadge = gameVersion !== currentGameVersion && needsVersionMigration;
   const titleClassName = [
     styles['recipe-node-info__title'],
@@ -119,13 +123,15 @@ export function RecipeNodeInfo({
           </div>
         </div>
       )}
-      <button
-        className={styles['recipe-node-info__top-right-btn']}
-        onClick={handleBtnClick}
-        data-tutorial-node-editor-button={nodeId}
-      >
-        <Ellipsis size={14} />
-      </button>
+      {canOpenEditor && (
+        <button
+          className={styles['recipe-node-info__top-right-btn']}
+          onClick={handleBtnClick}
+          data-tutorial-node-editor-button={nodeId}
+        >
+          <Ellipsis size={14} />
+        </button>
+      )}
       <div className={titleClassName}>{displayName}</div>
 
       <div className={styles['recipe-node-info__stats']}>

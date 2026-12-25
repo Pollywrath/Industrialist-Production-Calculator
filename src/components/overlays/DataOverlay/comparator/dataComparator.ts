@@ -1,5 +1,5 @@
-import type { Product, Machine, Research, Recipe } from '../types/data';
-import { sortItems } from './sorting';
+import type { Product, Machine, Research, Recipe } from '../../../../types/data';
+import { sortItems } from '../../../../utils/sorting';
 
 function normalizeWikiMarkupValue(value: string): string {
   const document = new DOMParser().parseFromString(value, 'text/html');

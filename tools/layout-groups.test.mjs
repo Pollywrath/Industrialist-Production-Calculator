@@ -2,15 +2,18 @@ import assert from 'node:assert/strict';
 import { after, beforeEach, test } from 'node:test';
 import 'fake-indexeddb/auto';
 import { createServer } from 'vite';
+import { fixtureIds, fixtureOverrides } from './synthetic-recipes.mjs';
 
 const viteServer = await createServer({
   configFile: false,
   root: process.cwd(),
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, hmr: false },
   appType: 'custom',
 });
 const lookup = await viteServer.ssrLoadModule('/src/data/lookup.ts');
 await lookup.initializeDatabase();
+const { makeDataOverrideId } = await viteServer.ssrLoadModule('/src/data/gameVersions.ts');
+lookup.rebuildActiveDatabase(fixtureOverrides(makeDataOverrideId));
 const { buildLayoutEdges, buildLayoutNodes } = await viteServer.ssrLoadModule(
   '/src/layout/layoutGraphBuilder.ts',
 );
@@ -20,6 +23,7 @@ const { useFlowStore } = await viteServer.ssrLoadModule('/src/stores/useFlowStor
 const idGenerator = await viteServer.ssrLoadModule('/src/utils/idGenerator.ts');
 
 after(async () => {
+  lookup.rebuildActiveDatabase([]);
   await viteServer.close();
 });
 
@@ -77,10 +81,10 @@ function edge(id, source, target, data = {}, targetIndex = 0) {
 function collapseConnectedGroup() {
   const nodes = [
     groupNode(),
-    recipeNode('inside-source', 'r_item_spawner_01', 120, 'layout-group'),
-    recipeNode('inside-target', 'r_paper_mill_01', 360, 'layout-group'),
-    recipeNode('outside-source', 'r_item_spawner_01', 720),
-    recipeNode('outside-target', 'r_paper_mill_01', 1000),
+    recipeNode('inside-source', fixtureIds.source, 120, 'layout-group'),
+    recipeNode('inside-target', fixtureIds.process, 360, 'layout-group'),
+    recipeNode('outside-source', fixtureIds.source, 720),
+    recipeNode('outside-target', fixtureIds.process, 1000),
   ];
   const route = {
     controlPoints: [{ x: 200, y: 180 }],
@@ -215,8 +219,8 @@ test('collapsed layout updates real and proxy routes while shifting hidden membe
 test('collapsed proxy route geometry follows logical ports when layout reorders proxy handles', () => {
   const nodes = [
     groupNode(),
-    recipeNode('inside-target', 'r_advanced_assembler_07', 360, 'layout-group'),
-    recipeNode('outside-source', 'r_item_spawner_01', 720),
+    recipeNode('inside-target', fixtureIds.process, 360, 'layout-group'),
+    recipeNode('outside-source', fixtureIds.source, 720),
   ];
   const edges = [
     edge(

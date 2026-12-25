@@ -1,5 +1,16 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
+
+const r_footstep_power_generator_01Base: SpecialRecipe['base'] = {
+  id: 'r_footstep_power_generator_01',
+  name: 'Footstep Power',
+  machine_id: 'm_footstep_power_generator',
+  cycle_time: 1,
+  power_use: -4.1,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [],
+  outputs: [],
+};
 
 const settingDefinitions = {
   steps_per_second: {
@@ -19,27 +30,21 @@ const settingDefinitions = {
   },
 };
 
-export const footstep_power_generator_01: SpecialRecipe = {
-  id: 'r_footstep_power_generator_01',
-  name: 'Footstep Power',
-  machine_id: 'm_footstep_power_generator',
+const r_footstep_power_generator_01: SpecialRecipe = {
+  base: r_footstep_power_generator_01Base,
+
   settings: settingDefinitions,
-  compute: (settings) => {
+  compute: (context) => {
+    const settings = context.settings;
     const stepsPerSecond = (settings.steps_per_second as number) ?? 2;
     const powerPerStep = (settings.power_per_step as number) ?? 2.05;
 
-    const recipe: Recipe = {
-      id: 'r_footstep_power_generator_01',
-      name: 'Footstep Power',
-      machine_id: 'm_footstep_power_generator',
-      cycle_time: 1,
+    const recipe = {
       power_use: -(stepsPerSecond * powerPerStep),
-      power_type: 'MV',
-      pollution: 0,
-      inputs: [],
-      outputs: [],
     };
 
     return recipe;
   },
 };
+
+export { r_footstep_power_generator_01 };

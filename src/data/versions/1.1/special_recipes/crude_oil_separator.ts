@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 
 interface CrudeOilSeparatorOutput {
@@ -17,9 +16,9 @@ function round(value: number, decimals: number): number {
   return Math.round((value + Number.EPSILON) * factor) / factor;
 }
 
-export function calculateCrudeOilSeparator(temperature: number): CrudeOilSeparatorOutput {
+function calculateCrudeOilSeparator(temperature: number): CrudeOilSeparatorOutput {
   const gasolineYield = round(
-    Math.min(0.25, Math.max(0.02, 0.02 + 0.23 * (Math.max(0, temperature) / 950) ** 0.58)),
+    Math.min(0.25, Math.max(0.02, 0.2 * Math.sqrt(Math.max(0, temperature) / 600))),
     2,
   );
   const gasolineFlow = INPUT_FLOW * gasolineYield;
@@ -36,6 +35,43 @@ export function calculateCrudeOilSeparator(temperature: number): CrudeOilSeparat
   };
 }
 
+const r_crude_oil_separator_01Base: SpecialRecipe['base'] = {
+  id: 'r_crude_oil_separator_01',
+  name: 'Hot Crude Oil Separation',
+  machine_id: 'm_crude_oil_separator',
+  cycle_time: 1,
+  power_use: 2200,
+  power_type: 'MV',
+  pollution: 0.432,
+  inputs: [
+    {
+      product_id: 'p_crude_oil',
+      quantity: 1.5,
+      port_ids: ['m_crude_oil_separator_port_2'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_crude_diesel',
+      quantity: 0.675,
+      temperature: 18,
+      port_ids: ['m_crude_oil_separator_port_3'],
+    },
+    {
+      product_id: 'p_gasoline',
+      quantity: 0.30000000000000004,
+      temperature: 18,
+      port_ids: ['m_crude_oil_separator_port_5', 'm_crude_oil_separator_port_4'],
+    },
+    {
+      product_id: 'p_residue',
+      quantity: 0.29999999999999993,
+      temperature: 18,
+      port_ids: ['m_crude_oil_separator_port_7', 'm_crude_oil_separator_port_8'],
+    },
+  ],
+};
+
 const settingDefinitions = {
   input_temperature: {
     type: 'number' as const,
@@ -45,33 +81,19 @@ const settingDefinitions = {
   },
 };
 
-export const crude_oil_separator_01: SpecialRecipe = {
-  id: 'r_crude_oil_separator_01',
-  name: 'Hot Crude Oil Separation',
-  machine_id: 'm_crude_oil_separator',
+const r_crude_oil_separator_01: SpecialRecipe = {
+  base: r_crude_oil_separator_01Base,
+
   description:
     'Output rates vary with crude oil temperature, which determines gasoline yield and the resulting crude diesel and residue flows. Credits to sulf for collecting the data.',
   settings: settingDefinitions,
-  inputTemperatureSettings: { 0: 'input_temperature' },
-  compute: (settings) => {
-    const inputTemperature = (settings.input_temperature as number) ?? 600;
+  thermal: { inlets: { 0: 'input_temperature' } },
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const inputTemperature = temperatures[0] as number;
     const output = calculateCrudeOilSeparator(inputTemperature);
 
-    const recipe: Recipe = {
-      id: 'r_crude_oil_separator_01',
-      name: 'Hot Crude Oil Separation',
-      machine_id: 'm_crude_oil_separator',
-      cycle_time: 1,
-      power_use: 2200,
-      power_type: 'MV',
-      pollution: 0.432,
-      inputs: [
-        {
-          product_id: 'p_crude_oil',
-          quantity: 1.5,
-          port_ids: ['m_crude_oil_separator_port_2'],
-        },
-      ],
+    const recipe = {
       outputs: [
         {
           product_id: 'p_crude_diesel',
@@ -97,3 +119,7 @@ export const crude_oil_separator_01: SpecialRecipe = {
     return recipe;
   },
 };
+
+export { r_crude_oil_separator_01 };
+
+export { calculateCrudeOilSeparator };

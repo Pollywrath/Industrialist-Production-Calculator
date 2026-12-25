@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { clamp, roundTo } from '../../../../utils/precision';
 
@@ -514,7 +513,7 @@ function createFallbackResult(controls: Controls, siloTemp: number): CppSteadySt
   };
 }
 
-export function calculateCoalPowerPlantSteadyState(
+function calculateCoalPowerPlantSteadyState(
   controls: Controls,
   incomingWaterTemp: number,
   siloWater: number,
@@ -564,16 +563,56 @@ export function calculateCoalPowerPlantSteadyState(
   return result;
 }
 
-export const festive_coal_power_plant_01: SpecialRecipe = {
+const r_festive_coal_power_plant_01Base: SpecialRecipe['base'] = {
   id: 'r_festive_coal_power_plant_01',
   name: 'Coal Power Plant',
   machine_id: 'm_festive_coal_power_plant',
+  cycle_time: 1,
+  power_use: 19186801.038773,
+  power_type: 'HV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_coal',
+      quantity: 96,
+      port_ids: ['m_festive_coal_power_plant_port_7', 'm_festive_coal_power_plant_port_6'],
+    },
+    {
+      product_id: 'p_distilled_water',
+      quantity: 400,
+      port_ids: ['m_festive_coal_power_plant_port_5'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 400,
+      temperature: 451.9618,
+      port_ids: ['m_festive_coal_power_plant_port_4'],
+    },
+    {
+      product_id: 'p_exhaust',
+      quantity: 2304.723699,
+      temperature: 18,
+      port_ids: ['m_festive_coal_power_plant_port_3'],
+    },
+  ],
+  runtime: {
+    boilerTemp: 495.2,
+  },
+};
+
+const r_festive_coal_power_plant_01: SpecialRecipe = {
+  base: r_festive_coal_power_plant_01Base,
+
   description:
     'CPP-only steady state. Central valve and pressurization are fixed at 100%, recirculation is fixed at 0%..',
   potentialInputs: ['p_coal', 'p_distilled_water'],
   potentialOutputs: ['p_distilled_water', 'p_exhaust'],
-  inputTemperatureSettings: {
-    1: 'distilled_water_temp',
+  thermal: {
+    inlets: {
+      1: 'distilled_water_temp',
+    },
   },
   settings: {
     coal_feed: {
@@ -616,14 +655,16 @@ export const festive_coal_power_plant_01: SpecialRecipe = {
       step: 1000,
     },
   },
-  compute: (settings) => {
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const settings = context.settings;
     const controls = {
       coalPct: clamp(settings.coal_feed as number, 0, 100),
       airPct: clamp(settings.air as number, 0, 100),
       exhaustPct: clamp(settings.exhaust as number, 0, 100),
     };
     const siloWater = clamp(settings.silo_water as number, MIN_SILO_WATER, MAX_SILO_WATER);
-    const incomingWaterTemp = settings.distilled_water_temp as number;
+    const incomingWaterTemp = temperatures[1] as number;
 
     const result = calculateCoalPowerPlantSteadyState(controls, incomingWaterTemp, siloWater);
     const evalResult = result.eval;
@@ -631,16 +672,13 @@ export const festive_coal_power_plant_01: SpecialRecipe = {
     const exhaustOutput = result.working ? evalResult.exhaustOutput : 0;
     const outputTemp = result.working ? evalResult.outputTemp : result.siloTemp;
 
-    const recipe: Recipe = {
-      id: 'r_festive_coal_power_plant_01',
+    const recipe = {
       name: result.working
         ? `${controls.coalPct}% C, ${controls.airPct}% A, ${controls.exhaustPct}% E`
         : 'Tripped',
-      machine_id: 'm_festive_coal_power_plant',
-      cycle_time: 1,
+
       power_use: roundTo(evalResult.cppPowerUse, 6),
-      power_type: 'HV',
-      pollution: 0,
+
       inputs: [
         {
           product_id: 'p_coal',
@@ -675,3 +713,7 @@ export const festive_coal_power_plant_01: SpecialRecipe = {
     return recipe;
   },
 };
+
+export { r_festive_coal_power_plant_01 };
+
+export { calculateCoalPowerPlantSteadyState };

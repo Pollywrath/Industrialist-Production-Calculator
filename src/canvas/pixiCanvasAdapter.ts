@@ -1264,6 +1264,14 @@ export function attachPixiCanvasAdapter(
           useFlowStore.getState().deleteNode(nodeId);
           return;
         }
+        const node = useFlowStore.getState().nodesMap.get(nodeId);
+        if (
+          !isRecipeNode(node) ||
+          !resolveActiveRecipe(node.data.recipeId, node.data.settings, nodeId, undefined, {
+            gameVersion: node.data.gameVersion,
+          })
+        )
+          return;
         useUIStore.getState().setNodeEditorOpenId(nodeId);
         if (isTutorialActive() && useUIStore.getState().nodeEditorOpenId === nodeId) {
           completeTutorialAction({ type: 'node-editor-open', nodeId });
@@ -1345,7 +1353,6 @@ export function attachPixiCanvasAdapter(
     ) {
       return;
     }
-    // Pixi has already applied canvas selection; rebuilding its full projection here is redundant.
     if (isApplyingCanvasSelection) return;
     try {
       const projection = projectCurrentFlow(

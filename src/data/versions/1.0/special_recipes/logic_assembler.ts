@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 
 const CORRECT_ORDER = ['p_logic_plate', 'p_copper_wire', 'p_semiconductor', 'p_gold_wire'];
@@ -53,6 +52,66 @@ const generateChipStages = (): ChipStage[] => {
 
 const CHIP_STAGES = generateChipStages();
 
+const getComputedValues = (settings: Record<string, unknown>) => {
+  const targetChip = (settings.target_chip as string) ?? 'p_8x64x_microchip';
+  const hasMachineOil = (settings.has_machine_oil as string) === 'Yes';
+  const failStep = (settings.fail_step as string) === 'Yes';
+  const tickDelay = (settings.tick_delay as number) ?? 2;
+
+  const stage = CHIP_STAGES.find((s) => s.productId === targetChip) || CHIP_STAGES[0];
+  const totalStages = stage.innerPower + (stage.outerStage - 1) * 6;
+  const totalSteps = STEPS_PER_STAGE * totalStages;
+
+  const avgStepTime = hasMachineOil ? AVG_STEP_TIME_WITH_OIL : AVG_STEP_TIME;
+  const circuitDelaySeconds = tickDelay / 6;
+  const cycleTime = totalSteps * (avgStepTime + circuitDelaySeconds) + BASE_CYCLE_TIME;
+
+  const scrapQuantity = totalStages - 1;
+
+  return { cycleTime, totalStages, hasMachineOil, failStep, targetChip, scrapQuantity, stage };
+};
+
+const r_logic_assembler_01Base: SpecialRecipe['base'] = {
+  id: 'r_logic_assembler_01',
+  name: 'Microchip Assembly',
+  machine_id: 'm_logic_assembler',
+  cycle_time: 91.33333333333333,
+  power_use: 3000000,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_logic_plate',
+      quantity: 3,
+      port_ids: ['m_logic_assembler_port_1'],
+    },
+    {
+      product_id: 'p_copper_wire',
+      quantity: 12,
+      port_ids: ['m_logic_assembler_port_2'],
+    },
+    {
+      product_id: 'p_semiconductor',
+      quantity: 3,
+      port_ids: ['m_logic_assembler_port_3'],
+    },
+    {
+      product_id: 'p_gold_wire',
+      quantity: 6,
+      port_ids: ['m_logic_assembler_port_4'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_2x_microchip',
+      quantity: 1,
+      temperature: 18,
+      voidable: true,
+      port_ids: ['m_logic_assembler_port_5'],
+    },
+  ],
+};
+
 const settingDefinitions = {
   target_chip: {
     type: 'select' as const,
@@ -87,29 +146,9 @@ const settingDefinitions = {
   },
 };
 
-const getComputedValues = (settings: Record<string, unknown>) => {
-  const targetChip = (settings.target_chip as string) ?? 'p_8x64x_microchip';
-  const hasMachineOil = (settings.has_machine_oil as string) === 'Yes';
-  const failStep = (settings.fail_step as string) === 'Yes';
-  const tickDelay = (settings.tick_delay as number) ?? 2;
+const r_logic_assembler_01: SpecialRecipe = {
+  base: r_logic_assembler_01Base,
 
-  const stage = CHIP_STAGES.find((s) => s.productId === targetChip) || CHIP_STAGES[0];
-  const totalStages = stage.innerPower + (stage.outerStage - 1) * 6;
-  const totalSteps = STEPS_PER_STAGE * totalStages;
-
-  const avgStepTime = hasMachineOil ? AVG_STEP_TIME_WITH_OIL : AVG_STEP_TIME;
-  const circuitDelaySeconds = tickDelay / 6;
-  const cycleTime = totalSteps * (avgStepTime + circuitDelaySeconds) + BASE_CYCLE_TIME;
-
-  const scrapQuantity = totalStages - 1;
-
-  return { cycleTime, totalStages, hasMachineOil, failStep, targetChip, scrapQuantity, stage };
-};
-
-export const logic_assembler_01: SpecialRecipe = {
-  id: 'r_logic_assembler_01',
-  name: 'Microchip Assembly',
-  machine_id: 'm_logic_assembler',
   settings: settingDefinitions,
   potentialOutputs: [...CHIP_STAGES.map((c) => c.productId), 'p_microchip_scrap'],
   potentialInputs: [
@@ -135,7 +174,8 @@ export const logic_assembler_01: SpecialRecipe = {
 
     return null;
   },
-  compute: (settings) => {
+  compute: (context) => {
+    const settings = context.settings;
     const { cycleTime, totalStages, hasMachineOil, failStep, targetChip, scrapQuantity, stage } =
       getComputedValues(settings);
 
@@ -173,14 +213,11 @@ export const logic_assembler_01: SpecialRecipe = {
           },
         ];
 
-    const recipe: Recipe = {
-      id: 'r_logic_assembler_01',
+    const recipe = {
       name: failStep ? `${stage.name} Assembly Fail` : `${stage.name} Assembly`,
-      machine_id: 'm_logic_assembler',
+
       cycle_time: cycleTime,
-      power_use: 3000000,
-      power_type: 'MV',
-      pollution: 0,
+
       inputs: inputsList,
       outputs: outputsList,
     };
@@ -188,3 +225,5 @@ export const logic_assembler_01: SpecialRecipe = {
     return recipe;
   },
 };
+
+export { r_logic_assembler_01 };

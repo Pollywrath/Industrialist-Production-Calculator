@@ -36,12 +36,12 @@ import {
 import {
   insertOrthogonalTurnPair,
   type OrthogonalRouteAnchors,
-} from '../../../utils/canvas/orthogonalEdgeRouting';
+} from '../../../canvas/geometry/orthogonalEdgeRouting';
 import {
   distanceSquaredPointToSegment,
   findNearestSegmentIndex,
   getPointArray,
-} from '../../../utils/canvas/edgeGeometry';
+} from '../../../canvas/geometry/edgeGeometry';
 import { SNAP_GRID, GRID_DOT_SIZE } from '../../../constants/layoutConstants';
 import { isGroupNode, isRecipeNode } from '../../../types/nodes';
 import type { CanvasNode } from '../../../types/nodes';

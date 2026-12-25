@@ -10,6 +10,15 @@ export const EPSILON = 1e-11;
 export const RATE_NUMERICAL_ZERO = 1e-12;
 export const RATE_ABSOLUTE_TOLERANCE = 1e-12;
 export const RATE_RELATIVE_TOLERANCE = 1e-9;
+export const TEMPERATURE_NUMERIC_TOLERANCE = 1e-6;
+export const TEMPERATURE_CONVERGENCE_TOLERANCE = 1e-6;
+export const TEMPERATURE_RANGE_TOLERANCE = 1e-6;
+export const RECIPE_TEMPERATURE_TOLERANCE = 0.01;
+export const AUTOCOMPLETE_OUTPUT_NOISE_RELATIVE_TOLERANCE = 1e-7;
+export const REFINEMENT_MIN_MACHINE_INCREASE = 1e-9;
+export const REFINEMENT_CAPACITY_PADDING = 1e-6;
+export const REFINEMENT_DEFICIT_ABSOLUTE_TOLERANCE = 1e-6;
+export const REFINEMENT_DEFICIT_RELATIVE_TOLERANCE = 1e-6;
 export const FLOW_STATUS_ABSOLUTE_TOLERANCE = 1e-6;
 export const FLOW_STATUS_RELATIVE_TOLERANCE = 1e-12;
 export const MACHINE_INTEGER_ABSOLUTE_TOLERANCE = 0;
@@ -84,7 +93,7 @@ export function isMachineCountNearInteger(value: number): boolean {
 }
 
 export function ceilMachineCount(value: number): number {
-  if (!Number.isFinite(value) || value <= RATE_NUMERICAL_ZERO) return 0;
+  if (!Number.isFinite(value) || value <= 0) return 0;
   const nearestInteger = Math.round(value);
   if (nearestInteger > 0 && Math.abs(value - nearestInteger) <= getMachineIntegerTolerance(value)) {
     return nearestInteger;

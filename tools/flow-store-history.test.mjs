@@ -2,15 +2,18 @@ import assert from 'node:assert/strict';
 import { after, beforeEach, test } from 'node:test';
 import 'fake-indexeddb/auto';
 import { createServer } from 'vite';
+import { fixtureIds, fixtureOverrides } from './synthetic-recipes.mjs';
 
 const viteServer = await createServer({
   configFile: false,
   root: process.cwd(),
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, hmr: false },
   appType: 'custom',
 });
 const lookup = await viteServer.ssrLoadModule('/src/data/lookup.ts');
 await lookup.initializeDatabase();
+const { makeDataOverrideId } = await viteServer.ssrLoadModule('/src/data/gameVersions.ts');
+lookup.rebuildActiveDatabase(fixtureOverrides(makeDataOverrideId));
 const { useFlowStore } = await viteServer.ssrLoadModule('/src/stores/useFlowStore.ts');
 const { useGlobalSettingsStore } = await viteServer.ssrLoadModule(
   '/src/stores/useGlobalSettingsStore.ts',
@@ -20,6 +23,7 @@ const idGenerator = await viteServer.ssrLoadModule('/src/utils/idGenerator.ts');
 const initialGlobalSettings = structuredClone(useGlobalSettingsStore.getState().settings);
 
 after(async () => {
+  lookup.rebuildActiveDatabase([]);
   await viteServer.close();
 });
 
@@ -77,7 +81,7 @@ test('versioned difficulty rules force ore nodes and Sandbox+ machine visibility
 test('save load graph and settings undo and redo as one history entry', () => {
   useFlowStore
     .getState()
-    .setNodesAndEdges([recipeNode('loaded-node', 'r_coal_drill_01', undefined, 40)], [], {
+    .setNodesAndEdges([recipeNode('loaded-node', fixtureIds.source, undefined, 40)], [], {
       recordHistory: false,
       resetHistory: true,
     });
@@ -184,9 +188,9 @@ function edge(id, source, target, data = {}) {
 function graph({ collapsed = false } = {}) {
   const nodes = [
     groupNode(),
-    recipeNode('source', 'r_item_spawner_01', 'group-1', 40),
-    recipeNode('internal-target', 'r_paper_mill_01', 'group-1', 280),
-    recipeNode('outside-target', 'r_paper_mill_01', undefined, 620),
+    recipeNode('source', fixtureIds.source, 'group-1', 40),
+    recipeNode('internal-target', fixtureIds.process, 'group-1', 280),
+    recipeNode('outside-target', fixtureIds.process, undefined, 620),
   ];
   const routes = {
     controlPoints: [{ x: 100, y: 120 }],

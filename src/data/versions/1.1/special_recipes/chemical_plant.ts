@@ -1,8 +1,7 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { clamp } from '../../../../utils/precision';
 
-export function computeChemicalPlantMultipliers(speedFactor: number, efficiencyFactor: number) {
+function computeChemicalPlantMultipliers(speedFactor: number, efficiencyFactor: number) {
   const clampedSpeed = clamp(speedFactor, 50, 200);
   const clampedEfficiency = clamp(efficiencyFactor, 80, 120);
 
@@ -41,14 +40,14 @@ export function computeChemicalPlantMultipliers(speedFactor: number, efficiencyF
   return { inputMultiplier, outputMultiplier, totalPowerMultiplier };
 }
 
-const baseRecipes: Recipe[] = [
+const baseRecipes: SpecialRecipe['base'][] = [
   {
     id: 'r_chemical_plant_01',
     name: 'Ammonia Production',
     machine_id: 'm_chemical_plant',
     cycle_time: 1,
     power_use: 100000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -87,7 +86,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 5,
     power_use: 1000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -126,7 +125,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 1,
     power_use: 500000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -165,7 +164,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 1,
     power_use: 500000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -199,7 +198,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 1,
     power_use: 500000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -265,7 +264,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 1,
     power_use: 100000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -305,7 +304,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 1,
     power_use: 100000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -339,7 +338,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 10,
     power_use: 250000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -379,7 +378,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 10,
     power_use: 250000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -419,7 +418,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 1,
     power_use: 1000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -459,7 +458,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 1,
     power_use: 1100000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -514,7 +513,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 1,
     power_use: 2000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -569,7 +568,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 1,
     power_use: 2500000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -624,7 +623,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 1,
     power_use: 1500000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -649,7 +648,7 @@ const baseRecipes: Recipe[] = [
       },
       {
         product_id: 'p_argon',
-        quantity: 70,
+        quantity: 18.6,
         port_ids: [
           'm_chemical_plant_port_2',
           'm_chemical_plant_port_3',
@@ -679,7 +678,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_chemical_plant',
     cycle_time: 1,
     power_use: 1500000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.72,
     inputs: [
       {
@@ -734,10 +733,8 @@ const baseRecipes: Recipe[] = [
   },
 ];
 
-export const chemical_plant_recipes: SpecialRecipe[] = baseRecipes.map((base) => ({
-  id: base.id,
-  name: base.name,
-  machine_id: base.machine_id,
+const chemical_plant_recipes: SpecialRecipe[] = baseRecipes.map((base) => ({
+  base,
   settings: {
     speed_factor: {
       type: 'number',
@@ -763,7 +760,8 @@ export const chemical_plant_recipes: SpecialRecipe[] = baseRecipes.map((base) =>
       efficiency_factor: 120,
     },
   ],
-  compute: (settings) => {
+  compute: (context, resolvedBase) => {
+    const settings = context.settings;
     const speed = (settings.speed_factor as number) ?? 100;
     const efficiency = (settings.efficiency_factor as number) ?? 100;
 
@@ -771,16 +769,19 @@ export const chemical_plant_recipes: SpecialRecipe[] = baseRecipes.map((base) =>
       computeChemicalPlantMultipliers(speed, efficiency);
 
     return {
-      ...base,
-      power_use: base.power_use * totalPowerMultiplier,
-      inputs: base.inputs.map((inp) => ({
+      power_use: resolvedBase.power_use * totalPowerMultiplier,
+      inputs: resolvedBase.inputs.map((inp) => ({
         ...inp,
         quantity: inp.quantity * inputMultiplier,
       })),
-      outputs: base.outputs.map((out) => ({
+      outputs: resolvedBase.outputs.map((out) => ({
         ...out,
         quantity: out.quantity * outputMultiplier,
       })),
     };
   },
 }));
+
+export { chemical_plant_recipes };
+
+export { computeChemicalPlantMultipliers };

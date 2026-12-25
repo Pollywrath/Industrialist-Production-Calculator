@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SelectSettingDefinition, SpecialRecipe } from '../../../../types/specialRecipes';
 
 interface Booster {
@@ -73,73 +72,6 @@ interface CycleTotals {
   fluidConsumptionHundredths: number;
   itemConsumptionHundredths: number;
 }
-
-interface LegacyRecipeDefinition {
-  id: string;
-  name: string;
-  fluidBooster?: FluidBoosterId;
-  itemBooster?: ItemBoosterId;
-}
-
-const LEGACY_RECIPES: LegacyRecipeDefinition[] = [
-  {
-    id: 'r_natural_gas_well_02',
-    name: 'Raw Gas /w Nitrogen',
-    fluidBooster: 'p_nitrogen',
-  },
-  {
-    id: 'r_natural_gas_well_03',
-    name: 'Raw Gas /w Pressurized N2',
-    fluidBooster: 'p_pressurized_nitrogen',
-  },
-  {
-    id: 'r_natural_gas_well_04',
-    name: 'Raw Gas /w Machine Oil',
-    fluidBooster: 'p_machine_oil',
-  },
-  { id: 'r_natural_gas_well_05', name: 'Raw Gas /w Sand', itemBooster: 'p_sand' },
-  {
-    id: 'r_natural_gas_well_06',
-    name: 'Raw Gas /w Aggregate',
-    itemBooster: 'p_aggregate',
-  },
-  {
-    id: 'r_natural_gas_well_07',
-    name: 'Raw Gas /w N2 + Sand',
-    fluidBooster: 'p_nitrogen',
-    itemBooster: 'p_sand',
-  },
-  {
-    id: 'r_natural_gas_well_08',
-    name: 'Raw Gas /w Pressurized N2 + Sand',
-    fluidBooster: 'p_pressurized_nitrogen',
-    itemBooster: 'p_sand',
-  },
-  {
-    id: 'r_natural_gas_well_09',
-    name: 'Raw Gas /w Machine Oil + Sand',
-    fluidBooster: 'p_machine_oil',
-    itemBooster: 'p_sand',
-  },
-  {
-    id: 'r_natural_gas_well_10',
-    name: 'Raw Gas /w N2 + Aggregate',
-    fluidBooster: 'p_nitrogen',
-    itemBooster: 'p_aggregate',
-  },
-  {
-    id: 'r_natural_gas_well_11',
-    name: 'Raw Gas /w Pressurized N2 + Aggregate',
-    fluidBooster: 'p_pressurized_nitrogen',
-    itemBooster: 'p_aggregate',
-  },
-  {
-    id: 'r_natural_gas_well_12',
-    name: 'Raw Gas /w Machine Oil + Aggregate',
-    fluidBooster: 'p_machine_oil',
-    itemBooster: 'p_aggregate',
-  },
-];
 
 function isFluidBoosterId(value: unknown): value is FluidBoosterId {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(FLUID_BOOSTERS, value);
@@ -401,6 +333,7 @@ function getNaturalGasWellSettings(
     fluid_input_per_second: {
       type: 'number' as const,
       label: 'Fluid Booster Flow Rate (/s; may differ from displayed consumption)',
+      visibleWhen: (settings: Record<string, unknown>) => isFluidBoosterId(settings.fluid_booster),
       default: defaultFluid ? FLUID_BOOSTERS[defaultFluid].inputQuantity : 0,
       min: 0,
       step: 0.01,
@@ -411,6 +344,7 @@ function getNaturalGasWellSettings(
     item_input_per_second: {
       type: 'number' as const,
       label: 'Item Booster Flow Rate (/s; may differ from displayed consumption)',
+      visibleWhen: (settings: Record<string, unknown>) => isItemBoosterId(settings.item_booster),
       default: defaultItem ? ITEM_BOOSTERS[defaultItem].inputQuantity : 0,
       min: 0,
       step: 0.01,
@@ -420,37 +354,36 @@ function getNaturalGasWellSettings(
   };
 }
 
-const LEGACY_RECIPE_DEFAULTS = LEGACY_RECIPES.map((definition) => ({
-  ...definition,
-  defaultSettings: {
-    fluid_booster: definition.fluidBooster ?? '',
-    fluid_input_per_second: definition.fluidBooster
-      ? FLUID_BOOSTERS[definition.fluidBooster].inputQuantity
-      : 0,
-    item_booster: definition.itemBooster ?? '',
-    item_input_per_second: definition.itemBooster
-      ? ITEM_BOOSTERS[definition.itemBooster].inputQuantity
-      : 0,
-  },
-}));
-
 const INPUT_RATE_SCALE = 100;
 
-const naturalGasWell: SpecialRecipe = {
+const naturalGasWellBase: SpecialRecipe['base'] = {
   id: 'r_natural_gas_well_01',
   name: 'Raw Gas',
   machine_id: 'm_natural_gas_well',
+  cycle_time: 1,
+  power_use: 45000,
+  power_type: 'MV',
+  pollution: 0.432,
+  inputs: [],
+  outputs: [
+    {
+      product_id: 'p_raw_gas',
+      quantity: 30,
+      temperature: 18,
+      port_ids: ['m_natural_gas_well_port_4', 'm_natural_gas_well_port_3'],
+    },
+  ],
+};
+
+const naturalGasWell: SpecialRecipe = {
+  base: naturalGasWellBase,
   description:
     'Booster inputs carry over until a full dose is available; the base well runs while boosters wait. When both are active, their output and power multipliers multiply. Sand halves the fluid requirement while active.',
-  compatibilityAliases: LEGACY_RECIPE_DEFAULTS.map(({ id, name, defaultSettings }) => ({
-    id,
-    name,
-    defaultSettings,
-  })),
   potentialInputs: [...Object.keys(FLUID_BOOSTERS), ...Object.keys(ITEM_BOOSTERS)],
   potentialOutputs: ['p_raw_gas'],
   settings: getNaturalGasWellSettings('', ''),
-  compute: (settings): Recipe => {
+  compute: (context) => {
+    const settings = context.settings;
     const options: NaturalGasWellOptions = {
       fluidBooster: isFluidBoosterId(settings.fluid_booster) ? settings.fluid_booster : '',
       fluidInputPerSecond: getInputRate(settings.fluid_input_per_second),
@@ -506,12 +439,10 @@ const naturalGasWell: SpecialRecipe = {
       .join(' + ');
 
     return {
-      id: 'r_natural_gas_well_01',
       name: boosterName ? `Raw Gas /w ${boosterName}` : 'Raw Gas',
-      machine_id: 'm_natural_gas_well',
       cycle_time: 1,
       power_use: 45000 * metrics.powerMultiplier,
-      power_type: 'MV',
+      power_type: 'MV' as const,
       pollution: 0.432,
       inputs,
       outputs: [
@@ -526,4 +457,6 @@ const naturalGasWell: SpecialRecipe = {
   },
 };
 
-export const natural_gas_well = naturalGasWell;
+const r_natural_gas_well_01 = naturalGasWell;
+
+export { r_natural_gas_well_01 };

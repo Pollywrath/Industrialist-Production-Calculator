@@ -43,6 +43,7 @@ import {
   updateRecipeNodeToVersion,
 } from '../../../../utils/recipeNodeVersion';
 import { needsRecipeNodeWarningBackground } from '../../../../utils/recipeNodeWarning';
+import { machineIdFromRecipeId } from '../../../../utils/idGenerator';
 
 export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
   const isEditorOpen = useUIStore((s) => s.nodeEditorOpenId === id);
@@ -73,9 +74,11 @@ export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
   const currentGraphVersion = useFlowStore((s) => s.graphVersion);
   const hasFreshSolveSnapshot =
     flowResultGraphVersion === currentGraphVersion && flowResultDataDbVersion === dbVersion;
-  const recipe = hasFreshSolveSnapshot
-    ? (committedRecipe ?? liveRecipe)
-    : (liveRecipe ?? committedRecipe);
+  const recipe = !liveRecipe
+    ? undefined
+    : hasFreshSolveSnapshot
+      ? (committedRecipe ?? liveRecipe)
+      : liveRecipe;
 
   const inputTempsMap = useFlowResultStore((s) => s.inputTemps[id]);
   let receivedTemp: number | null = null;
@@ -86,8 +89,8 @@ export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
     receivedTemp = recipe.runtime.hxTemp;
   } else {
     const sr = recipe ? getSpecialRecipe(recipe.id, data.gameVersion) : null;
-    if (recipe && sr && sr.inputTemperatureSettings) {
-      const tempInputIndices = Object.keys(sr.inputTemperatureSettings).map(Number);
+    if (recipe && sr?.thermal?.inlets) {
+      const tempInputIndices = Object.keys(sr.thermal.inlets).map(Number);
       if (tempInputIndices.length > 0) {
         const firstIndex = tempInputIndices[0];
         const tempVal = inputTempsMap?.[firstIndex];
@@ -98,19 +101,23 @@ export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
     }
   }
 
-  const leftHandles = data.inputOrder
-    ? data.inputOrder.map((idx) => ({ side: 'input' as const, index: idx }))
-    : Array.from({ length: recipe?.inputs.length || 0 }, (_, i) => ({
-        side: 'input' as const,
-        index: i,
-      }));
-
-  const rightHandles = data.outputOrder
-    ? data.outputOrder.map((idx) => ({ side: 'output' as const, index: idx }))
-    : Array.from({ length: recipe?.outputs.length || 0 }, (_, i) => ({
-        side: 'output' as const,
-        index: i,
-      }));
+  const orderedIndices = (order: number[] | undefined, count: number) => {
+    const indices = Array.from({ length: count }, (_, index) => index);
+    const validOrder = order?.filter((index) => index >= 0 && index < count);
+    return validOrder
+      ? [...validOrder, ...indices.filter((index) => !validOrder.includes(index))]
+      : indices;
+  };
+  const leftHandles = orderedIndices(data.inputOrder, recipe?.inputs.length ?? 0).map((index) => ({
+    side: 'input' as const,
+    index,
+  }));
+  const rightHandles = orderedIndices(data.outputOrder, recipe?.outputs.length ?? 0).map(
+    (index) => ({
+      side: 'output' as const,
+      index,
+    }),
+  );
 
   const leftCount = leftHandles.length;
   const rightCount = rightHandles.length;
@@ -144,7 +151,11 @@ export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
       >
         <RecipeNodeInfo
           recipe={recipe}
-          machineName={recipe ? getMachineName(recipe.machine_id, data.gameVersion) : '\u2014'}
+          recipeId={data.recipeId}
+          machineName={getMachineName(
+            recipe?.machine_id ?? machineIdFromRecipeId(data.recipeId),
+            data.gameVersion,
+          )}
           machineCount={data.machineCount}
           machineTier={recipe ? getMachine(recipe.machine_id, data.gameVersion)?.tier : 1}
           onOpenEditor={() => {
@@ -158,6 +169,7 @@ export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
           currentGameVersion={currentGameVersion}
           canUpdateVersion={needsManualVersionUpdate}
           needsVersionMigration={needsManualVersionUpdate}
+          canOpenEditor={!!liveRecipe}
           onUpdateVersion={() => updateRecipeNodeToVersion(id, currentGameVersion)}
         />
         <RecipeNodeIO
@@ -170,10 +182,10 @@ export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
       </div>
 
       {isEditorOpen &&
-        recipe &&
+        liveRecipe &&
         (NodeEditor ? (
           React.createElement(NodeEditor, {
-            recipe: recipe,
+            recipe: liveRecipe,
             initialData: data,
             nodeId: id,
             onClose: () => setIsEditorOpen(false),
@@ -183,7 +195,7 @@ export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
             fallback={<LoadingScreen title="Recipe settings" subtitle="Loading settings…" />}
           >
             <LazyNodeEditor
-              recipe={recipe}
+              recipe={liveRecipe}
               initialData={data}
               nodeId={id}
               onClose={() => setIsEditorOpen(false)}

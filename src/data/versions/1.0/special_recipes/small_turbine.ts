@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { clamp } from '../../../../utils/precision';
 
@@ -31,6 +30,42 @@ const getInterpolated = (temp: number) => {
   return { power: lastRange[1], rpm: lastRange[2] };
 };
 
+const getComputedValues = (temperature: number) => {
+  const interpolated = getInterpolated(temperature);
+  const targetPower = interpolated.power;
+  const targetRPM = Math.max(1, interpolated.rpm);
+  const powerPerTick = (targetPower * (targetRPM + 1)) / targetRPM + targetPower;
+  const actualPowerOutput = Math.floor(powerPerTick * 33 * 0.25);
+  const waterOutputTemp = clamp(temperature / 3, 40, 99);
+
+  return { actualPowerOutput, waterOutputTemp };
+};
+
+const r_small_turbine_01Base: SpecialRecipe['base'] = {
+  id: 'r_small_turbine_01',
+  name: 'Steam Power + Water',
+  machine_id: 'm_small_turbine',
+  cycle_time: 1,
+  power_use: -128716,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_steam',
+      quantity: 18,
+      port_ids: ['m_small_turbine_port_2'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_water',
+      quantity: 0.6,
+      temperature: 99,
+      port_ids: ['m_small_turbine_port_3'],
+    },
+  ],
+};
+
 const settingDefinitions = {
   steam_temp: {
     type: 'number' as const,
@@ -40,42 +75,23 @@ const settingDefinitions = {
   },
 };
 
-const inputTemperatureSettings = {
+const thermalInlets = {
   0: 'steam_temp',
 };
 
-const getComputedValues = (settings: Record<string, unknown>) => {
-  const temp = (settings.steam_temp as number) ?? 400;
-  const interpolated = getInterpolated(temp);
-  const targetPower = interpolated.power;
-  const targetRPM = Math.max(1, interpolated.rpm);
-  const powerPerTick = (targetPower * (targetRPM + 1)) / targetRPM + targetPower;
-  const actualPowerOutput = Math.floor(powerPerTick * 33 * 0.25);
-  const waterOutputTemp = clamp(temp / 3, 40, 99);
+const r_small_turbine_01: SpecialRecipe = {
+  base: r_small_turbine_01Base,
 
-  return { actualPowerOutput, waterOutputTemp };
-};
-
-export const small_turbine_01: SpecialRecipe = {
-  id: 'r_small_turbine_01',
-  name: 'Steam Power + Water',
-  machine_id: 'm_small_turbine',
   description:
     'Converts a steam into power and water. Uses 1/5 of the Steam of Large Turbine but is 25% more efficient',
   settings: settingDefinitions,
-  inputTemperatureSettings,
-  compute: (settings) => {
-    const { actualPowerOutput, waterOutputTemp } = getComputedValues(settings);
+  thermal: { inlets: thermalInlets },
+  compute: (context) => {
+    const { actualPowerOutput, waterOutputTemp } = getComputedValues(context.temperatures[0]);
 
-    const recipe: Recipe = {
-      id: 'r_small_turbine_01',
-      name: 'Steam Power + Water',
-      machine_id: 'm_small_turbine',
-      cycle_time: 1,
+    const recipe = {
       power_use: -actualPowerOutput,
-      power_type: 'MV',
-      pollution: 0,
-      inputs: [{ product_id: 'p_steam', quantity: 18, port_ids: ['m_small_turbine_port_2'] }],
+
       outputs: [
         {
           product_id: 'p_water',
@@ -89,3 +105,5 @@ export const small_turbine_01: SpecialRecipe = {
     return recipe;
   },
 };
+
+export { r_small_turbine_01 };

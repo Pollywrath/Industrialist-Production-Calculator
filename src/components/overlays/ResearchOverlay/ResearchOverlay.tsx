@@ -1,6 +1,6 @@
+import { dismissOnBackdropPointerDown } from '../../shared/overlayBackdrop';
 import {
   Fragment,
-  useCallback,
   useEffect,
   useRef,
   useState,
@@ -1361,29 +1361,30 @@ function ResearchOverlayModal() {
   const projectionEndX = projectionToX(projectionWindowEnd);
   const projectionEndY = projectionToY(projectionEndRp);
 
-  const zoomProjectionTime = useCallback(
-    (factor: number, anchor = 0.5) => {
-      const currentStart = projectionWindowStart;
-      const currentEnd = projectionWindowEnd;
-      const currentSpan = currentEnd - currentStart;
-      const nextSpan = Math.max(
-        Math.min(projectionFullTime, 0.001),
-        Math.min(projectionFullTime, currentSpan * factor),
-      );
-      const anchorTime = currentStart + currentSpan * anchor;
-      const nextStart = Math.max(
-        0,
-        Math.min(anchorTime - nextSpan * anchor, projectionFullTime - nextSpan),
-      );
-      setProjectionTimeWindow({
-        start: nextStart,
-        end: nextStart + nextSpan,
-        projectionKey: projectionStateKey,
-      });
-      setInspectedProjection(null);
-    },
-    [projectionFullTime, projectionStateKey, projectionWindowEnd, projectionWindowStart],
-  );
+  const zoomProjectionTime = (factor: number, anchor = 0.5) => {
+    const currentStart = projectionWindowStart;
+    const currentEnd = projectionWindowEnd;
+    const currentSpan = currentEnd - currentStart;
+    const nextSpan = Math.max(
+      Math.min(projectionFullTime, 0.001),
+      Math.min(projectionFullTime, currentSpan * factor),
+    );
+    const anchorTime = currentStart + currentSpan * anchor;
+    const nextStart = Math.max(
+      0,
+      Math.min(anchorTime - nextSpan * anchor, projectionFullTime - nextSpan),
+    );
+    setProjectionTimeWindow({
+      start: nextStart,
+      end: nextStart + nextSpan,
+      projectionKey: projectionStateKey,
+    });
+    setInspectedProjection(null);
+  };
+  const zoomProjectionTimeRef = useRef(zoomProjectionTime);
+  useEffect(() => {
+    zoomProjectionTimeRef.current = zoomProjectionTime;
+  });
 
   const handleProjectionPointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
     if (event.button !== 0) return;
@@ -1491,12 +1492,12 @@ function ResearchOverlayModal() {
         0,
         Math.min((svgX - projectionPlot.left) / (projectionPlot.right - projectionPlot.left), 1),
       );
-      zoomProjectionTime(event.deltaY < 0 ? 0.8 : 1.25, anchor);
+      zoomProjectionTimeRef.current(event.deltaY < 0 ? 0.8 : 1.25, anchor);
     };
 
     chart.addEventListener('wheel', handleWheel, { passive: false });
     return () => chart.removeEventListener('wheel', handleWheel);
-  }, [hasResearchProjection, projectionPlot.left, projectionPlot.right, zoomProjectionTime]);
+  }, [hasResearchProjection, projectionPlot.left, projectionPlot.right]);
 
   const handleUnlock = () => {
     if (!selectedResearch || !canToggleSelected) {
@@ -1530,7 +1531,10 @@ function ResearchOverlayModal() {
   };
 
   return createPortal(
-    <div className={styles['research-overlay']} onClick={handleCloseResearchOverlay}>
+    <div
+      className={styles['research-overlay']}
+      onPointerDown={(event) => dismissOnBackdropPointerDown(event, handleCloseResearchOverlay)}
+    >
       <div className={styles['research-modal']} onClick={(event) => event.stopPropagation()}>
         <div className={styles['research-header']}>
           <div className={styles['research-title']}>

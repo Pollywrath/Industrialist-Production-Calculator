@@ -4,10 +4,6 @@ import type {
   SettingDefinition,
   SpecialRecipe,
 } from '../types/specialRecipes';
-import recipesV10 from './versions/1.0/recipes.json';
-import machinesV10 from './versions/1.0/machines.json';
-import productsV10 from './versions/1.0/products.json';
-import researchesV10 from './versions/1.0/researches.json';
 import {
   getAllSpecialRecipes,
   getAllSpecialRecipeCompatibilityAliases,
@@ -19,6 +15,7 @@ import {
 } from './registry';
 import {
   GAME_VERSIONS,
+  ROOT_GAME_VERSION,
   getGameVersionLineage,
   makeDataOverrideId,
   parseDataOverrideId,
@@ -76,7 +73,7 @@ for (const [path, rawLayer] of Object.entries(versionDiffModules)) {
   if (!match) continue;
 
   const [, version, category] = match;
-  if (version === '1.0' || !GAME_VERSIONS.some((entry) => entry.id === version)) continue;
+  if (!GAME_VERSIONS.some((entry) => entry.id === version)) continue;
 
   const versionDiff = (versionDiffs[version] ??= emptyVersionDiff());
   switch (category) {
@@ -132,7 +129,7 @@ function getVersionDatabase(version: GameVersion = activeGameVersion()): Version
 function getLayer<T extends { id: string }>(
   category: keyof Pick<RawVersionDiff, 'products' | 'machines' | 'recipes' | 'researches'>,
 ): VersionedLayer<T>[] {
-  return GAME_VERSIONS.filter((version) => version.id !== '1.0').map((version) => {
+  return GAME_VERSIONS.filter((version) => version.id !== ROOT_GAME_VERSION).map((version) => {
     const change = versionDiffs[version.id]?.[category] as unknown as
       | { upserts: T[]; deletedIds: string[] }
       | undefined;
@@ -204,6 +201,7 @@ function normalizeSettings(
   schema: Record<string, SettingDefinition>,
   productMap: Map<string, Product>,
   globalSettings?: Record<string, unknown>,
+  context: { temperatures?: Record<number, number>; helpers?: RecipeComputeHelpers } = {},
 ): Record<string, unknown> {
   const normalized: Record<string, unknown> = { ...settings };
   let hasChanges = false;
@@ -237,7 +235,13 @@ function normalizeSettings(
         }
       } else {
         let clampedValue = numValue;
-        const configuredMax = def.getMax?.(normalized, globalSettings);
+        const configuredMax = def.getMax?.(normalized, globalSettings, {
+          temperatures: context.temperatures ?? {},
+          helpers: context.helpers ?? {
+            resolveProduct: () => '',
+            hasConnection: () => false,
+          },
+        });
         const maxValue =
           configuredMax !== undefined && Number.isFinite(configuredMax) ? configuredMax : def.max;
         if (def.min !== undefined && clampedValue < def.min) {
@@ -323,6 +327,117 @@ function normalizeOverrideRows(
   });
 }
 
+function resolveSpecialRecipeData(
+  specialRecipe: SpecialRecipe,
+  settings: Record<string, unknown>,
+  helpers: RecipeComputeHelpers,
+  version: GameVersion,
+  sourceProducts: Product[],
+  productMap: Map<string, Product>,
+  inputTemperatures?: Record<number, number>,
+  resolvedMetadata?: Pick<Recipe, 'potential_inputs' | 'potential_outputs'>,
+): Recipe {
+  const previousContext = currentVersionContext;
+  currentVersionContext = version;
+  try {
+    const getTemperatures = (values: Record<string, unknown>) => {
+      const result: Record<number, number> = {};
+      for (const [indexText, key] of Object.entries(specialRecipe.thermal?.inlets ?? {})) {
+        const index = Number(indexText);
+        const connected = helpers.hasConnection('input', index)
+          ? inputTemperatures?.[index]
+          : undefined;
+        const temperature = connected ?? values[key];
+        if (typeof temperature === 'number' && Number.isFinite(temperature))
+          result[index] = temperature;
+      }
+      return result;
+    };
+    const temperaturesBeforeNormalization = getTemperatures(settings);
+    const resolvedSettings = normalizeSettings(
+      settings,
+      specialRecipe.settings,
+      productMap,
+      helpers.globalSettings,
+      {
+        temperatures: temperaturesBeforeNormalization,
+        helpers,
+      },
+    );
+    const temperatures =
+      resolvedSettings === settings
+        ? temperaturesBeforeNormalization
+        : getTemperatures(resolvedSettings);
+    const overrides = specialRecipe.compute?.(
+      { settings: resolvedSettings, temperatures, helpers },
+      specialRecipe.base,
+    );
+    const data = { ...specialRecipe.base, ...overrides };
+    return {
+      ...data,
+      inputs: data.inputs.map((input) => ({
+        ...input,
+        ...(input.port_ids ? { port_ids: [...input.port_ids] } : {}),
+        ...(input.flowDependencies
+          ? { flowDependencies: input.flowDependencies.map((dependency) => ({ ...dependency })) }
+          : {}),
+      })),
+      outputs: data.outputs.map((output) => ({
+        ...output,
+        ...(output.port_ids ? { port_ids: [...output.port_ids] } : {}),
+      })),
+      ...(data.powerEffects
+        ? { powerEffects: data.powerEffects.map((effect) => ({ ...effect })) }
+        : {}),
+      ...(data.powerAccountingEffects
+        ? { powerAccountingEffects: data.powerAccountingEffects.map((effect) => ({ ...effect })) }
+        : {}),
+      ...(data.runtime ? { runtime: { ...data.runtime } } : {}),
+      id: specialRecipe.base.id,
+      machine_id: specialRecipe.base.machine_id,
+      name: overrides?.name || specialRecipe.base.name,
+      version: specialRecipe.version ?? version,
+      potential_outputs: resolvedMetadata
+        ? resolvedMetadata.potential_outputs?.slice()
+        : getSpecialPotentialProducts(specialRecipe, 'output', sourceProducts),
+      potential_inputs: resolvedMetadata
+        ? resolvedMetadata.potential_inputs?.slice()
+        : getSpecialPotentialProducts(specialRecipe, 'input', sourceProducts),
+      isSellTrash: !!specialRecipe.isSellTrash,
+    };
+  } finally {
+    currentVersionContext = previousContext;
+  }
+}
+
+export function computeSpecialRecipeWithSettings(
+  specialRecipe: SpecialRecipe,
+  settings: Record<string, unknown>,
+  version: GameVersion,
+  options?: { globalSettings?: Record<string, unknown>; flowRatesResolved?: boolean },
+): Recipe {
+  const globalSettings = {
+    ...(options?.globalSettings ?? useGlobalSettingsStore.getState().settings),
+    gameVersion: version,
+  };
+  const helpers: RecipeComputeHelpers = {
+    globalSettings,
+    resolveProduct: () => '',
+    hasConnection: () => false,
+    flowRatesResolved: options?.flowRatesResolved ?? false,
+    ...(options?.flowRatesResolved ? { getFlowRate: () => 0 } : {}),
+    machineCount: 1,
+  };
+  const database = getVersionDatabase(version);
+  return resolveSpecialRecipeData(
+    specialRecipe,
+    settings,
+    helpers,
+    version,
+    database.products,
+    database.productMap,
+  );
+}
 function createDefaultSpecialRecipeRows(
   version: GameVersion,
   getSpecialRecipes: (version: GameVersion) => SpecialRecipe[] = getAllSpecialRecipes,
@@ -335,8 +450,8 @@ function createDefaultSpecialRecipeRows(
       },
       {} as Record<string, unknown>,
     );
-    const recipe = specialRecipe.compute(defaults);
-    recipe.version = specialRecipe.version ?? '1.0';
+    const recipe = computeSpecialRecipeWithSettings(specialRecipe, defaults, version);
+    recipe.version = specialRecipe.version ?? ROOT_GAME_VERSION;
     recipe.potential_outputs = getSpecialPotentialProducts(
       specialRecipe,
       'output',
@@ -356,6 +471,18 @@ export function getStaticProducts(version: GameVersion): Product[] {
     'product',
     version,
   );
+}
+
+const staticProductMaps = new Map<GameVersion, Map<string, Product>>();
+
+export function getStaticProduct(id: string, version: GameVersion): Product | undefined {
+  if (defaultProducts.length === 0) return undefined;
+  let productMap = staticProductMaps.get(version);
+  if (!productMap) {
+    productMap = new Map(getStaticProducts(version).map((product) => [product.id, product]));
+    staticProductMaps.set(version, productMap);
+  }
+  return productMap.get(id);
 }
 
 export function getStaticMachines(version: GameVersion): Machine[] {
@@ -388,11 +515,12 @@ export function getStaticResearches(version: GameVersion): Research[] {
 
 export function getStaticRecipes(version: GameVersion): Recipe[] {
   const staticSpecialRecipes = getAllStaticSpecialRecipes(version);
-  const staticSpecialRecipeIds = new Set(staticSpecialRecipes.map((recipe) => recipe.id));
+  const staticSpecialRecipeIds = new Set(staticSpecialRecipes.map((recipe) => recipe.base.id));
   const recipeBaseline = [
     ...defaultRecipes.filter(
       (recipe) =>
-        !getStaticSpecialRecipe(recipe.id, '1.0') && !staticSpecialRecipeIds.has(recipe.id),
+        !getStaticSpecialRecipe(recipe.id, ROOT_GAME_VERSION) &&
+        !staticSpecialRecipeIds.has(recipe.id),
     ),
     ...createDefaultSpecialRecipeRows(version, () => staticSpecialRecipes),
   ];
@@ -488,7 +616,7 @@ export function getDeletedEntityIds(
         : category === 'recipe'
           ? 'recipes'
           : 'researches';
-  for (const layerVersion of getGameVersionLineage(version)) {
+  for (const layerVersion of getGameVersionLineage(version).slice(1)) {
     const layer = versionDiffs[layerVersion]?.[layerCategory];
     for (const id of layer?.deletedIds ?? []) ids.add(id);
   }
@@ -565,14 +693,15 @@ function buildVersionDatabase(
   versionDatabases.set(version, database);
 
   const compatibilityAliases = getAllSpecialRecipeCompatibilityAliases(version);
-  const compatibilityAliasIds = new Set(compatibilityAliases.map((recipe) => recipe.id));
+  const compatibilityAliasIds = new Set(compatibilityAliases.map((recipe) => recipe.base.id));
   const specialRecipeIds = new Set([
-    ...getAllSpecialRecipes(version).map((recipe) => recipe.id),
+    ...getAllSpecialRecipes(version).map((recipe) => recipe.base.id),
     ...compatibilityAliasIds,
   ]);
   const recipeBaseline = [
     ...defaultRecipes.filter(
-      (recipe) => !getSpecialRecipe(recipe.id, '1.0') && !specialRecipeIds.has(recipe.id),
+      (recipe) =>
+        !getSpecialRecipe(recipe.id, ROOT_GAME_VERSION) && !specialRecipeIds.has(recipe.id),
     ),
     ...createDefaultSpecialRecipeRows(version),
   ];
@@ -609,12 +738,12 @@ function buildVersionDatabase(
       },
       {} as Record<string, unknown>,
     );
-    const recipe = alias.compute(defaults);
+    const recipe = computeSpecialRecipeWithSettings(alias, defaults, version);
     recipe.version = alias.version ?? version;
     recipe.potential_outputs = getSpecialPotentialProducts(alias, 'output', products);
     recipe.potential_inputs = getSpecialPotentialProducts(alias, 'input', products);
     recipe.isSellTrash = !!alias.isSellTrash;
-    database.recipeMap.set(alias.id, recipe);
+    database.recipeMap.set(alias.base.id, recipe);
   }
 
   for (const virtualMachine of buildVirtualModularMachines(machines, version)) {
@@ -656,14 +785,19 @@ export function initializeDatabase(): Promise<void> {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    defaultRecipes = (recipesV10 as { upserts: Record<string, unknown>[] }).upserts.map(
-      (recipe) => migrateLegacyRecipePowerData(recipe) as unknown as Recipe,
+    const rootData = versionDiffs[ROOT_GAME_VERSION];
+    if (!rootData) throw new Error(`[Game Data] Missing root data for ${ROOT_GAME_VERSION}.`);
+    defaultRecipes = rootData.recipes.upserts.map(
+      (recipe) =>
+        migrateLegacyRecipePowerData(
+          recipe as unknown as Record<string, unknown>,
+        ) as unknown as Recipe,
     );
-    defaultMachines = (machinesV10 as { upserts: Machine[] }).upserts.map((machine) => {
+    defaultMachines = rootData.machines.upserts.map((machine) => {
       const rawCost = machine.cost as unknown;
       return {
         ...machine,
-        version: '1.0',
+        version: ROOT_GAME_VERSION,
         cost:
           typeof rawCost === 'string' && rawCost.toLowerCase() === 'infinity'
             ? Infinity
@@ -671,9 +805,9 @@ export function initializeDatabase(): Promise<void> {
       };
     });
     defaultProducts = [
-      ...(productsV10 as { upserts: Product[] }).upserts.map((product) => ({
+      ...rootData.products.upserts.map((product) => ({
         ...product,
-        version: '1.0' as const,
+        version: ROOT_GAME_VERSION,
       })),
       {
         id: 'any_fluid',
@@ -681,7 +815,7 @@ export function initializeDatabase(): Promise<void> {
         sell_price: 0,
         rp_multiplier: 0,
         type: 'Fluid',
-        version: '1.0',
+        version: ROOT_GAME_VERSION,
       },
       {
         id: 'any_item',
@@ -689,18 +823,18 @@ export function initializeDatabase(): Promise<void> {
         sell_price: 0,
         rp_multiplier: 0,
         type: 'Item',
-        version: '1.0',
+        version: ROOT_GAME_VERSION,
       },
     ];
-    defaultResearches = (researchesV10 as { upserts: Research[] }).upserts.map((research) => ({
+    defaultResearches = rootData.researches.upserts.map((research) => ({
       ...research,
-      version: '1.0',
+      version: ROOT_GAME_VERSION,
     }));
     products = defaultProducts;
     machines = defaultMachines;
     defaultRecipes = [
-      ...defaultRecipes.map((recipe) => ({ ...recipe, version: '1.0' as const })),
-      ...createDefaultSpecialRecipeRows('1.0'),
+      ...defaultRecipes.map((recipe) => ({ ...recipe, version: ROOT_GAME_VERSION })),
+      ...createDefaultSpecialRecipeRows(ROOT_GAME_VERSION),
     ];
 
     if (import.meta.env.DEV) {
@@ -713,7 +847,7 @@ export function initializeDatabase(): Promise<void> {
       );
       if (!validation.valid) {
         console.error(
-          '[Data Validator] Built-in V1.0 database contains schema violations.',
+          `[Data Validator] Built-in ${ROOT_GAME_VERSION} database contains schema violations.`,
           validation,
         );
       }
@@ -806,12 +940,6 @@ export function resolveActiveRecipe(
       ...defaultSettings,
       ...(nodeSettings || {}),
     };
-    nodeSettings = normalizeSettings(
-      nodeSettings,
-      sr.settings,
-      database.productMap,
-      globalSettings,
-    );
     const activeHelpers =
       helpers ??
       (() => {
@@ -824,6 +952,7 @@ export function resolveActiveRecipe(
         const resolutionContext = createGraphResolutionContext(recipeNodes, recipeEdges);
         const fallbackHelpers = nodeId ? resolutionContext.createHelpers(nodeId) : null;
         return {
+          globalSettings,
           flowRatesResolved: true,
           machineCount: isRecipeNode(candidateNode) ? (candidateNode.data.machineCount ?? 1) : 1,
           resolveProduct: (side: 'input' | 'output', index: number) => {
@@ -855,55 +984,22 @@ export function resolveActiveRecipe(
         };
       })();
 
-    let resolvedSettings = nodeSettings;
-    if (nodeId && sr.inputTemperatureSettings) {
-      let hasOverrides = false;
-      const overrides: Record<string, unknown> = {};
-      const storeInputTemps = options?.suppressStoreTemperatureOverrides
-        ? undefined
-        : useFlowResultStore.getState().inputTemps[nodeId];
-      const inputTempsMap = options?.temperatureInputOverrides ?? storeInputTemps;
-
-      for (const [inpIdxStr, settingKey] of Object.entries(sr.inputTemperatureSettings)) {
-        const inpIdx = Number(inpIdxStr);
-        if (
-          activeHelpers.hasConnection('input', inpIdx) &&
-          inputTempsMap &&
-          inputTempsMap[inpIdx] !== undefined
-        ) {
-          overrides[settingKey] = inputTempsMap[inpIdx];
-          hasOverrides = true;
-        }
-      }
-
-      if (hasOverrides) {
-        resolvedSettings = {
-          ...nodeSettings,
-          ...overrides,
-        };
-      }
-    }
-    resolvedSettings = normalizeSettings(
-      resolvedSettings,
-      sr.settings,
+    const storeInputTemps = options?.suppressStoreTemperatureOverrides
+      ? undefined
+      : nodeId
+        ? useFlowResultStore.getState().inputTemps[nodeId]
+        : undefined;
+    const inputTempsMap = options?.temperatureInputOverrides ?? storeInputTemps;
+    return resolveSpecialRecipeData(
+      sr,
+      nodeSettings,
+      { ...activeHelpers, globalSettings },
+      version,
+      database.products,
       database.productMap,
-      globalSettings,
+      inputTempsMap,
+      recipe,
     );
-
-    const previousContext = currentVersionContext;
-    currentVersionContext = version;
-    let computedRecipe: Recipe;
-    try {
-      computedRecipe = sr.compute(resolvedSettings, globalSettings, nodeId, activeHelpers);
-    } finally {
-      currentVersionContext = previousContext;
-    }
-    computedRecipe.version = sr.version ?? version;
-    computedRecipe.potential_outputs = getSpecialPotentialProducts(sr, 'output', database.products);
-    computedRecipe.potential_inputs = getSpecialPotentialProducts(sr, 'input', database.products);
-    computedRecipe.isSellTrash = !!sr.isSellTrash;
-
-    return computedRecipe;
   }
 
   return recipe;
@@ -1028,10 +1124,12 @@ function hasGameDefinition(
           : defaultResearches;
   const ids = new Set(
     source
-      .filter((entry) => category !== 'recipes' || !getStaticSpecialRecipe(entry.id, '1.0'))
+      .filter(
+        (entry) => category !== 'recipes' || !getStaticSpecialRecipe(entry.id, ROOT_GAME_VERSION),
+      )
       .map((entry) => entry.id),
   );
-  for (const layerVersion of getGameVersionLineage(version)) {
+  for (const layerVersion of getGameVersionLineage(version).slice(1)) {
     const layer = versionDiffs[layerVersion]?.[category];
     for (const deletedId of layer?.deletedIds ?? []) ids.delete(deletedId);
     for (const entry of layer?.upserts ?? []) ids.add(entry.id);

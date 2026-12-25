@@ -1,5 +1,8 @@
-import type { Recipe } from '../../../../types/data';
-import type { SpecialRecipe } from '../../../../types/specialRecipes';
+import type {
+  SpecialRecipe,
+  SpecialRecipeBase,
+  SpecialRecipeOverrides,
+} from '../../../../types/specialRecipes';
 import { getProduct } from '../../../lookup';
 import { distributeFlowAcrossMachines } from '../../../../utils/linkedFlow';
 import { roundTo } from '../../../../utils/precision';
@@ -50,17 +53,16 @@ const settings = {
 
 function computeRadiatorRecipe(
   settingsValues: Record<string, unknown>,
-  recipeId: string,
-  recipeName: string,
+  inputTemperature: number,
+  base: Readonly<SpecialRecipeBase>,
   powered: boolean,
-): Recipe {
+): SpecialRecipeOverrides {
   const productId = String(settingsValues.fluid_product ?? 'p_water');
   const configuredFlow = settingsValues.flow_rate;
   const flowRate =
     typeof configuredFlow === 'number' && Number.isFinite(configuredFlow)
       ? Math.min(Math.max(0, configuredFlow), MAX_FLOW_PER_MACHINE)
       : MAX_FLOW_PER_MACHINE;
-  const inputTemperature = (settingsValues.input_temperature as number) ?? AMBIENT_TEMPERATURE;
   const specificHeatCapacity = getProduct(productId, '1.1')?.shc ?? 25;
   const outputTemperature = calculateElectricRadiator(
     inputTemperature,
@@ -70,28 +72,14 @@ function computeRadiatorRecipe(
   );
 
   return {
-    id: recipeId,
-    name: recipeName,
-    machine_id: 'm_electric_radiator',
-    cycle_time: 1,
     power_use: powered ? POWERED_POWER_USE : 0,
-    power_type: 'MV',
-    pollution: 0,
-    inputs: [
-      {
-        product_id: productId,
-        quantity: flowRate,
-        product_link_id: 'radiator_fluid',
-        port_ids: ['m_electric_radiator_port_1'],
-      },
-    ],
+    inputs: [{ ...base.inputs[0], product_id: productId, quantity: flowRate }],
     outputs: [
       {
+        ...base.outputs[0],
         product_id: productId,
         quantity: flowRate,
         temperature: roundTo(outputTemperature, 2),
-        product_link_id: 'radiator_fluid',
-        port_ids: ['m_electric_radiator_port_2'],
       },
     ],
   };
@@ -134,41 +122,66 @@ const linkedFluidStream = {
   getMaximumFlowPerMachine: () => MAX_FLOW_PER_MACHINE,
 };
 
-export const electric_radiator_01: SpecialRecipe = {
+const r_electric_radiator_01Base: SpecialRecipe['base'] = {
   id: 'r_electric_radiator_01',
   name: 'Fluid Cooling (Unpowered)',
   machine_id: 'm_electric_radiator',
-  description: 'Passively cools fluid toward 18°C using a specific-heat-based heat-transfer model.',
-  settings,
-  inputTemperatureSettings: { 0: 'input_temperature' },
-  autocompleteOutputTemperatureDependsOnInputs: true,
-  autocompleteOnlyForTemperatureRequirements: true,
-  potentialInputProductTypes: ['Fluid'],
-  potentialOutputProductTypes: ['Fluid'],
-  resolveSettings: (productId) => ({
-    fluid_product: productId,
-    flow_rate: MAX_FLOW_PER_MACHINE,
-  }),
-  configureRecipeSelector,
-  sizeAutocompleteSettings: (settings, context) =>
-    sizeAutocompleteSettings(settings, context.requiredOutputRates),
-  linkedFlowStreams: [linkedFluidStream],
-  compute: (recipeSettings) =>
-    computeRadiatorRecipe(
-      recipeSettings,
-      'r_electric_radiator_01',
-      'Fluid Cooling (Unpowered)',
-      false,
-    ),
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_water',
+      quantity: 120,
+      product_link_id: 'radiator_fluid',
+      port_ids: ['m_electric_radiator_port_1'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_water',
+      quantity: 120,
+      temperature: 18,
+      product_link_id: 'radiator_fluid',
+      port_ids: ['m_electric_radiator_port_2'],
+    },
+  ],
 };
 
-export const electric_radiator_02: SpecialRecipe = {
+const r_electric_radiator_02Base: SpecialRecipe['base'] = {
   id: 'r_electric_radiator_02',
   name: 'Fluid Cooling (Powered)',
   machine_id: 'm_electric_radiator',
-  description: 'Uses powered fans to cool fluid toward 18°C with increased heat transfer.',
+  cycle_time: 1,
+  power_use: 250000,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_water',
+      quantity: 120,
+      product_link_id: 'radiator_fluid',
+      port_ids: ['m_electric_radiator_port_1'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_water',
+      quantity: 120,
+      temperature: 18,
+      product_link_id: 'radiator_fluid',
+      port_ids: ['m_electric_radiator_port_2'],
+    },
+  ],
+};
+
+const r_electric_radiator_01: SpecialRecipe = {
+  base: r_electric_radiator_01Base,
+
+  description: 'Passively cools fluid toward 18°C using a specific-heat-based heat-transfer model.',
   settings,
-  inputTemperatureSettings: { 0: 'input_temperature' },
+  thermal: { inlets: { 0: 'input_temperature' } },
   autocompleteOutputTemperatureDependsOnInputs: true,
   autocompleteOnlyForTemperatureRequirements: true,
   potentialInputProductTypes: ['Fluid'],
@@ -181,11 +194,30 @@ export const electric_radiator_02: SpecialRecipe = {
   sizeAutocompleteSettings: (settings, context) =>
     sizeAutocompleteSettings(settings, context.requiredOutputRates),
   linkedFlowStreams: [linkedFluidStream],
-  compute: (recipeSettings) =>
-    computeRadiatorRecipe(
-      recipeSettings,
-      'r_electric_radiator_02',
-      'Fluid Cooling (Powered)',
-      true,
-    ),
+  compute: ({ settings, temperatures }, base) =>
+    computeRadiatorRecipe(settings, temperatures[0], base, false),
 };
+
+const r_electric_radiator_02: SpecialRecipe = {
+  base: r_electric_radiator_02Base,
+
+  description: 'Uses powered fans to cool fluid toward 18°C with increased heat transfer.',
+  settings,
+  thermal: { inlets: { 0: 'input_temperature' } },
+  autocompleteOutputTemperatureDependsOnInputs: true,
+  autocompleteOnlyForTemperatureRequirements: true,
+  potentialInputProductTypes: ['Fluid'],
+  potentialOutputProductTypes: ['Fluid'],
+  resolveSettings: (productId) => ({
+    fluid_product: productId,
+    flow_rate: MAX_FLOW_PER_MACHINE,
+  }),
+  configureRecipeSelector,
+  sizeAutocompleteSettings: (settings, context) =>
+    sizeAutocompleteSettings(settings, context.requiredOutputRates),
+  linkedFlowStreams: [linkedFluidStream],
+  compute: ({ settings, temperatures }, base) =>
+    computeRadiatorRecipe(settings, temperatures[0], base, true),
+};
+
+export { r_electric_radiator_01, r_electric_radiator_02 };

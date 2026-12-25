@@ -1,14 +1,59 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 
 const RECIPE_NAME = 'Edit in Settings';
 const DESCRIPTION =
   'Game updates have changed coal-plant behavior; measure your plant in-game and enter its consumption, flow rates, and output temperatures.';
 
-export const festive_coal_power_plant_01: SpecialRecipe = {
+const r_festive_coal_power_plant_01Base: SpecialRecipe['base'] = {
   id: 'r_festive_coal_power_plant_01',
-  name: RECIPE_NAME,
+  name: 'Edit in Settings',
   machine_id: 'm_festive_coal_power_plant',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'HV',
+  powerEffects: [
+    {
+      power_type: 'HV',
+      power_use: 0,
+      label: 'HV Power Consumption',
+    },
+  ],
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_coal',
+      quantity: 0,
+      allowZeroQuantity: true,
+      port_ids: ['m_festive_coal_power_plant_port_6', 'm_festive_coal_power_plant_port_7'],
+    },
+    {
+      product_id: 'p_distilled_water',
+      quantity: 0,
+      allowZeroQuantity: true,
+      port_ids: ['m_festive_coal_power_plant_port_5'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 0,
+      allowZeroQuantity: true,
+      temperature: 0,
+      port_ids: ['m_festive_coal_power_plant_port_4'],
+    },
+    {
+      product_id: 'p_exhaust',
+      quantity: 0,
+      allowZeroQuantity: true,
+      temperature: 0,
+      port_ids: ['m_festive_coal_power_plant_port_3'],
+    },
+  ],
+};
+
+const r_festive_coal_power_plant_01: SpecialRecipe = {
+  base: r_festive_coal_power_plant_01Base,
+
   description: DESCRIPTION,
   excludeFromAutocomplete: true,
   potentialInputs: ['p_coal', 'p_distilled_water'],
@@ -51,28 +96,27 @@ export const festive_coal_power_plant_01: SpecialRecipe = {
       min: 0,
     },
   },
-  compute: (settings) => {
+  compute: (context) => {
+    const settings = context.settings;
     const coalFlow = (settings.coal_flow as number) ?? 0;
     const waterFlow = (settings.water_flow as number) ?? 0;
     const exhaustFlow = (settings.exhaust_flow as number) ?? 0;
     const outputWaterTemperature = (settings.output_water_temperature as number) ?? 0;
     const exhaustTemperature = (settings.exhaust_temperature as number) ?? 0;
     const powerConsumption = ((settings.hv_power_consumption_mmf as number) ?? 0) * 1_000_000;
-    const recipe: Recipe = {
-      id: 'r_festive_coal_power_plant_01',
+    const recipe = {
       name: RECIPE_NAME,
-      machine_id: 'm_festive_coal_power_plant',
-      cycle_time: 1,
+
       power_use: powerConsumption,
-      power_type: 'HV',
+
       powerEffects: [
         {
-          power_type: 'HV',
+          power_type: 'HV' as const,
           power_use: powerConsumption,
           label: 'HV Power Consumption',
         },
       ],
-      pollution: 0,
+
       inputs: [
         {
           product_id: 'p_coal',
@@ -108,3 +152,5 @@ export const festive_coal_power_plant_01: SpecialRecipe = {
     return recipe;
   },
 };
+
+export { r_festive_coal_power_plant_01 };

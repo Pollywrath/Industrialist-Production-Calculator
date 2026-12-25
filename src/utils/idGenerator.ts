@@ -2,6 +2,11 @@ let _nodeSeq = 0;
 let _edgeSeq = 0;
 let _saveSeq = 0;
 
+export function machineIdFromRecipeId(recipeId: string): string {
+  const match = /^r_(.+)_\d+$/.exec(recipeId);
+  return match ? `m_${match[1]}` : recipeId;
+}
+
 export function nextNodeId(): string {
   const seq = _nodeSeq++;
   return `n-${Date.now().toString(36)}-${seq.toString(36)}`;

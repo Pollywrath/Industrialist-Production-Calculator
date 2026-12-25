@@ -1,5 +1,102 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
+
+const calculateOutputQuantity = (tempC: number): number => {
+  return Math.min(120, Math.abs(0.176 * tempC));
+};
+
+const calculateOutputTemperature = (tempC: number): number => {
+  return 0.165 * tempC;
+};
+
+const r_water_treatment_plant_01Base: SpecialRecipe['base'] = {
+  id: 'r_water_treatment_plant_01',
+  name: 'Water Distillation',
+  machine_id: 'm_water_treatment_plant',
+  cycle_time: 1,
+  power_use: 2000000,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_water',
+      quantity: 63.99999999999999,
+      port_ids: ['m_water_treatment_plant_port_1'],
+    },
+    {
+      product_id: 'p_steam',
+      quantity: 90,
+      port_ids: ['m_water_treatment_plant_port_2'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 63.99999999999999,
+      temperature: 60,
+      port_ids: ['m_water_treatment_plant_port_4'],
+    },
+  ],
+};
+
+const r_water_treatment_plant_02Base: SpecialRecipe['base'] = {
+  id: 'r_water_treatment_plant_02',
+  name: 'Condensate Distillation',
+  machine_id: 'm_water_treatment_plant',
+  cycle_time: 1,
+  power_use: 2000000,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_condensate',
+      quantity: 63.99999999999999,
+      port_ids: ['m_water_treatment_plant_port_3'],
+    },
+    {
+      product_id: 'p_steam',
+      quantity: 90,
+      port_ids: ['m_water_treatment_plant_port_2'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 63.99999999999999,
+      temperature: 60,
+      port_ids: ['m_water_treatment_plant_port_4'],
+    },
+  ],
+};
+
+const r_water_treatment_plant_03Base: SpecialRecipe['base'] = {
+  id: 'r_water_treatment_plant_03',
+  name: 'Contaminated Water Distillation',
+  machine_id: 'm_water_treatment_plant',
+  cycle_time: 1,
+  power_use: 2000000,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_contaminated_water',
+      quantity: 63.99999999999999,
+      port_ids: ['m_water_treatment_plant_port_3'],
+    },
+    {
+      product_id: 'p_steam',
+      quantity: 90,
+      port_ids: ['m_water_treatment_plant_port_2'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 63.99999999999999,
+      temperature: 60,
+      port_ids: ['m_water_treatment_plant_port_4'],
+    },
+  ],
+};
 
 const settingDefinitions = {
   steam_temp: {
@@ -10,37 +107,22 @@ const settingDefinitions = {
   },
 };
 
-const inputTemperatureSettings = {
+const thermalInlets = {
   1: 'steam_temp',
 };
 
-const calculateOutputQuantity = (tempC: number): number => {
-  return Math.min(120, Math.abs(0.176 * tempC));
-};
+const r_water_treatment_plant_01: SpecialRecipe = {
+  base: r_water_treatment_plant_01Base,
 
-const calculateOutputTemperature = (tempC: number): number => {
-  return 0.165 * tempC;
-};
-
-export const water_treatment_plant_01: SpecialRecipe = {
-  id: 'r_water_treatment_plant_01',
-  name: 'Water Distillation',
-  machine_id: 'm_water_treatment_plant',
   settings: settingDefinitions,
-  inputTemperatureSettings,
-  compute: (settings) => {
-    const steamTemp = (settings.steam_temp as number) ?? 400;
+  thermal: { inlets: thermalInlets },
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const steamTemp = temperatures[1] as number;
     const outputQuantity = calculateOutputQuantity(steamTemp);
     const outputTemperature = calculateOutputTemperature(steamTemp);
 
-    const recipe: Recipe = {
-      id: 'r_water_treatment_plant_01',
-      name: 'Water Distillation',
-      machine_id: 'm_water_treatment_plant',
-      cycle_time: 1,
-      power_use: 2000000,
-      power_type: 'MV',
-      pollution: 0,
+    const recipe = {
       inputs: [
         {
           product_id: 'p_water',
@@ -63,25 +145,18 @@ export const water_treatment_plant_01: SpecialRecipe = {
   },
 };
 
-export const water_treatment_plant_02: SpecialRecipe = {
-  id: 'r_water_treatment_plant_02',
-  name: 'Condensate Distillation',
-  machine_id: 'm_water_treatment_plant',
+const r_water_treatment_plant_02: SpecialRecipe = {
+  base: r_water_treatment_plant_02Base,
+
   settings: settingDefinitions,
-  inputTemperatureSettings,
-  compute: (settings) => {
-    const steamTemp = (settings.steam_temp as number) ?? 400;
+  thermal: { inlets: thermalInlets },
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const steamTemp = temperatures[1] as number;
     const outputQuantity = calculateOutputQuantity(steamTemp);
     const outputTemperature = calculateOutputTemperature(steamTemp);
 
-    const recipe: Recipe = {
-      id: 'r_water_treatment_plant_02',
-      name: 'Condensate Distillation',
-      machine_id: 'm_water_treatment_plant',
-      cycle_time: 1,
-      power_use: 2000000,
-      power_type: 'MV',
-      pollution: 0,
+    const recipe = {
       inputs: [
         {
           product_id: 'p_condensate',
@@ -104,25 +179,18 @@ export const water_treatment_plant_02: SpecialRecipe = {
   },
 };
 
-export const water_treatment_plant_03: SpecialRecipe = {
-  id: 'r_water_treatment_plant_03',
-  name: 'Contaminated Water Distillation',
-  machine_id: 'm_water_treatment_plant',
+const r_water_treatment_plant_03: SpecialRecipe = {
+  base: r_water_treatment_plant_03Base,
+
   settings: settingDefinitions,
-  inputTemperatureSettings,
-  compute: (settings) => {
-    const steamTemp = (settings.steam_temp as number) ?? 400;
+  thermal: { inlets: thermalInlets },
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const steamTemp = temperatures[1] as number;
     const outputQuantity = calculateOutputQuantity(steamTemp);
     const outputTemperature = calculateOutputTemperature(steamTemp);
 
-    const recipe: Recipe = {
-      id: 'r_water_treatment_plant_03',
-      name: 'Contaminated Water Distillation',
-      machine_id: 'm_water_treatment_plant',
-      cycle_time: 1,
-      power_use: 2000000,
-      power_type: 'MV',
-      pollution: 0,
+    const recipe = {
       inputs: [
         {
           product_id: 'p_contaminated_water',
@@ -144,3 +212,5 @@ export const water_treatment_plant_03: SpecialRecipe = {
     return recipe;
   },
 };
+
+export { r_water_treatment_plant_01, r_water_treatment_plant_02, r_water_treatment_plant_03 };

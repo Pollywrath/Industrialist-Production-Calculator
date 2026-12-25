@@ -1,5 +1,7 @@
-import type { Recipe } from '../../../../types/data';
-import type { SpecialRecipe } from '../../../../types/specialRecipes';
+import type {
+  SpecialRecipe,
+  SpecialRecipeThermalRequirementContext,
+} from '../../../../types/specialRecipes';
 import { roundTo } from '../../../../utils/precision';
 
 export interface CoolantProperties {
@@ -7,10 +9,16 @@ export interface CoolantProperties {
   efficiency: number;
 }
 
-export const AmbientTemp = 18.0;
-export const BoilerCapacity = 75000;
+const AmbientTemp = 18.0;
+const BoilerCapacity = 75000;
+const boilerCoolantFlowStream = {
+  id: 'coolant',
+  inputIndex: 1,
+  outputIndex: 0,
+  getMaximumFlowPerMachine: () => 3,
+};
 
-export function getCoolantProperties(coolantId: string): CoolantProperties {
+function getCoolantProperties(coolantId: string): CoolantProperties {
   let heatCapacity = 25;
   let efficiency = 1.0;
 
@@ -31,7 +39,7 @@ export function getCoolantProperties(coolantId: string): CoolantProperties {
   return { heatCapacity, efficiency };
 }
 
-export function computeStandardSteadyState(
+function computeStandardSteadyState(
   coolantId: string,
   coolantSourceTemp: number,
   waterSourceTemp: number,
@@ -79,7 +87,7 @@ export function computeStandardSteadyState(
   };
 }
 
-export function computeSelfHeatingSteadyState(waterSourceTemp: number) {
+function computeSelfHeatingSteadyState(waterSourceTemp: number) {
   const Tb = waterSourceTemp - 18.5;
   const Tb1 = Tb - 0.25;
 
@@ -120,10 +128,50 @@ function getMinimumCoolantTemperature(coolantId: string, waterTemp: number): num
   return high + 1e-6;
 }
 
-export const boiler_standard: SpecialRecipe = {
+const r_boiler_01Base: SpecialRecipe['base'] = {
   id: 'r_boiler_01',
   name: 'Steam Generation',
   machine_id: 'm_boiler',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_water',
+      quantity: 3,
+      port_ids: ['m_boiler_port_2'],
+    },
+    {
+      product_id: 'p_water',
+      quantity: 3,
+      product_link_id: 'coolant',
+      port_ids: ['m_boiler_port_4'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_water',
+      quantity: 3,
+      temperature: 104.74,
+      product_link_id: 'coolant',
+      port_ids: ['m_boiler_port_3'],
+    },
+    {
+      product_id: 'p_steam',
+      quantity: 90,
+      temperature: 128.74,
+      port_ids: ['m_boiler_port_1'],
+    },
+  ],
+  runtime: {
+    boilerTemp: 128.26,
+  },
+};
+
+const r_boiler_01: SpecialRecipe = {
+  base: r_boiler_01Base,
+
   description: 'Feed water and coolant into the boiler. Coolant heats the water to produce steam.',
   settings: {
     enable_coolant: {
@@ -138,6 +186,7 @@ export const boiler_standard: SpecialRecipe = {
     coolant_fluid: {
       type: 'product',
       label: 'Coolant Fluid',
+      visibleWhen: (settings) => settings.enable_coolant !== 'no',
       default: 'p_water',
       productType: 'Fluid',
     },
@@ -150,6 +199,7 @@ export const boiler_standard: SpecialRecipe = {
     coolant_temp: {
       type: 'number',
       label: 'Coolant Temperature (°C)',
+      visibleWhen: (settings) => settings.enable_coolant !== 'no',
       default: 240,
       min: -273.15,
     },
@@ -160,9 +210,17 @@ export const boiler_standard: SpecialRecipe = {
       min: 0,
     },
   },
-  inputTemperatureSettings: {
-    0: 'water_temp',
-    1: 'coolant_temp',
+  thermal: {
+    inlets: { 0: 'water_temp', 1: 'coolant_temp' },
+    requirements: {
+      1: {
+        min: ({ settings, temperatures, productId }: SpecialRecipeThermalRequirementContext) => {
+          if ((settings.enable_coolant as string) === 'no') return undefined;
+          const coolantId = productId || String(settings.coolant_fluid ?? 'p_water');
+          return getMinimumCoolantTemperature(coolantId, temperatures[0]);
+        },
+      },
+    },
   },
   allowAutocompleteLinkedOutputRecirculation: true,
   preventAutocompleteRecipeChaining: true,
@@ -179,13 +237,13 @@ export const boiler_standard: SpecialRecipe = {
     })),
     { ...defaults, enable_coolant: 'no', water_temp: 120, heat_loss: 0 },
   ],
-  getAutocompleteInputTemperatureRange: (settings, inputIndex, productId) => {
+  getAutocompleteInputTemperatureRange: (settings, inputIndex, productId, context) => {
     if (inputIndex === 0 && settings.__autocomplete_recirculate_coolant === true) {
       return { min: Number(settings.__autocomplete_minimum_water_temperature) };
     }
     const isCoolantEnabled = (settings.enable_coolant as string) !== 'no';
     if (isCoolantEnabled && inputIndex === 1) {
-      const waterTemp = (settings.water_temp as number) ?? 18;
+      const waterTemp = context.temperatures[0];
       return { min: getMinimumCoolantTemperature(productId, waterTemp) };
     }
     if (!isCoolantEnabled && inputIndex === 0) {
@@ -195,14 +253,17 @@ export const boiler_standard: SpecialRecipe = {
   },
   getAutocompleteLinkedInputProducts: (settings, inputIndex) =>
     inputIndex === 1 && settings.__autocomplete_recirculate_coolant === true ? ['p_water'] : null,
-  compute: (settings, _globalSettings, _nodeId, helpers) => {
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const settings = context.settings;
+    const helpers = context.helpers;
     const isCoolantEnabled = (settings.enable_coolant as string) !== 'no';
     const coolantFluid = (settings.coolant_fluid as string) ?? 'p_water';
-    const waterTemp = (settings.water_temp as number) ?? 18;
+    const waterTemp = temperatures[0] as number;
     const heatLoss = (settings.heat_loss as number) ?? 1;
 
     if (isCoolantEnabled) {
-      const coolantTemp = (settings.coolant_temp as number) ?? 240;
+      const coolantTemp = temperatures[1] as number;
 
       const { boilerTemp, coolantOutTemp, steamOutTemp, isBoiling } = computeStandardSteadyState(
         coolantFluid,
@@ -217,14 +278,7 @@ export const boiler_standard: SpecialRecipe = {
         helpers?.hasConnection('output', 1);
       const steamQty = isBoiling ? 90 : hasRelevantConnection ? 0 : 90;
 
-      const recipe: Recipe = {
-        id: 'r_boiler_01',
-        name: 'Steam Generation',
-        machine_id: 'm_boiler',
-        cycle_time: 1,
-        power_use: 0,
-        power_type: 'MV',
-        pollution: 0,
+      const recipe = {
         inputs: [
           { product_id: 'p_water', quantity: 3, port_ids: ['m_boiler_port_2'] },
           {
@@ -265,14 +319,9 @@ export const boiler_standard: SpecialRecipe = {
         helpers?.hasConnection('output', 1);
       const steamQty = isBoiling ? 90 : hasRelevantConnection ? 0 : 90;
 
-      const recipe: Recipe = {
-        id: 'r_boiler_01',
+      const recipe = {
         name: 'Steam w/o Coolant',
-        machine_id: 'm_boiler',
-        cycle_time: 1,
-        power_use: 0,
-        power_type: 'MV',
-        pollution: 0,
+
         inputs: [
           {
             product_id: 'p_water',
@@ -296,4 +345,15 @@ export const boiler_standard: SpecialRecipe = {
       return recipe;
     }
   },
+  linkedFlowStreams: [boilerCoolantFlowStream],
+};
+
+export { r_boiler_01 };
+
+export {
+  AmbientTemp,
+  BoilerCapacity,
+  getCoolantProperties,
+  computeStandardSteadyState,
+  computeSelfHeatingSteadyState,
 };

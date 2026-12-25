@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 
 // These formulas are only assumptions, inform me if they are wrong - Pollywrath
@@ -27,25 +26,44 @@ const calculatePollution = (globalPollution: number): number => {
   return -MAX_POSITIVE_POLLUTION_REDUCTION / (1 + Math.exp(-CURVE_STEEPNESS * shapedPollution));
 };
 
-export const tree_scrubber_01: SpecialRecipe = {
+const r_tree_scrubber_01Base: SpecialRecipe['base'] = {
   id: 'r_tree_scrubber_01',
   name: 'Pollution Scrubbing',
   machine_id: 'm_tree_scrubber',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'MV',
+  pollution: -4.429198845517922,
+  inputs: [
+    {
+      product_id: 'p_water',
+      quantity: 18,
+      port_ids: ['m_tree_scrubber_port_1'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_residue',
+      quantity: 6,
+      temperature: 18,
+      port_ids: ['m_tree_scrubber_port_2'],
+    },
+  ],
+};
+
+const r_tree_scrubber_01: SpecialRecipe = {
+  base: r_tree_scrubber_01Base,
+
   settings: {},
-  compute: (_settings, globalSettings) => {
+  compute: (context) => {
+    const globalSettings = context.helpers.globalSettings;
     const globalPollution = (globalSettings?.global_pollution as number) ?? 0;
     const pollution = calculatePollution(globalPollution);
     const residueQuantity = globalPollution <= -1500 ? 0 : 6;
 
-    const recipe: Recipe = {
-      id: 'r_tree_scrubber_01',
-      name: 'Pollution Scrubbing',
-      machine_id: 'm_tree_scrubber',
-      cycle_time: 1,
-      power_use: 0,
-      power_type: 'MV',
+    const recipe = {
       pollution,
-      inputs: [{ product_id: 'p_water', quantity: 18, port_ids: ['m_tree_scrubber_port_1'] }],
+
       outputs: [
         {
           product_id: 'p_residue',
@@ -59,3 +77,5 @@ export const tree_scrubber_01: SpecialRecipe = {
     return recipe;
   },
 };
+
+export { r_tree_scrubber_01 };

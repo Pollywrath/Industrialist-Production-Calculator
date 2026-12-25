@@ -27,7 +27,7 @@ import {
   type ComparisonResult,
   type DiffItem,
   type WikiRecipe,
-} from '../../../../utils/dataComparator';
+} from './dataComparator';
 import {
   getAllProducts,
   getAllMachines,

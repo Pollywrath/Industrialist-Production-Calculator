@@ -23,16 +23,6 @@ export interface RecipeSelectorFilterState {
   filterHeatPower: boolean;
 }
 
-/**
- * Classifies how a recipe participates with `selectedProductId` across the four
- * product-stage selector filters (`Producer`, `Consumer`, `Outlet`, `Power & Heat`).
- *
- * Linked pass-through streams (`product_link_id` shared by an input and output) and
- * thermal pass-through streams (heating/cooling the same product without transforming it)
- * belong to `Power & Heat` rather than material `Producer`/`Consumer`. Unlinked inputs
- * and outputs on mixed recipes (such as `r_boiler_01` consuming feed water and
- * producing steam alongside its linked coolant loop) still classify normally.
- */
 export function classifyRecipeForProduct(
   recipe: Recipe,
   specialRecipe: SpecialRecipe | undefined,
@@ -116,7 +106,7 @@ export function classifyRecipeForProduct(
     ({ entry, index }) =>
       entry.product_id === selectedProductId &&
       isEntryHandleTypeMatch(entry, preselectedHandleType) &&
-      specialRecipe?.inputTemperatureSettings?.[index] !== undefined,
+      specialRecipe?.thermal?.inlets[index] !== undefined,
   );
   const isUnlinkedThermalPassthrough =
     hasExplicitUnlinkedInput &&

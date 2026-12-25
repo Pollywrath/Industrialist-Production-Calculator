@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { getMachine } from '../../../lookup';
 import { formatPower, formatTemperature } from '../../../../utils/unitFormatting';
@@ -37,7 +36,7 @@ export interface SteadyStateResult {
   finalFlow: number;
 }
 
-export function computeSteadyState(
+function computeSteadyState(
   inputSteam: number,
   inputTemperature: number,
   hptCount: number,
@@ -148,16 +147,42 @@ function formatSyncStatus(result: SteadyStateResult): string {
     : `Unsynced (RPM change: ${delta}/tick)`;
 }
 
-export const modular_turbine_01: SpecialRecipe = {
+const r_modular_turbine_01Base: SpecialRecipe['base'] = {
   id: 'r_modular_turbine_01',
   name: 'Modular Turbine',
   machine_id: 'm_modular_turbine',
+  cycle_time: 1,
+  power_use: -101023094,
+  power_type: 'HV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_high_pressure_steam',
+      quantity: 6000,
+      port_ids: ['m_turbine_input_port_1', 'm_turbine_input_port_2'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_low_pressure_steam',
+      quantity: 6000,
+      temperature: 198,
+      port_ids: ['m_turbine_output_port_1', 'm_turbine_output_port_2'],
+    },
+  ],
+};
+
+const r_modular_turbine_01: SpecialRecipe = {
+  base: r_modular_turbine_01Base,
+
   description:
     'Modular steam turbine for high-capacity power generation. Input high pressure steam and configure turbine stages.',
   potentialInputs: ['p_high_pressure_steam'],
   potentialOutputs: ['p_low_pressure_steam'],
-  inputTemperatureSettings: {
-    0: 'input_temp',
+  thermal: {
+    inlets: {
+      0: 'input_temp',
+    },
   },
   settings: {
     input_flow: {
@@ -166,9 +191,9 @@ export const modular_turbine_01: SpecialRecipe = {
       default: 6000,
       min: 0,
       max: 24000,
-      dynamicLabel: (settings) => {
+      dynamicLabel: (settings, _globalSettings, context) => {
         const inputFlow = (settings.input_flow as number) ?? 6000;
-        const inputTemp = (settings.input_temp as number) ?? 330;
+        const inputTemp = context?.temperatures[0] ?? (settings.input_temp as number);
         const hptCount = (settings.hpt_count as number) ?? 1;
         const lptCount = (settings.lpt_count as number) ?? 5;
         const bypass = ((settings.steam_bypass as number) ?? 0) / 100;
@@ -192,8 +217,8 @@ export const modular_turbine_01: SpecialRecipe = {
       label: 'Input Temp (°C)',
       default: 330,
       min: -273.15,
-      dynamicLabel: (settings) => {
-        const inputTemp = (settings.input_temp as number) ?? 330;
+      dynamicLabel: (settings, _globalSettings, context) => {
+        const inputTemp = context?.temperatures[0] ?? (settings.input_temp as number);
         const finalTemp = roundTo(inputTemp * 0.6, 1);
         return `Input Temp - Output: ${formatTemperature(finalTemp)}`;
       },
@@ -204,9 +229,9 @@ export const modular_turbine_01: SpecialRecipe = {
       default: 1,
       min: 0,
       step: 1,
-      dynamicLabel: (settings) => {
+      dynamicLabel: (settings, _globalSettings, context) => {
         const inputFlow = (settings.input_flow as number) ?? 6000;
-        const inputTemp = (settings.input_temp as number) ?? 330;
+        const inputTemp = context?.temperatures[0] ?? (settings.input_temp as number);
         const hptCount = (settings.hpt_count as number) ?? 1;
         const lptCount = (settings.lpt_count as number) ?? 5;
         const bypass = ((settings.steam_bypass as number) ?? 0) / 100;
@@ -229,9 +254,9 @@ export const modular_turbine_01: SpecialRecipe = {
       default: 5,
       min: 1,
       step: 1,
-      dynamicLabel: (settings) => {
+      dynamicLabel: (settings, _globalSettings, context) => {
         const inputFlow = (settings.input_flow as number) ?? 6000;
-        const inputTemp = (settings.input_temp as number) ?? 330;
+        const inputTemp = context?.temperatures[0] ?? (settings.input_temp as number);
         const hptCount = (settings.hpt_count as number) ?? 1;
         const lptCount = (settings.lpt_count as number) ?? 5;
         const bypass = ((settings.steam_bypass as number) ?? 0) / 100;
@@ -263,9 +288,9 @@ export const modular_turbine_01: SpecialRecipe = {
       min: 0,
       max: 100,
       step: 2.5,
-      dynamicLabel: (settings) => {
+      dynamicLabel: (settings, _globalSettings, context) => {
         const inputFlow = (settings.input_flow as number) ?? 6000;
-        const inputTemp = (settings.input_temp as number) ?? 330;
+        const inputTemp = context?.temperatures[0] ?? (settings.input_temp as number);
         const hptCount = (settings.hpt_count as number) ?? 1;
         const lptCount = (settings.lpt_count as number) ?? 5;
         const bypass = ((settings.steam_bypass as number) ?? 0) / 100;
@@ -283,9 +308,11 @@ export const modular_turbine_01: SpecialRecipe = {
       },
     },
   },
-  compute: (settings) => {
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const settings = context.settings;
     const inputFlow = (settings.input_flow as number) ?? 6000;
-    const inputTemp = (settings.input_temp as number) ?? 330;
+    const inputTemp = temperatures[0] as number;
     const hptCount = (settings.hpt_count as number) ?? 1;
     const lptCount = (settings.lpt_count as number) ?? 5;
     const bypass = ((settings.steam_bypass as number) ?? 0) / 100;
@@ -300,14 +327,11 @@ export const modular_turbine_01: SpecialRecipe = {
       generatorClutch,
     );
 
-    const recipe: Recipe = {
-      id: 'r_modular_turbine_01',
+    const recipe = {
       name: result.canSync ? `${hptCount} HPT - ${lptCount} LPT Turbine` : 'Unsynced',
-      machine_id: 'm_modular_turbine',
-      cycle_time: 1,
+
       power_use: result.canSync ? -Math.floor(result.currentPowerOutput) : 0,
-      power_type: 'HV',
-      pollution: 0,
+
       inputs: [
         {
           product_id: 'p_high_pressure_steam',
@@ -372,3 +396,7 @@ export const modular_turbine_01: SpecialRecipe = {
     );
   },
 };
+
+export { r_modular_turbine_01 };
+
+export { computeSteadyState };

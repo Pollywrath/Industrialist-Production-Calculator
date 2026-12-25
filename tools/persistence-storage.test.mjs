@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import { after, beforeEach, test } from 'node:test';
 import { createServer } from 'vite';
+import { fixtureIds, fixtureOverrides } from './synthetic-recipes.mjs';
 
 globalThis.requestAnimationFrame ??= (callback) => setTimeout(() => callback(0), 0);
 
 const viteServer = await createServer({
   configFile: false,
   root: process.cwd(),
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, hmr: false },
   appType: 'custom',
 });
 const idb = await viteServer.ssrLoadModule('/src/persistence/idb.ts');
@@ -32,12 +33,13 @@ const tutorialStoreModule = await viteServer.ssrLoadModule('/src/stores/useTutor
 const db = await globalThis.__industrialistDatabaseConnectionState.promise;
 assert.ok(db);
 const defaults = structuredClone(settingsStoreModule.useGlobalSettingsStore.getState().settings);
-const recipe = lookup.getAllRecipes().find((entry) => entry.id === 'r_paper_mill_01');
+const recipe = { id: fixtureIds.process };
 const product = lookup.getDefaultProducts().find((entry) => entry.id !== 'any_item');
 assert.ok(recipe);
 assert.ok(product);
 
 after(async () => {
+  lookup.rebuildActiveDatabase([]);
   await viteServer.close();
 });
 
@@ -47,6 +49,10 @@ beforeEach(async () => {
   await db.clear('autosave_meta');
   await db.clear('data_overrides');
   await lookup.reloadDatabase();
+  lookup.rebuildActiveDatabase([
+    ...fixtureOverrides(makeDataOverrideId),
+    ...(await idb.getDataOverrides()),
+  ]);
   flowStoreModule.useFlowStore.getState().setNodesAndEdges([], []);
   settingsStoreModule.useGlobalSettingsStore.setState({ settings: structuredClone(defaults) });
   uiStoreModule.useUIStore.setState({

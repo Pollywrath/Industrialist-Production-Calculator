@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { roundTo } from '../../../../utils/precision';
 
@@ -16,13 +15,18 @@ export interface SteadyStateOutputs {
 
 const k = 2 / 15;
 const Kc = 2.2 * k;
+const linkedCoolantFlowStream = {
+  id: 'coolant',
+  inputIndex: 1,
+  outputIndex: 0,
+  getMaximumFlowPerMachine: () => 400,
+};
 
-function getMinimumCoolantTemperature(settings: Record<string, unknown>): number {
-  const waterTemp = (settings.water_temp as number) ?? 18;
+function getMinimumCoolantTemperature(waterTemp: number): number {
   return (100 * (3.2 - 2.2 * k) - waterTemp) / (2.2 * (1 - k));
 }
 
-export function calculateSinkSteadyState(inputs: SteadyStateInputs): SteadyStateOutputs {
+function calculateSinkSteadyState(inputs: SteadyStateInputs): SteadyStateOutputs {
   const { coolantSourceTemp: Tc, waterSourceTemp: Tw } = inputs;
 
   const predictedHx = (2.2 * (1 - k) * Tc + Tw) / (3.2 - 2.2 * k);
@@ -37,10 +41,91 @@ export function calculateSinkSteadyState(inputs: SteadyStateInputs): SteadyState
   };
 }
 
-export const heat_exchanger_distilled_water: SpecialRecipe = {
+const r_heat_exchanger_01Base: SpecialRecipe['base'] = {
   id: 'r_heat_exchanger_01',
   name: 'Steam Generation (Distilled Coolant)',
   machine_id: 'm_heat_exchanger',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 400,
+      port_ids: ['m_heat_exchanger_port_3'],
+    },
+    {
+      product_id: 'p_distilled_water',
+      quantity: 400,
+      product_link_id: 'coolant',
+      port_ids: ['m_heat_exchanger_port_1'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 400,
+      temperature: 29.32,
+      product_link_id: 'coolant',
+      port_ids: ['m_heat_exchanger_port_2'],
+    },
+    {
+      product_id: 'p_high_pressure_steam',
+      quantity: 12000,
+      temperature: 253.15,
+      port_ids: ['m_heat_exchanger_port_4'],
+    },
+  ],
+  runtime: {
+    hxTemp: 222.7,
+  },
+};
+
+const r_heat_exchanger_02Base: SpecialRecipe['base'] = {
+  id: 'r_heat_exchanger_02',
+  name: 'Steam Generation (Contaminated Coolant)',
+  machine_id: 'm_heat_exchanger',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 400,
+      port_ids: ['m_heat_exchanger_port_3'],
+    },
+    {
+      product_id: 'p_contaminated_water',
+      quantity: 400,
+      product_link_id: 'coolant',
+      port_ids: ['m_heat_exchanger_port_1'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_contaminated_water',
+      quantity: 400,
+      temperature: 29.32,
+      product_link_id: 'coolant',
+      port_ids: ['m_heat_exchanger_port_2'],
+    },
+    {
+      product_id: 'p_high_pressure_steam',
+      quantity: 12000,
+      temperature: 253.15,
+      port_ids: ['m_heat_exchanger_port_4'],
+    },
+  ],
+  runtime: {
+    hxTemp: 222.7,
+  },
+};
+
+const r_heat_exchanger_01: SpecialRecipe = {
+  base: r_heat_exchanger_01Base,
+
   description:
     'Feed distilled water and distilled water into the heat exchanger. Coolant heats the water to produce high pressure steam.',
   settings: {
@@ -63,15 +148,20 @@ export const heat_exchanger_distilled_water: SpecialRecipe = {
       min: 0,
     },
   },
-  inputTemperatureSettings: {
-    0: 'water_temp',
-    1: 'coolant_temp',
+  thermal: {
+    inlets: { 0: 'water_temp', 1: 'coolant_temp' },
+    requirements: {
+      1: { min: ({ temperatures }) => getMinimumCoolantTemperature(temperatures[0]) },
+    },
   },
-  getAutocompleteInputTemperatureRange: (settings, inputIndex) =>
-    inputIndex === 1 ? { min: getMinimumCoolantTemperature(settings) } : null,
-  compute: (settings, _globalSettings, _nodeId, helpers) => {
-    const waterTemp = (settings.water_temp as number) ?? 18;
-    const coolantTemp = (settings.coolant_temp as number) ?? 330;
+  getAutocompleteInputTemperatureRange: (_settings, inputIndex, _productId, context) =>
+    inputIndex === 1 ? { min: getMinimumCoolantTemperature(context.temperatures[0]) } : null,
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const settings = context.settings;
+    const helpers = context.helpers;
+    const waterTemp = temperatures[0] as number;
+    const coolantTemp = temperatures[1] as number;
     const heatLoss = (settings.heat_loss as number) ?? 1;
 
     const { hx, coolantOut, steam, isBoiling } = calculateSinkSteadyState({
@@ -86,23 +176,7 @@ export const heat_exchanger_distilled_water: SpecialRecipe = {
       helpers?.hasConnection('output', 1);
     const steamQty = isBoiling ? 12000 : hasRelevantConnection ? 0 : 12000;
 
-    const recipe: Recipe = {
-      id: 'r_heat_exchanger_01',
-      name: 'Steam Generation (Distilled Coolant)',
-      machine_id: 'm_heat_exchanger',
-      cycle_time: 1,
-      power_use: 0,
-      power_type: 'MV',
-      pollution: 0,
-      inputs: [
-        { product_id: 'p_distilled_water', quantity: 400, port_ids: ['m_heat_exchanger_port_3'] },
-        {
-          product_id: 'p_distilled_water',
-          quantity: 400,
-          product_link_id: 'coolant',
-          port_ids: ['m_heat_exchanger_port_1'],
-        },
-      ],
+    const recipe = {
       outputs: [
         {
           product_id: 'p_distilled_water',
@@ -125,12 +199,12 @@ export const heat_exchanger_distilled_water: SpecialRecipe = {
 
     return recipe;
   },
+  linkedFlowStreams: [linkedCoolantFlowStream],
 };
 
-export const heat_exchanger_contaminated_water: SpecialRecipe = {
-  id: 'r_heat_exchanger_02',
-  name: 'Steam Generation (Contaminated Coolant)',
-  machine_id: 'm_heat_exchanger',
+const r_heat_exchanger_02: SpecialRecipe = {
+  base: r_heat_exchanger_02Base,
+
   description:
     'Feed distilled water and contaminated water into the heat exchanger. Coolant heats the water to produce high pressure steam.',
   settings: {
@@ -153,15 +227,20 @@ export const heat_exchanger_contaminated_water: SpecialRecipe = {
       min: 0,
     },
   },
-  inputTemperatureSettings: {
-    0: 'water_temp',
-    1: 'coolant_temp',
+  thermal: {
+    inlets: { 0: 'water_temp', 1: 'coolant_temp' },
+    requirements: {
+      1: { min: ({ temperatures }) => getMinimumCoolantTemperature(temperatures[0]) },
+    },
   },
-  getAutocompleteInputTemperatureRange: (settings, inputIndex) =>
-    inputIndex === 1 ? { min: getMinimumCoolantTemperature(settings) } : null,
-  compute: (settings, _globalSettings, _nodeId, helpers) => {
-    const waterTemp = (settings.water_temp as number) ?? 18;
-    const coolantTemp = (settings.coolant_temp as number) ?? 330;
+  getAutocompleteInputTemperatureRange: (_settings, inputIndex, _productId, context) =>
+    inputIndex === 1 ? { min: getMinimumCoolantTemperature(context.temperatures[0]) } : null,
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const settings = context.settings;
+    const helpers = context.helpers;
+    const waterTemp = temperatures[0] as number;
+    const coolantTemp = temperatures[1] as number;
     const heatLoss = (settings.heat_loss as number) ?? 1;
 
     const { hx, coolantOut, steam, isBoiling } = calculateSinkSteadyState({
@@ -176,23 +255,7 @@ export const heat_exchanger_contaminated_water: SpecialRecipe = {
       helpers?.hasConnection('output', 1);
     const steamQty = isBoiling ? 12000 : hasRelevantConnection ? 0 : 12000;
 
-    const recipe: Recipe = {
-      id: 'r_heat_exchanger_02',
-      name: 'Steam Generation (Contaminated Coolant)',
-      machine_id: 'm_heat_exchanger',
-      cycle_time: 1,
-      power_use: 0,
-      power_type: 'MV',
-      pollution: 0,
-      inputs: [
-        { product_id: 'p_distilled_water', quantity: 400, port_ids: ['m_heat_exchanger_port_3'] },
-        {
-          product_id: 'p_contaminated_water',
-          quantity: 400,
-          product_link_id: 'coolant',
-          port_ids: ['m_heat_exchanger_port_1'],
-        },
-      ],
+    const recipe = {
       outputs: [
         {
           product_id: 'p_contaminated_water',
@@ -215,4 +278,9 @@ export const heat_exchanger_contaminated_water: SpecialRecipe = {
 
     return recipe;
   },
+  linkedFlowStreams: [linkedCoolantFlowStream],
 };
+
+export { r_heat_exchanger_01, r_heat_exchanger_02 };
+
+export { calculateSinkSteadyState };

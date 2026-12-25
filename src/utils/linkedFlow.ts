@@ -1,5 +1,6 @@
 import type { Recipe } from '../types/data';
 import type { LinkedFlowStreamDefinition, SpecialRecipe } from '../types/specialRecipes';
+import { ceilMachineCount } from './precision';
 
 export interface MachineFlowDistribution {
   machineCount: number;
@@ -19,7 +20,7 @@ export function distributeFlowAcrossMachines(
     return { machineCount: 1, flowRatePerMachine: 0 };
   }
 
-  const machineCount = Math.max(1, Math.ceil(totalFlow / maximumFlow - 1e-12));
+  const machineCount = Math.max(1, ceilMachineCount(totalFlow / maximumFlow));
   return {
     machineCount,
     flowRatePerMachine: totalFlow / machineCount,

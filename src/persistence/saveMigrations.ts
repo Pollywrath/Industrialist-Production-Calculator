@@ -524,7 +524,8 @@ function validateReferences(
   globalSettings: GlobalSettings | undefined,
   overrides: SaveData['dataOverrides'],
   resolveRecipePorts: RecipePortResolver,
-): void {
+  dropUnknownPorts: boolean,
+): SavedEdge[] {
   const nodeById = new Map<string, SavedNode>();
   const portsByRecipeId = new Map<string, RecipePortCounts>();
 
@@ -533,7 +534,10 @@ function validateReferences(
     nodeById.set(node.id, node);
     if (node.type === 'group') continue;
 
-    const ports = resolveRecipePorts(node, globalSettings, overrides);
+    let ports = resolveRecipePorts(node, globalSettings, overrides);
+    if (!ports && dropUnknownPorts) {
+      ports = { inputs: 0, outputs: 0 };
+    }
     if (!ports) fail(`nodes[${node.id}].recipeId`, `references unknown recipe "${node.recipeId}"`);
     if (
       !Number.isSafeInteger(ports.inputs) ||
@@ -544,6 +548,13 @@ function validateReferences(
       fail(`recipe "${node.recipeId}"`, 'has an invalid input or output port count');
     }
     portsByRecipeId.set(node.id, ports);
+
+    if (dropUnknownPorts) {
+      if (node.inputOrder)
+        node.inputOrder = node.inputOrder.filter((index) => index < ports.inputs);
+      if (node.outputOrder)
+        node.outputOrder = node.outputOrder.filter((index) => index < ports.outputs);
+    }
 
     for (const [key, indexes, count] of [
       ['inputOrder', node.inputOrder, ports.inputs],
@@ -557,6 +568,24 @@ function validateReferences(
 
   for (const node of nodes) {
     if (node.type === 'group') {
+      if (dropUnknownPorts) {
+        const validHandle = (handle: string, side: 'input' | 'output') => {
+          const parsed = parseHandleId(handle);
+          const ports = parsed && portsByRecipeId.get(parsed.nodeId);
+          return (
+            !!parsed &&
+            parsed.side === side &&
+            !!ports &&
+            parsed.index < (side === 'input' ? ports.inputs : ports.outputs)
+          );
+        };
+        node.inputProxyHandleIds = node.inputProxyHandleIds.filter((handle) =>
+          validHandle(handle, 'input'),
+        );
+        node.outputProxyHandleIds = node.outputProxyHandleIds.filter((handle) =>
+          validHandle(handle, 'output'),
+        );
+      }
       for (const [side, handles] of [
         ['input', node.inputProxyHandleIds],
         ['output', node.outputProxyHandleIds],
@@ -594,11 +623,21 @@ function validateReferences(
   }
 
   const edgeIds = new Set<string>();
-  for (const edge of edges) {
+  return edges.filter((edge) => {
     if (edgeIds.has(edge.id)) fail('edges', `contains duplicate edge ID "${edge.id}"`);
     edgeIds.add(edge.id);
     const source = nodeById.get(edge.source);
     const target = nodeById.get(edge.target);
+    if (dropUnknownPorts) {
+      const sourcePorts = portsByRecipeId.get(edge.source);
+      const targetPorts = portsByRecipeId.get(edge.target);
+      return (
+        !!sourcePorts &&
+        !!targetPorts &&
+        edge.sourceIndex < sourcePorts.outputs &&
+        edge.targetIndex < targetPorts.inputs
+      );
+    }
     if (source?.type !== 'recipe') {
       fail(`edges[${edge.id}].source`, `references missing recipe node "${edge.source}"`);
     }
@@ -613,7 +652,8 @@ function validateReferences(
     if (!targetPorts || edge.targetIndex >= targetPorts.inputs) {
       fail(`edges[${edge.id}].targetIndex`, `references a missing input port on "${target.id}"`);
     }
-  }
+    return true;
+  });
 }
 
 export function migrateSaveData(
@@ -621,6 +661,7 @@ export function migrateSaveData(
   currentVersion: number,
   resolveRecipePorts: RecipePortResolver,
   recipeOverridesForValidation?: unknown,
+  dropUnknownPorts = false,
 ): SaveData {
   const source = requireRecord(rawData, 'save data');
   const sourceVersion = source.version;
@@ -670,12 +711,19 @@ export function migrateSaveData(
       : requireOverrides(recipeOverridesForValidation);
   const nodes = data.nodes.map((node, index) => normalizeNode(node, index, version));
   const edges = data.edges.map(normalizeEdge);
-  validateReferences(nodes, edges, globalSettings, overridesForValidation, resolveRecipePorts);
+  const validEdges = validateReferences(
+    nodes,
+    edges,
+    globalSettings,
+    overridesForValidation,
+    resolveRecipePorts,
+    dropUnknownPorts,
+  );
 
   return {
     version: currentVersion,
     nodes,
-    edges,
+    edges: validEdges,
     ...(globalSettings === undefined ? {} : { globalSettings }),
     ...(dataOverrides === undefined ? {} : { dataOverrides }),
   };

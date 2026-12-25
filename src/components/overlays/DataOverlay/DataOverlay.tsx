@@ -1,3 +1,4 @@
+import { dismissOnBackdropPointerDown } from '../../shared/overlayBackdrop';
 import { createPortal } from 'react-dom';
 import {
   Database,
@@ -123,7 +124,10 @@ function DataOverlayModal() {
   };
 
   return createPortal(
-    <div className={styles['data-overlay']} onClick={handleClose}>
+    <div
+      className={styles['data-overlay']}
+      onPointerDown={(event) => dismissOnBackdropPointerDown(event, handleClose)}
+    >
       <div className={styles['data-modal']} onClick={(e) => e.stopPropagation()}>
         <div className={styles['data-header']}>
           <div className={styles['data-title']}>

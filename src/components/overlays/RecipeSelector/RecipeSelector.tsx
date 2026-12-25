@@ -1,3 +1,4 @@
+import { dismissOnBackdropPointerDown } from '../../shared/overlayBackdrop';
 import { useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { resolveActiveRecipe, getProduct } from '../../../data/lookup';
@@ -15,6 +16,7 @@ import { RecipeSelectorProvider } from './RecipeSelectorProvider';
 import { useRecipeSelectorStore } from './RecipeSelectorContext';
 import { createGraphResolutionContext } from '../../../utils/graphResolutionContext';
 import { getCanvasAdapter } from '../../../canvas/canvasAdapterApi';
+import { getRecipeSelectorConfiguration } from './recipeSelectorConfiguration';
 import { isRecipeNode } from '../../../types/nodes';
 import {
   canPerformTutorialAction,
@@ -153,22 +155,14 @@ function RecipeSelectorModal() {
 
     const { nodes, edges } = useFlowStore.getState();
 
-    let resolvedSettings: Record<string, unknown> | undefined;
-    let selectorMachineCount: number | undefined;
     const specialRecipe = getSpecialRecipe(recipeId);
-    const selectorConfiguration = specialRecipe?.configureRecipeSelector?.(
+    const selectorConfiguration = getRecipeSelectorConfiguration(
+      specialRecipe,
       effectiveProductId,
       derivedRate,
     );
-    if (selectorConfiguration) {
-      resolvedSettings = selectorConfiguration.settings;
-      selectorMachineCount = selectorConfiguration.machineCount;
-    } else if (effectiveProductId && specialRecipe?.resolveSettings) {
-      const customSettings = specialRecipe.resolveSettings(effectiveProductId);
-      if (customSettings) {
-        resolvedSettings = customSettings;
-      }
-    }
+    const resolvedSettings = selectorConfiguration?.settings;
+    const selectorMachineCount = selectorConfiguration?.machineCount;
 
     const recipe = resolvedSettings
       ? (resolveActiveRecipe(recipeId, resolvedSettings) ?? defaultRecipe)
@@ -211,10 +205,12 @@ function RecipeSelectorModal() {
   return createPortal(
     <div
       className={styles['recipe-selector-overlay']}
-      onClick={() => {
-        if (isTutorialActive()) return;
-        setRecipeSelectorOpen(false);
-      }}
+      onPointerDown={(event) =>
+        dismissOnBackdropPointerDown(event, () => {
+          if (isTutorialActive()) return;
+          setRecipeSelectorOpen(false);
+        })
+      }
     >
       <div className={styles['recipe-selector-modal']} onClick={(e) => e.stopPropagation()}>
         {stage === 'select' ? (

@@ -131,7 +131,8 @@
   letter-spacing: 0.5px;
 }
 
-.node-editor-input {
+.node-editor-input,
+.settings-editor :global(input[type='text']) {
   box-sizing: border-box;
   width: 100%;
   padding: 8px 10px;
@@ -143,11 +144,27 @@
   border-radius: 6px;
 }
 
-.node-editor-input:focus {
+.settings-editor :global(input[type='text']) {
+  padding-right: 28px;
+}
+
+.node-editor-input:focus,
+.settings-editor :global(input[type='text']:focus) {
   border-color: var(--theme-color-border-primary);
 }
 
-.node-editor-input:disabled {
+.node-editor-input:disabled,
+.settings-editor :global(input[type='text']:disabled) {
+  color: var(--theme-color-text-dim);
+  background: var(--theme-color-secondary);
+}
+
+select.node-editor-input option {
+  color: var(--theme-color-text-primary);
+  background: var(--theme-color-canvas-bg);
+}
+
+select.node-editor-input:disabled option {
   color: var(--theme-color-text-dim);
   background: var(--theme-color-secondary);
 }

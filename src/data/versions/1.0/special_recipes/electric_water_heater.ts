@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import type { PowerType } from '../../../../types/data';
 
@@ -6,6 +5,91 @@ const MODE_MAP: Record<number, { power: number; type: PowerType }> = {
   120: { power: 300000, type: 'MV' },
   220: { power: 800000, type: 'MV' },
   320: { power: 1500000, type: 'HV' },
+};
+
+const getPowerUse = (settings: Record<string, unknown>) => {
+  const target = (settings.target_temperature as number) ?? defaultTargetTemperature;
+  return MODE_MAP[target]?.power ?? 300000;
+};
+
+const getPowerType = (settings: Record<string, unknown>) => {
+  const target = (settings.target_temperature as number) ?? defaultTargetTemperature;
+  return MODE_MAP[target]?.type ?? 'MV';
+};
+
+const r_electric_water_heater_01Base: SpecialRecipe['base'] = {
+  id: 'r_electric_water_heater_01',
+  name: 'Water Heating to 220°C',
+  machine_id: 'm_electric_water_heater',
+  cycle_time: 1,
+  power_use: 800000,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_water',
+      quantity: 6,
+      port_ids: ['m_electric_water_heater_port_1'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_water',
+      quantity: 6,
+      temperature: 220,
+      port_ids: ['m_electric_water_heater_port_2'],
+    },
+  ],
+};
+
+const r_electric_water_heater_02Base: SpecialRecipe['base'] = {
+  id: 'r_electric_water_heater_02',
+  name: 'Filtered Water Heating to 220°C',
+  machine_id: 'm_electric_water_heater',
+  cycle_time: 1,
+  power_use: 800000,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_filtered_water',
+      quantity: 6,
+      port_ids: ['m_electric_water_heater_port_1'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_filtered_water',
+      quantity: 6,
+      temperature: 220,
+      port_ids: ['m_electric_water_heater_port_2'],
+    },
+  ],
+};
+
+const r_electric_water_heater_03Base: SpecialRecipe['base'] = {
+  id: 'r_electric_water_heater_03',
+  name: 'Distilled Water Heating to 220°C',
+  machine_id: 'm_electric_water_heater',
+  cycle_time: 1,
+  power_use: 3200000,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 6,
+      port_ids: ['m_electric_water_heater_port_1'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 6,
+      temperature: 220,
+      port_ids: ['m_electric_water_heater_port_2'],
+    },
+  ],
 };
 
 const settingDefinitions = {
@@ -21,37 +105,24 @@ const settingDefinitions = {
   },
 };
 
-const getPowerUse = (settings: Record<string, unknown>) => {
-  const target = (settings.target_temperature as number) ?? 120;
-  return MODE_MAP[target]?.power ?? 300000;
-};
+const defaultTargetTemperature = settingDefinitions.target_temperature.default;
 
-const getPowerType = (settings: Record<string, unknown>) => {
-  const target = (settings.target_temperature as number) ?? 120;
-  return MODE_MAP[target]?.type ?? 'MV';
-};
+const r_electric_water_heater_01: SpecialRecipe = {
+  base: r_electric_water_heater_01Base,
 
-export const electric_water_heater_01: SpecialRecipe = {
-  id: 'r_electric_water_heater_01',
-  name: 'Water Heating to {target}°C',
-  machine_id: 'm_electric_water_heater',
   settings: settingDefinitions,
-  compute: (settings) => {
-    const target = (settings.target_temperature as number) ?? 120;
+  compute: (context) => {
+    const settings = context.settings;
+    const target = (settings.target_temperature as number) ?? defaultTargetTemperature;
     const powerUse = getPowerUse(settings);
     const powerType = getPowerType(settings);
 
-    const recipe: Recipe = {
-      id: 'r_electric_water_heater_01',
+    const recipe = {
       name: `Water Heating to ${target}°C`,
-      machine_id: 'm_electric_water_heater',
-      cycle_time: 1,
+
       power_use: powerUse,
       power_type: powerType,
-      pollution: 0,
-      inputs: [
-        { product_id: 'p_water', quantity: 6, port_ids: ['m_electric_water_heater_port_1'] },
-      ],
+
       outputs: [
         {
           product_id: 'p_water',
@@ -66,31 +137,22 @@ export const electric_water_heater_01: SpecialRecipe = {
   },
 };
 
-export const electric_water_heater_02: SpecialRecipe = {
-  id: 'r_electric_water_heater_02',
-  name: 'Filtered Water Heating to {target}°C',
-  machine_id: 'm_electric_water_heater',
+const r_electric_water_heater_02: SpecialRecipe = {
+  base: r_electric_water_heater_02Base,
+
   settings: settingDefinitions,
-  compute: (settings) => {
-    const target = (settings.target_temperature as number) ?? 120;
+  compute: (context) => {
+    const settings = context.settings;
+    const target = (settings.target_temperature as number) ?? defaultTargetTemperature;
     const powerUse = getPowerUse(settings);
     const powerType = getPowerType(settings);
 
-    const recipe: Recipe = {
-      id: 'r_electric_water_heater_02',
+    const recipe = {
       name: `Filtered Water Heating to ${target}°C`,
-      machine_id: 'm_electric_water_heater',
-      cycle_time: 1,
+
       power_use: powerUse,
       power_type: powerType,
-      pollution: 0,
-      inputs: [
-        {
-          product_id: 'p_filtered_water',
-          quantity: 6,
-          port_ids: ['m_electric_water_heater_port_1'],
-        },
-      ],
+
       outputs: [
         {
           product_id: 'p_filtered_water',
@@ -105,31 +167,22 @@ export const electric_water_heater_02: SpecialRecipe = {
   },
 };
 
-export const electric_water_heater_03: SpecialRecipe = {
-  id: 'r_electric_water_heater_03',
-  name: 'Distilled Water Heating to {target}°C',
-  machine_id: 'm_electric_water_heater',
+const r_electric_water_heater_03: SpecialRecipe = {
+  base: r_electric_water_heater_03Base,
+
   settings: settingDefinitions,
-  compute: (settings) => {
-    const target = (settings.target_temperature as number) ?? 120;
+  compute: (context) => {
+    const settings = context.settings;
+    const target = (settings.target_temperature as number) ?? defaultTargetTemperature;
     const powerUse = getPowerUse(settings);
     const powerType = getPowerType(settings);
 
-    const recipe: Recipe = {
-      id: 'r_electric_water_heater_03',
+    const recipe = {
       name: `Distilled Water Heating to ${target}°C`,
-      machine_id: 'm_electric_water_heater',
-      cycle_time: 1,
+
       power_use: powerUse * 4,
       power_type: powerType,
-      pollution: 0,
-      inputs: [
-        {
-          product_id: 'p_distilled_water',
-          quantity: 6,
-          port_ids: ['m_electric_water_heater_port_1'],
-        },
-      ],
+
       outputs: [
         {
           product_id: 'p_distilled_water',
@@ -143,3 +196,5 @@ export const electric_water_heater_03: SpecialRecipe = {
     return recipe;
   },
 };
+
+export { r_electric_water_heater_01, r_electric_water_heater_02, r_electric_water_heater_03 };

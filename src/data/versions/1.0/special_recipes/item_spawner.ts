@@ -1,13 +1,40 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 
 const DEFAULT_QUANTITY = 1;
 const DEFAULT_TEMPERATURE = 18;
 
-export const item_spawner_01: SpecialRecipe = {
+const r_item_spawner_01Base: SpecialRecipe['base'] = {
   id: 'r_item_spawner_01',
   name: 'Item Spawner',
   machine_id: 'm_item_spawner',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [],
+  outputs: [
+    {
+      product_id: 'p_oak_log',
+      quantity: 1,
+      temperature: 18,
+      handle_type: 'item',
+      port_ids: [
+        'm_item_spawner_port_7',
+        'm_item_spawner_port_8',
+        'm_item_spawner_port_2',
+        'm_item_spawner_port_3',
+        'm_item_spawner_port_5',
+        'm_item_spawner_port_4',
+        'm_item_spawner_port_6',
+        'm_item_spawner_port_1',
+      ],
+    },
+  ],
+};
+
+const r_item_spawner_01: SpecialRecipe = {
+  base: r_item_spawner_01Base,
+
   settings: {
     product_id: {
       type: 'product',
@@ -25,25 +52,18 @@ export const item_spawner_01: SpecialRecipe = {
   },
   potentialOutputProductTypes: ['Item'],
   resolveSettings: (productId) => ({ product_id: productId }),
-  compute: (settings) => {
+  compute: (context) => {
+    const settings = context.settings;
     const productId = settings.product_id as string;
     const quantity = settings.quantity as number;
 
-    const recipe: Recipe = {
-      id: 'r_item_spawner_01',
-      name: 'Item Spawner',
-      machine_id: 'm_item_spawner',
-      cycle_time: 1,
-      power_use: 0,
-      power_type: 'MV',
-      pollution: 0,
-      inputs: [],
+    const recipe = {
       outputs: [
         {
           product_id: productId,
           quantity,
           temperature: DEFAULT_TEMPERATURE,
-          handle_type: 'item',
+          handle_type: 'item' as const,
           port_ids: [
             'm_item_spawner_port_7',
             'm_item_spawner_port_8',
@@ -61,3 +81,5 @@ export const item_spawner_01: SpecialRecipe = {
     return recipe;
   },
 };
+
+export { r_item_spawner_01 };

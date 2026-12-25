@@ -543,8 +543,8 @@
     {
       "id": "p_lng",
       "name": "LNG",
-      "sell_price": 400,
-      "rp_multiplier": 2,
+      "sell_price": 688,
+      "rp_multiplier": 15,
       "type": "Fluid",
       "shc": 25
     },
@@ -552,7 +552,7 @@
       "id": "p_helium",
       "name": "Helium",
       "sell_price": 2000,
-      "rp_multiplier": 0,
+      "rp_multiplier": 31,
       "type": "Fluid",
       "shc": 74.14
     },
@@ -576,7 +576,7 @@
       "id": "p_pressurized_helium",
       "name": "Pressurized Helium",
       "sell_price": 0.15,
-      "rp_multiplier": 0,
+      "rp_multiplier": 40,
       "type": "Fluid",
       "shc": 741.4
     },

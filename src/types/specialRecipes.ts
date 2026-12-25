@@ -7,10 +7,15 @@ export type SettingType = 'number' | 'select' | 'product';
 export interface BaseSettingDefinition {
   type: SettingType;
   label: string;
+  visibleWhen?: (settings: Record<string, unknown>) => boolean;
   dynamicLabel?: (
     settings: Record<string, unknown>,
     globalSettings?: Record<string, unknown>,
-    context?: { researchInfrastructure: ResearchInfrastructureStats },
+    context?: {
+      researchInfrastructure: ResearchInfrastructureStats;
+      temperatures: Record<number, number>;
+      helpers: RecipeComputeHelpers;
+    },
   ) => string;
 }
 
@@ -19,7 +24,11 @@ export interface NumberSettingDefinition extends BaseSettingDefinition {
   default: number;
   min?: number;
   max?: number;
-  getMax?: (settings: Record<string, unknown>, globalSettings?: Record<string, unknown>) => number;
+  getMax?: (
+    settings: Record<string, unknown>,
+    globalSettings?: Record<string, unknown>,
+    context?: { temperatures: Record<number, number>; helpers: RecipeComputeHelpers },
+  ) => number;
   step?: number;
 }
 
@@ -46,10 +55,14 @@ export type SettingDefinition =
 
 export interface SpecialRecipeAutocompleteContext {
   globalSettings?: Record<string, unknown>;
+  temperatures: Record<number, number>;
+  helpers: RecipeComputeHelpers;
 }
 
 export interface SpecialRecipeAutocompleteSizingContext {
   globalSettings?: Record<string, unknown>;
+  temperatures: Record<number, number>;
+  helpers: RecipeComputeHelpers;
   requiredOutputRates: number[];
   machineCount: number;
 }
@@ -72,6 +85,7 @@ export interface LinkedFlowStreamDefinition {
 }
 
 export interface RecipeComputeHelpers {
+  globalSettings?: Record<string, unknown>;
   resolveProduct: (side: 'input' | 'output', index: number) => string;
   hasConnection: (side: 'input' | 'output', index: number) => boolean;
   getFlowRate?: (side: 'input' | 'output', index: number) => number;
@@ -86,11 +100,39 @@ export interface AutocompleteTemperatureRange {
   max?: number;
 }
 
+export interface SpecialRecipeComputeContext {
+  settings: Record<string, unknown>;
+  temperatures: Record<number, number>;
+  helpers: RecipeComputeHelpers;
+}
+
+export interface SpecialRecipeThermalRequirementContext extends SpecialRecipeComputeContext {
+  inputIndex: number;
+  productId: string;
+}
+
+export type SpecialRecipeThermalBound =
+  | number
+  | ((context: SpecialRecipeThermalRequirementContext) => number | undefined);
+
+export interface SpecialRecipeThermal {
+  inlets: Record<number, string>;
+  requirements?: Record<
+    number,
+    { min?: SpecialRecipeThermalBound; max?: SpecialRecipeThermalBound }
+  >;
+}
+
+export type SpecialRecipeBase = Omit<
+  Recipe,
+  'version' | 'potential_inputs' | 'potential_outputs' | 'isSellTrash'
+>;
+
+export type SpecialRecipeOverrides = Partial<Omit<SpecialRecipeBase, 'id' | 'machine_id'>>;
+
 export interface SpecialRecipe {
-  id: string;
+  base: SpecialRecipeBase;
   version?: GameVersion;
-  name: string;
-  machine_id: string;
   compatibilityAliases?: {
     id: string;
     name: string;
@@ -100,7 +142,7 @@ export interface SpecialRecipe {
   autocompleteDisposalPriority?: 'primary' | 'secondary' | 'last-resort';
   description?: string;
   settings: Record<string, SettingDefinition>;
-  inputTemperatureSettings?: Record<number, string>;
+  thermal?: SpecialRecipeThermal;
   potentialInputs?: string[];
   potentialOutputs?: string[];
   potentialInputProductTypes?: ProductType[];
@@ -127,10 +169,12 @@ export interface SpecialRecipe {
     settings: Record<string, unknown>,
     inputIndex: number,
     productId: string,
+    context: SpecialRecipeAutocompleteContext,
   ) => AutocompleteTemperatureRange | null;
   getAutocompleteLinkedInputProducts?: (
     settings: Record<string, unknown>,
     inputIndex: number,
+    context: SpecialRecipeAutocompleteContext,
   ) => string[] | null;
   allowAutocompleteLinkedOutputRecirculation?: boolean;
   preventAutocompleteRecipeChaining?: boolean;
@@ -139,12 +183,10 @@ export interface SpecialRecipe {
     productId: string | null,
     requestedRate: number | null,
   ) => RecipeSelectorConfiguration;
-  compute: (
-    settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
-    nodeId?: string,
-    helpers?: RecipeComputeHelpers,
-  ) => Recipe;
+  compute?: (
+    context: SpecialRecipeComputeContext,
+    base: Readonly<SpecialRecipeBase>,
+  ) => SpecialRecipeOverrides;
   computeMachineCost?: (
     settings: Record<string, unknown>,
     globalSettings?: Record<string, unknown>,

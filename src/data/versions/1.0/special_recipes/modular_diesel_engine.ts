@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { getMachine } from '../../../lookup';
 import { formatPower, formatQuantity } from '../../../../utils/unitFormatting';
@@ -271,10 +270,27 @@ function resolveAutocompleteSettings(settings: Record<string, unknown>): Record<
   };
 }
 
-export const modular_diesel_engine_01: SpecialRecipe = {
+const r_modular_diesel_engine_01Base: SpecialRecipe['base'] = {
   id: 'r_modular_diesel_engine_01',
   name: 'Modular Diesel Engine',
   machine_id: 'm_modular_diesel_engine',
+  cycle_time: 1,
+  power_use: -2998140,
+  power_type: 'MV',
+  pollution: 0.648,
+  inputs: [
+    {
+      product_id: 'p_refined_diesel',
+      quantity: 0.092453,
+      port_ids: ['m_diesel_engine_fuel_input_port_2'],
+    },
+  ],
+  outputs: [],
+};
+
+const r_modular_diesel_engine_01: SpecialRecipe = {
+  base: r_modular_diesel_engine_01Base,
+
   description:
     'Modular diesel engine. Configure components. Throttle and AFR dictate target torque. Cylinders scale base torque, fuel, air, and exhaust. Crankshafts/Flywheels drive efficiency (reducing exhaust). Generators convert torque to power; too much torque per generator causes overload penalties.',
   potentialInputs: ['p_refined_diesel', 'p_diesel', 'p_poor_quality_diesel', 'p_crude_diesel'],
@@ -418,7 +434,8 @@ export const modular_diesel_engine_01: SpecialRecipe = {
       step: 1,
     },
   },
-  compute: (settings) => {
+  compute: (context) => {
+    const settings = context.settings;
     const cylinders = (settings.cylinders as number) ?? 32;
     const exhaustsSetting = (settings.exhausts as number) ?? 1;
     const metrics = getMdeMetrics(settings);
@@ -429,13 +446,11 @@ export const modular_diesel_engine_01: SpecialRecipe = {
     const fuelDefinition = getFuelDefinition(settings.fuel_type);
     const power = getGeneratorPower(metrics.torque, generators);
 
-    const recipe: Recipe = {
-      id: 'r_modular_diesel_engine_01',
+    const recipe = {
       name: `${cylinders} Cyl, ${metrics.afr}:${metrics.throttle} MDE`,
-      machine_id: 'm_modular_diesel_engine',
-      cycle_time: 1,
+
       power_use: -roundTo(power, 6),
-      power_type: 'MV',
+
       pollution: roundTo(0.648 * exhaustsSetting, 6),
       inputs: [
         {
@@ -444,7 +459,6 @@ export const modular_diesel_engine_01: SpecialRecipe = {
           port_ids: ['m_diesel_engine_fuel_input_port_2'],
         },
       ],
-      outputs: [],
     };
 
     return recipe;
@@ -524,3 +538,5 @@ export const modular_diesel_engine_01: SpecialRecipe = {
   },
 };
 export { getBestGenerators };
+
+export { r_modular_diesel_engine_01 };

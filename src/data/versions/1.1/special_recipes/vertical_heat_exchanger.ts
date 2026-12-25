@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { clamp } from '../../../../utils/precision';
 
@@ -37,9 +36,11 @@ const settings: SpecialRecipe['settings'] = {
   },
 };
 
-const inputTemperatureSettings: NonNullable<SpecialRecipe['inputTemperatureSettings']> = {
-  0: 'water_temp',
-  1: 'coolant_temp',
+const linkedCoolantFlowStream = {
+  id: 'coolant',
+  inputIndex: 1,
+  outputIndex: 0,
+  getMaximumFlowPerMachine: () => MAX_COOLANT_FLOW,
 };
 
 function getConfiguredFlow(
@@ -83,22 +84,112 @@ function calculateOutputTemperatures(
   };
 }
 
-export const vertical_heat_exchanger_distilled_water: SpecialRecipe = {
+const r_vertical_heat_exchanger_01Base: SpecialRecipe['base'] = {
   id: 'r_vertical_heat_exchanger_01',
-  name: RECIPE_NAME,
+  name: 'Heat Exchanger',
   machine_id: 'm_vertical_heat_exchanger',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 400,
+      allowZeroQuantity: true,
+      port_ids: ['m_vertical_heat_exchanger_port_4'],
+    },
+    {
+      product_id: 'p_distilled_water',
+      quantity: 400,
+      allowZeroQuantity: true,
+      product_link_id: 'coolant',
+      port_ids: ['m_vertical_heat_exchanger_port_3'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 400,
+      allowZeroQuantity: true,
+      temperature: 39.86918533726947,
+      product_link_id: 'coolant',
+      port_ids: ['m_vertical_heat_exchanger_port_1'],
+    },
+    {
+      product_id: 'p_high_pressure_steam',
+      quantity: 12000,
+      allowZeroQuantity: true,
+      temperature: 268.13081466273053,
+      port_ids: ['m_vertical_heat_exchanger_port_2'],
+    },
+  ],
+};
+
+const r_vertical_heat_exchanger_02Base: SpecialRecipe['base'] = {
+  id: 'r_vertical_heat_exchanger_02',
+  name: 'Heat Exchanger',
+  machine_id: 'm_vertical_heat_exchanger',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 400,
+      allowZeroQuantity: true,
+      port_ids: ['m_vertical_heat_exchanger_port_4'],
+    },
+    {
+      product_id: 'p_contaminated_water',
+      quantity: 400,
+      allowZeroQuantity: true,
+      product_link_id: 'coolant',
+      port_ids: ['m_vertical_heat_exchanger_port_3'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_contaminated_water',
+      quantity: 400,
+      allowZeroQuantity: true,
+      temperature: 39.86918533726947,
+      product_link_id: 'coolant',
+      port_ids: ['m_vertical_heat_exchanger_port_1'],
+    },
+    {
+      product_id: 'p_high_pressure_steam',
+      quantity: 12000,
+      allowZeroQuantity: true,
+      temperature: 268.13081466273053,
+      port_ids: ['m_vertical_heat_exchanger_port_2'],
+    },
+  ],
+};
+
+const thermalInlets: NonNullable<SpecialRecipe['thermal']>['inlets'] = {
+  0: 'water_temp',
+  1: 'coolant_temp',
+};
+
+const r_vertical_heat_exchanger_01: SpecialRecipe = {
+  base: r_vertical_heat_exchanger_01Base,
+
   description: DESCRIPTION,
   excludeFromAutocomplete: true,
   potentialInputs: ['p_distilled_water'],
   potentialOutputs: ['p_distilled_water', 'p_high_pressure_steam'],
   settings,
-  inputTemperatureSettings,
+  thermal: { inlets: thermalInlets },
   autocompleteOutputTemperatureDependsOnInputs: true,
-  compute: (settings) => {
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const settings = context.settings;
     const coolantFlow = getConfiguredFlow(settings, 'coolant_flow', MAX_COOLANT_FLOW);
     const hpsFlow = getConfiguredFlow(settings, 'hps_flow', MAX_HPS_FLOW);
-    const waterTemp = (settings.water_temp as number) ?? 18;
-    const coolantTemp = (settings.coolant_temp as number) ?? 330;
+    const waterTemp = temperatures[0] as number;
+    const coolantTemp = temperatures[1] as number;
     const { waterOutput, coolantOutput } = calculateOutputTemperatures(
       coolantFlow,
       hpsFlow,
@@ -106,14 +197,9 @@ export const vertical_heat_exchanger_distilled_water: SpecialRecipe = {
       coolantTemp,
     );
 
-    const recipe: Recipe = {
-      id: 'r_vertical_heat_exchanger_01',
+    const recipe = {
       name: RECIPE_NAME,
-      machine_id: 'm_vertical_heat_exchanger',
-      cycle_time: 1,
-      power_use: 0,
-      power_type: 'MV',
-      pollution: 0,
+
       inputs: [
         {
           product_id: 'p_distilled_water',
@@ -150,24 +236,26 @@ export const vertical_heat_exchanger_distilled_water: SpecialRecipe = {
 
     return recipe;
   },
+  linkedFlowStreams: [linkedCoolantFlowStream],
 };
 
-export const vertical_heat_exchanger_contaminated_water: SpecialRecipe = {
-  id: 'r_vertical_heat_exchanger_02',
-  name: RECIPE_NAME,
-  machine_id: 'm_vertical_heat_exchanger',
+const r_vertical_heat_exchanger_02: SpecialRecipe = {
+  base: r_vertical_heat_exchanger_02Base,
+
   description: DESCRIPTION,
   excludeFromAutocomplete: true,
   potentialInputs: ['p_distilled_water', 'p_contaminated_water'],
   potentialOutputs: ['p_contaminated_water', 'p_high_pressure_steam'],
   settings,
-  inputTemperatureSettings,
+  thermal: { inlets: thermalInlets },
   autocompleteOutputTemperatureDependsOnInputs: true,
-  compute: (settings) => {
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const settings = context.settings;
     const coolantFlow = getConfiguredFlow(settings, 'coolant_flow', MAX_COOLANT_FLOW);
     const hpsFlow = getConfiguredFlow(settings, 'hps_flow', MAX_HPS_FLOW);
-    const waterTemp = (settings.water_temp as number) ?? 18;
-    const coolantTemp = (settings.coolant_temp as number) ?? 330;
+    const waterTemp = temperatures[0] as number;
+    const coolantTemp = temperatures[1] as number;
     const { waterOutput, coolantOutput } = calculateOutputTemperatures(
       coolantFlow,
       hpsFlow,
@@ -175,14 +263,9 @@ export const vertical_heat_exchanger_contaminated_water: SpecialRecipe = {
       coolantTemp,
     );
 
-    const recipe: Recipe = {
-      id: 'r_vertical_heat_exchanger_02',
+    const recipe = {
       name: RECIPE_NAME,
-      machine_id: 'm_vertical_heat_exchanger',
-      cycle_time: 1,
-      power_use: 0,
-      power_type: 'MV',
-      pollution: 0,
+
       inputs: [
         {
           product_id: 'p_distilled_water',
@@ -219,4 +302,7 @@ export const vertical_heat_exchanger_contaminated_water: SpecialRecipe = {
 
     return recipe;
   },
+  linkedFlowStreams: [linkedCoolantFlowStream],
 };
+
+export { r_vertical_heat_exchanger_01, r_vertical_heat_exchanger_02 };

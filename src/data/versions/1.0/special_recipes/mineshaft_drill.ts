@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 
 const DRILL_HEADS: Record<string, { getMulti: (d: number) => number; product_id: string }> = {
@@ -274,47 +273,6 @@ const DEPTHS = Object.keys(DEPTH_YIELDS)
   .map(Number)
   .sort((a, b) => a - b);
 
-const settingDefinitions = {
-  depth: {
-    type: 'select' as const,
-    label: 'Depth (m)',
-    default: 6000,
-    options: DEPTHS.map((d) => ({ label: `${d}m`, value: d })),
-  },
-  drill_head: {
-    type: 'select' as const,
-    label: 'Drill Head',
-    default: 'steel',
-    options: [
-      { label: 'Copper', value: 'copper' },
-      { label: 'Iron', value: 'iron' },
-      { label: 'Steel', value: 'steel' },
-      { label: 'Tungsten Carbide', value: 'tungsten' },
-    ],
-  },
-  acid_type: {
-    type: 'select' as const,
-    label: 'Acid Type',
-    default: 'hydrochloric',
-    options: [
-      { label: 'None', value: 'none' },
-      { label: 'Water', value: 'water' },
-      { label: 'Acetic Acid', value: 'acetic' },
-      { label: 'Sulfuric Acid', value: 'sulfuric' },
-      { label: 'Hydrochloric Acid', value: 'hydrochloric' },
-    ],
-  },
-  has_machine_oil: {
-    type: 'select' as const,
-    label: 'Use Machine Oil?',
-    default: 'No',
-    options: [
-      { label: 'Yes', value: 'Yes' },
-      { label: 'No', value: 'No' },
-    ],
-  },
-};
-
 const getComputedValues = (settings: Record<string, unknown>) => {
   const depth = (settings.depth as number) ?? 9000;
   const drillHeadType = (settings.drill_head as string) ?? 'tungsten';
@@ -368,10 +326,95 @@ const getPotentialOutputs = () => {
   return Array.from(outputs);
 };
 
-export const m_mineshaft_drill_01: SpecialRecipe = {
+const r_mineshaft_drill_01Base: SpecialRecipe['base'] = {
   id: 'r_mineshaft_drill_01',
   name: 'Mineshaft Drill',
   machine_id: 'm_mineshaft_drill',
+  cycle_time: 1,
+  power_use: 1873088.3224659157,
+  power_type: 'HV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_steel_drill_head',
+      quantity: 0.0005927682276229994,
+      port_ids: ['m_mineshaft_drill_port_4'],
+    },
+    {
+      product_id: 'p_hydrochloric_acid',
+      quantity: 1.2759336099585061,
+      port_ids: ['m_mineshaft_drill_port_1'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_coal',
+      quantity: 45.933609958506224,
+      temperature: 18,
+      voidable: true,
+      port_ids: ['m_mineshaft_drill_port_5'],
+    },
+    {
+      product_id: 'p_raw_lead',
+      quantity: 10.258506224066391,
+      temperature: 18,
+      voidable: true,
+      port_ids: ['m_mineshaft_drill_port_6'],
+    },
+    {
+      product_id: 'p_rock',
+      quantity: 4.406224066390041,
+      temperature: 18,
+      voidable: true,
+      port_ids: ['m_mineshaft_drill_port_7'],
+    },
+  ],
+};
+
+const settingDefinitions = {
+  depth: {
+    type: 'select' as const,
+    label: 'Depth (m)',
+    default: 6000,
+    options: DEPTHS.map((d) => ({ label: `${d}m`, value: d })),
+  },
+  drill_head: {
+    type: 'select' as const,
+    label: 'Drill Head',
+    default: 'steel',
+    options: [
+      { label: 'Copper', value: 'copper' },
+      { label: 'Iron', value: 'iron' },
+      { label: 'Steel', value: 'steel' },
+      { label: 'Tungsten Carbide', value: 'tungsten' },
+    ],
+  },
+  acid_type: {
+    type: 'select' as const,
+    label: 'Acid Type',
+    default: 'hydrochloric',
+    options: [
+      { label: 'None', value: 'none' },
+      { label: 'Water', value: 'water' },
+      { label: 'Acetic Acid', value: 'acetic' },
+      { label: 'Sulfuric Acid', value: 'sulfuric' },
+      { label: 'Hydrochloric Acid', value: 'hydrochloric' },
+    ],
+  },
+  has_machine_oil: {
+    type: 'select' as const,
+    label: 'Use Machine Oil?',
+    default: 'No',
+    options: [
+      { label: 'Yes', value: 'Yes' },
+      { label: 'No', value: 'No' },
+    ],
+  },
+};
+
+const r_mineshaft_drill_01: SpecialRecipe = {
+  base: r_mineshaft_drill_01Base,
+
   settings: settingDefinitions,
   potentialOutputs: getPotentialOutputs(),
   potentialInputs: [
@@ -434,7 +477,8 @@ export const m_mineshaft_drill_01: SpecialRecipe = {
 
     return null;
   },
-  compute: (settings) => {
+  compute: (context) => {
+    const settings = context.settings;
     const {
       drillHead,
       acid,
@@ -480,14 +524,11 @@ export const m_mineshaft_drill_01: SpecialRecipe = {
       port_ids: [`m_mineshaft_drill_port_${index + 5}`],
     }));
 
-    const recipe: Recipe = {
-      id: 'r_mineshaft_drill_01',
+    const recipe = {
       name: `${depth}m Mineshaft Drill`,
-      machine_id: 'm_mineshaft_drill',
-      cycle_time: 1,
+
       power_use: powerUse,
-      power_type: 'HV',
-      pollution: 0,
+
       inputs: inputsList,
       outputs: outputsList,
     };
@@ -495,3 +536,5 @@ export const m_mineshaft_drill_01: SpecialRecipe = {
     return recipe;
   },
 };
+
+export { r_mineshaft_drill_01 };

@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import { after, test } from 'node:test';
 import { createServer } from 'vite';
+import { fixtureIds, fixtureOverrides } from './synthetic-recipes.mjs';
 
 const viteServer = await createServer({
   configFile: false,
   root: process.cwd(),
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, hmr: false },
   appType: 'custom',
 });
 const { migrateSaveData, SaveMigrationError } = await viteServer.ssrLoadModule(
@@ -14,10 +15,13 @@ const { migrateSaveData, SaveMigrationError } = await viteServer.ssrLoadModule(
 );
 const lookup = await viteServer.ssrLoadModule('/src/data/lookup.ts');
 await lookup.initializeDatabase();
+const { makeDataOverrideId } = await viteServer.ssrLoadModule('/src/data/gameVersions.ts');
+lookup.rebuildActiveDatabase(fixtureOverrides(makeDataOverrideId));
 const transformer = await viteServer.ssrLoadModule('/src/persistence/transformer.ts');
 const globalSettingsStore = await viteServer.ssrLoadModule('/src/stores/useGlobalSettingsStore.ts');
 
 after(async () => {
+  lookup.rebuildActiveDatabase([]);
   await viteServer.close();
 });
 
@@ -319,8 +323,8 @@ test('rejects malformed override entries rather than dropping them', () => {
 });
 
 test('serializes and deserializes a real canvas without losing nodes, edges, or settings', () => {
-  const sourceRecipe = lookup.getAllRecipes().find((recipe) => recipe.outputs.length > 0);
-  const targetRecipe = lookup.getAllRecipes().find((recipe) => recipe.inputs.length > 0);
+  const sourceRecipe = lookup.getRecipe(fixtureIds.source);
+  const targetRecipe = lookup.getRecipe(fixtureIds.process);
   assert.ok(sourceRecipe);
   assert.ok(targetRecipe);
 
@@ -506,8 +510,8 @@ test('failed deserialization leaves the named record, autosave payload, and glob
   assert.equal(JSON.stringify(autosaveRecord), autosaveBefore);
   assert.deepEqual(globalSettingsStore.useGlobalSettingsStore.getState().settings, settingsBefore);
 
-  const sourceRecipe = lookup.getAllRecipes().find((recipe) => recipe.outputs.length > 0);
-  const targetRecipe = lookup.getAllRecipes().find((recipe) => recipe.inputs.length > 0);
+  const sourceRecipe = lookup.getRecipe(fixtureIds.source);
+  const targetRecipe = lookup.getRecipe(fixtureIds.process);
   assert.ok(sourceRecipe);
   assert.ok(targetRecipe);
   const currentSave = transformer.serializeCanvas(
@@ -539,6 +543,101 @@ test('failed deserialization leaves the named record, autosave payload, and glob
   invalidCurrentSave.globalSettings.global_pollution = 999;
   invalidCurrentSave.edges[0].sourceIndex = sourceRecipe.outputs.length;
 
-  assert.throws(() => transformer.deserializeCanvas(invalidCurrentSave), /missing output port/);
+  const restored = transformer.deserializeCanvas(invalidCurrentSave);
+  assert.equal(restored.nodes.length, 2);
+  assert.deepEqual(restored.edges, []);
   assert.deepEqual(globalSettingsStore.useGlobalSettingsStore.getState().settings, settingsBefore);
+});
+
+test('canvas-only loading drops missing handles while retaining unknown recipe nodes', () => {
+  const recipe = lookup.getRecipe(fixtureIds.process, '1.0');
+  assert.ok(recipe?.inputs.length && recipe.outputs.length);
+  const save = transformer.serializeCanvas(
+    ['source', 'target'].map((id) => ({
+      id,
+      type: 'recipe',
+      position: { x: 0, y: 0 },
+      data: { recipeId: recipe.id, gameVersion: '1.0', machineCount: 1, settings: {} },
+    })),
+    [],
+  );
+  const override = {
+    id: `recipe:1.0:${recipe.id}`,
+    data: { ...recipe, outputs: [...recipe.outputs, { ...recipe.outputs[0] }] },
+  };
+  save.dataOverrides = [override];
+  save.nodes[0].outputOrder = Array.from({ length: recipe.outputs.length + 1 }, (_, i) => i);
+  save.edges = [
+    { id: 'valid', source: 'source', sourceIndex: 0, target: 'target', targetIndex: 0 },
+    {
+      id: 'missing',
+      source: 'source',
+      sourceIndex: recipe.outputs.length,
+      target: 'target',
+      targetIndex: 0,
+    },
+  ];
+
+  const canvasOnly = transformer.deserializeCanvas(save);
+  assert.deepEqual(
+    canvasOnly.edges.map((edge) => edge.id),
+    ['valid'],
+  );
+  assert.equal(canvasOnly.nodes[0].data.outputOrder.length, recipe.outputs.length);
+  assert.equal(transformer.deserializeCanvas(save, [override]).edges.length, 2);
+
+  save.nodes[0].recipeId = 'r_unloaded_custom_01';
+  const unknown = transformer.deserializeCanvas(save);
+  assert.equal(unknown.nodes[0].data.recipeId, 'r_unloaded_custom_01');
+  assert.deepEqual(unknown.edges, []);
+  assert.deepEqual(unknown.nodes[0].data.outputOrder, []);
+});
+
+test('validates incoming special recipe ports before the custom database is loaded', () => {
+  const source = lookup.getRecipe(fixtureIds.source, '1.0');
+  const target = lookup.getRecipe(fixtureIds.process, '1.0');
+  const save = transformer.serializeCanvas(
+    [
+      {
+        id: 'source',
+        type: 'recipe',
+        position: { x: 0, y: 0 },
+        data: { recipeId: source.id, gameVersion: '1.0', machineCount: 1, settings: {} },
+      },
+      {
+        id: 'target',
+        type: 'recipe',
+        position: { x: 0, y: 0 },
+        data: { recipeId: target.id, gameVersion: '1.0', machineCount: 1, settings: {} },
+      },
+    ],
+    [
+      {
+        id: 'edge',
+        source: 'source',
+        sourceHandle: 'source-output-0',
+        target: 'target',
+        targetHandle: 'target-input-0',
+      },
+    ],
+  );
+  const id = 'r_test_incoming_special';
+  save.nodes[1].recipeId = id;
+  const override = {
+    id: makeDataOverrideId('special_recipe', id, '1.0'),
+    data: { base: { ...target, id }, settings: {} },
+  };
+  assert.equal(lookup.getRecipe(id, '1.0'), undefined);
+  assert.equal(transformer.deserializeCanvas(save).edges.length, 0);
+  assert.equal(transformer.deserializeCanvas(save, [override]).edges[0]?.id, 'edge');
+  assert.equal(
+    transformer.deserializeCanvas(save, [{ ...override, data: { ...target, id, settings: {} } }])
+      .edges[0]?.id,
+    'edge',
+  );
+  assert.equal(lookup.getRecipe(id, '1.0'), undefined);
+  assert.equal(
+    transformer.deserializeCanvas(save, [{ ...override, data: { _tombstone: true } }]).edges.length,
+    0,
+  );
 });

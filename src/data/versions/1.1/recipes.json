@@ -926,7 +926,7 @@
       "cycle_time": 1,
       "power_use": 50000,
       "power_type": "MV",
-      "pollution": 0,
+      "pollution": 0.43,
       "inputs": [
         {
           "product_id": "p_raw_gas",
@@ -963,7 +963,7 @@
       "cycle_time": 1,
       "power_use": 225000,
       "power_type": "MV",
-      "pollution": 0,
+      "pollution": 0.22,
       "inputs": [
         {
           "product_id": "p_machine_oil",
@@ -998,7 +998,7 @@
       "cycle_time": 1,
       "power_use": 225000,
       "power_type": "MV",
-      "pollution": 0,
+      "pollution": 0.22,
       "inputs": [
         {
           "product_id": "p_machine_oil",
@@ -1033,7 +1033,7 @@
       "cycle_time": 1,
       "power_use": 225000,
       "power_type": "MV",
-      "pollution": 0,
+      "pollution": 0.22,
       "inputs": [
         {
           "product_id": "p_machine_oil",
@@ -1068,7 +1068,7 @@
       "cycle_time": 1,
       "power_use": 225000,
       "power_type": "MV",
-      "pollution": 0,
+      "pollution": 0.22,
       "inputs": [
         {
           "product_id": "p_machine_oil",

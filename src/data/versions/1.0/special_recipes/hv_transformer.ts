@@ -5,35 +5,6 @@ import { getPowerTypeForDirection } from '../../../../utils/recipePower';
 type Direction = 'mv_to_hv' | 'hv_to_mv';
 type Coolant = 'none' | 'water' | 'machine_oil';
 
-const settingDefinitions = {
-  direction: {
-    type: 'select' as const,
-    label: 'Direction',
-    default: 'mv_to_hv',
-    options: [
-      { label: 'MV to HV', value: 'mv_to_hv' },
-      { label: 'HV to MV', value: 'hv_to_mv' },
-    ],
-  },
-  input_power: {
-    type: 'number' as const,
-    label: 'Input Power',
-    default: 100000,
-    min: 0,
-    max: 240000000,
-  },
-  coolant: {
-    type: 'select' as const,
-    label: 'Coolant',
-    default: 'none',
-    options: [
-      { label: 'None', value: 'none' },
-      { label: 'Water', value: 'water' },
-      { label: 'Machine Oil', value: 'machine_oil' },
-    ],
-  },
-};
-
 function readDirection(value: unknown): Direction {
   return value === 'hv_to_mv' ? 'hv_to_mv' : 'mv_to_hv';
 }
@@ -73,24 +44,88 @@ function getCoolantInputs(coolant: Coolant): Recipe['inputs'] {
   return [];
 }
 
-export const hv_transformer_01: SpecialRecipe = {
+const r_hv_transformer_01Base: SpecialRecipe['base'] = {
   id: 'r_hv_transformer_01',
   name: 'MV to HV Conversion / HV to MV Conversion',
   machine_id: 'm_hv_transformer',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'MV',
+  powerEffects: [
+    {
+      power_type: 'MV',
+      power_use: 100000,
+      label: 'Input',
+    },
+    {
+      power_type: 'HV',
+      power_use: -85000,
+      label: 'Output',
+    },
+  ],
+  powerAccountingEffects: [
+    {
+      power_type: 'MV',
+      power_use: -100000,
+      label: 'Input Power',
+      accounting: 'output_delta',
+    },
+    {
+      power_type: 'HV',
+      power_use: 85000,
+      label: 'Output Power',
+      accounting: 'output_delta',
+    },
+  ],
+  pollution: 0,
+  inputs: [],
+  outputs: [],
+};
+
+const settingDefinitions = {
+  direction: {
+    type: 'select' as const,
+    label: 'Direction',
+    default: 'mv_to_hv',
+    options: [
+      { label: 'MV to HV', value: 'mv_to_hv' },
+      { label: 'HV to MV', value: 'hv_to_mv' },
+    ],
+  },
+  input_power: {
+    type: 'number' as const,
+    label: 'Input Power',
+    default: 100000,
+    min: 0,
+    max: 240000000,
+  },
+  coolant: {
+    type: 'select' as const,
+    label: 'Coolant',
+    default: 'none',
+    options: [
+      { label: 'None', value: 'none' },
+      { label: 'Water', value: 'water' },
+      { label: 'Machine Oil', value: 'machine_oil' },
+    ],
+  },
+};
+
+const r_hv_transformer_01: SpecialRecipe = {
+  base: r_hv_transformer_01Base,
+
   settings: settingDefinitions,
-  compute: (settings) => {
+  compute: (context) => {
+    const settings = context.settings;
     const direction = readDirection(settings.direction);
     const coolant = readCoolant(settings.coolant);
     const inputPower = Math.max(0, (settings.input_power as number) ?? 100000);
     const outputPower = inputPower * (1 - getLossRate(coolant));
     const { inputType, outputType } = getPowerTypeForDirection(direction);
 
-    const recipe: Recipe = {
-      id: 'r_hv_transformer_01',
+    const recipe = {
       name: direction === 'mv_to_hv' ? 'MV to HV Conversion' : 'HV to MV Conversion',
-      machine_id: 'm_hv_transformer',
-      cycle_time: 1,
-      power_use: 0,
+
       power_type: inputType,
       powerEffects: [
         {
@@ -109,20 +144,21 @@ export const hv_transformer_01: SpecialRecipe = {
           power_type: inputType,
           power_use: -inputPower,
           label: 'Input Power',
-          accounting: 'output_delta',
+          accounting: 'output_delta' as const,
         },
         {
           power_type: outputType,
           power_use: outputPower,
           label: 'Output Power',
-          accounting: 'output_delta',
+          accounting: 'output_delta' as const,
         },
       ],
-      pollution: 0,
+
       inputs: getCoolantInputs(coolant),
-      outputs: [],
     };
 
     return recipe;
   },
 };
+
+export { r_hv_transformer_01 };

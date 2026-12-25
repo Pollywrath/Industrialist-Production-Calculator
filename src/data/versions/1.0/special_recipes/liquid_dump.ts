@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 
 const ZERO_POLLUTION_FLUIDS = [
@@ -16,15 +15,42 @@ const calculatePollution = (fluidId: string, rate: number): number => {
   return 0.0216 * rate;
 };
 
-export const liquid_dump_01: SpecialRecipe = {
+const r_liquid_dump_01Base: SpecialRecipe['base'] = {
   id: 'r_liquid_dump_01',
   name: 'Dump Fluids',
   machine_id: 'm_liquid_dump',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'any_fluid',
+      quantity: 30,
+      variable: true,
+      pollutionPerFlow: 0,
+      port_ids: ['m_liquid_dump_port_1', 'm_liquid_dump_port_2'],
+    },
+    {
+      product_id: 'any_fluid',
+      quantity: 30,
+      variable: true,
+      pollutionPerFlow: 0,
+      port_ids: ['m_liquid_dump_port_1', 'm_liquid_dump_port_2'],
+    },
+  ],
+  outputs: [],
+};
+
+const r_liquid_dump_01: SpecialRecipe = {
+  base: r_liquid_dump_01Base,
+
   isSellTrash: true,
   autocompleteDisposalPriority: 'primary',
   pollutionIndependentOfMachineCount: true,
   settings: {},
-  compute: (_settings, _globalSettings, _nodeId, helpers) => {
+  compute: (context) => {
+    const helpers = context.helpers;
     let fluid1 = 'any_fluid';
     if (helpers?.hasConnection('input', 0)) {
       fluid1 = helpers.resolveProduct('input', 0) || 'any_fluid';
@@ -38,13 +64,7 @@ export const liquid_dump_01: SpecialRecipe = {
     const flow2 = helpers?.getFlowRate?.('input', 1) ?? 30;
     const pollution = calculatePollution(fluid1, flow1) + calculatePollution(fluid2, flow2);
 
-    const recipe: Recipe = {
-      id: 'r_liquid_dump_01',
-      name: 'Dump Fluids',
-      machine_id: 'm_liquid_dump',
-      cycle_time: 1,
-      power_use: 0,
-      power_type: 'MV',
+    const recipe = {
       pollution,
       inputs: [
         {
@@ -62,9 +82,10 @@ export const liquid_dump_01: SpecialRecipe = {
           port_ids: ['m_liquid_dump_port_1', 'm_liquid_dump_port_2'],
         },
       ],
-      outputs: [],
     };
 
     return recipe;
   },
 };
+
+export { r_liquid_dump_01 };

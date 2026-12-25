@@ -64,6 +64,7 @@ export function RecipeStage({
     preselectedProductId,
     preselectedSourceSide,
     preselectedHandleType,
+    requestedRate: clickedRateInfo?.clickedPerSecondRate ?? null,
   });
 
   const effectivePreselectedProductId = activeTab === 'product' ? selectedId : preselectedProductId;

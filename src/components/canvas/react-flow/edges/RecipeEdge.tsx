@@ -22,12 +22,12 @@ import {
   normalizeOrthogonalTurns,
   type OrthogonalRouteAnchors,
   type OrthogonalSegment,
-} from '../../../../utils/canvas/orthogonalEdgeRouting';
+} from '../../../../canvas/geometry/orthogonalEdgeRouting';
 import {
   arePointsAtSamePosition,
   projectPointOntoSegment,
   toFinitePoints,
-} from '../../../../utils/canvas/edgeGeometry';
+} from '../../../../canvas/geometry/edgeGeometry';
 import styles from './RecipeEdge.module.css';
 
 const EDGE_INTERACTION_WIDTH = 8;

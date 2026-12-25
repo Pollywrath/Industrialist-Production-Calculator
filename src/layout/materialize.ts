@@ -1,4 +1,4 @@
-import type { OrthogonalRouteAnchors } from '../utils/canvas/orthogonalEdgeRouting';
+import type { OrthogonalRouteAnchors } from '../canvas/geometry/orthogonalEdgeRouting';
 import { buildHandleId, parseHandleId } from '../utils/idGenerator';
 import { GRID_X, GRID_Y, getLayoutPortY, snapDimension, snapToGrid } from './constants';
 import type {

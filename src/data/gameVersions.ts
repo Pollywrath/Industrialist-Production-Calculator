@@ -10,7 +10,10 @@ export const GAME_VERSIONS = Object.values(VERSION_MANIFESTS)
   parent: GameVersion | null;
 }[];
 
-export const LEGACY_GAME_VERSION: GameVersion = '1.0';
+const roots = GAME_VERSIONS.filter((version) => version.parent === null);
+if (roots.length !== 1) throw new Error('[Game Data] Expected exactly one root game version.');
+export const ROOT_GAME_VERSION: GameVersion = roots[0].id;
+export const LEGACY_GAME_VERSION: GameVersion = ROOT_GAME_VERSION;
 export const DEFAULT_GAME_VERSION: GameVersion =
   GAME_VERSIONS[GAME_VERSIONS.length - 1]?.id ?? LEGACY_GAME_VERSION;
 
@@ -89,9 +92,9 @@ export function resolveVersionedEntities<T extends { id: string; version?: GameV
   const records = new Map<string, T>();
   for (const entry of baseline) {
     if (records.has(entry.id)) {
-      throw new Error(`[Game Data] Duplicate ${category} ID "${entry.id}" in V1.0 baseline.`);
+      throw new Error(`[Game Data] Duplicate ${category} ID "${entry.id}" in root baseline.`);
     }
-    records.set(entry.id, { ...entry, version: entry.version ?? '1.0' });
+    records.set(entry.id, { ...entry, version: entry.version ?? ROOT_GAME_VERSION });
   }
 
   const applyLayer = (version: GameVersion, upserts: T[], deletedIds: string[]) => {
@@ -110,18 +113,12 @@ export function resolveVersionedEntities<T extends { id: string; version?: GameV
     }
   };
 
-  for (const version of getGameVersionLineage(targetVersion)) {
-    if (version === '1.0') {
-      applyLayer(version, [], []);
-      continue;
-    }
+  for (const version of getGameVersionLineage(targetVersion).slice(1)) {
     const layer = layers.find((entry) => entry.version === version);
     if (layer) applyLayer(version, layer.upserts, layer.deletedIds);
     else applyLayer(version, [], []);
   }
 
-  // Overrides belong only to the selected version. Later game versions inherit the static
-  // JSON and TypeScript lineage, never edits saved against an earlier version.
   for (const override of overrides) {
     const parsed = parseDataOverrideId(override.id);
     if (!parsed || parsed.category !== category || parsed.version !== targetVersion) continue;

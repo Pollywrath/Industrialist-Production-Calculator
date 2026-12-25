@@ -6,8 +6,11 @@ import type { Recipe } from '../types/data';
 import { isRecipeNode, type CanvasNode, type RecipeNodeType } from '../types/nodes';
 import type {
   AutocompleteTemperatureRange,
+  RecipeComputeHelpers,
   SpecialRecipe,
+  SpecialRecipeAutocompleteContext,
   SpecialRecipeAutocompleteSizingResult,
+  SpecialRecipeThermalRequirementContext,
 } from '../types/specialRecipes';
 import { buildHandleId, nextEdgeId, nextNodeId, parseHandleId } from '../utils/idGenerator';
 import { resolveOptimizationSettings } from '../utils/optimizationMetrics';
@@ -17,6 +20,14 @@ import {
   isMachineCountNumericallyZero,
   isPositiveSolverFlow,
   normalizeSolverRate,
+  AUTOCOMPLETE_OUTPUT_NOISE_RELATIVE_TOLERANCE,
+  RATE_NUMERICAL_ZERO,
+  RECIPE_TEMPERATURE_TOLERANCE,
+  TEMPERATURE_RANGE_TOLERANCE,
+  REFINEMENT_MIN_MACHINE_INCREASE,
+  REFINEMENT_CAPACITY_PADDING,
+  REFINEMENT_DEFICIT_ABSOLUTE_TOLERANCE,
+  REFINEMENT_DEFICIT_RELATIVE_TOLERANCE,
 } from '../utils/precision';
 import { getRateMultiplier } from '../utils/recipeComputation';
 import { hasRecipePowerOutput } from '../utils/recipePower';
@@ -47,9 +58,6 @@ import {
 } from './optimizationConfig';
 
 const PLACEHOLDER_PRODUCTS = new Set(['any_fluid', 'any_item']);
-const AUTOCOMPLETE_TEMPERATURE_RANGE_TOLERANCE = 1e-6;
-const RECIPE_TEMPERATURE_EPSILON = 0.01;
-const AUTOCOMPLETE_OUTPUT_NOISE_RELATIVE_TOLERANCE = 1e-7;
 const MAX_COUPLED_SOLVES = 12;
 const MAX_FALLBACK_EXPANSIONS = 2;
 const MAX_AUTOCOMPLETE_CYCLE_BRANCH_SOLVES = 32;
@@ -472,9 +480,9 @@ function isTemperatureInRange(
   range: AutocompleteTemperatureRange | null,
 ): boolean {
   if (!range) return true;
-  if (range.min !== undefined && temperature < range.min - AUTOCOMPLETE_TEMPERATURE_RANGE_TOLERANCE)
+  if (range.min !== undefined && temperature < range.min - TEMPERATURE_RANGE_TOLERANCE)
     return false;
-  if (range.max !== undefined && temperature > range.max + AUTOCOMPLETE_TEMPERATURE_RANGE_TOLERANCE)
+  if (range.max !== undefined && temperature > range.max + TEMPERATURE_RANGE_TOLERANCE)
     return false;
   return true;
 }
@@ -572,7 +580,10 @@ function buildOutputNoiseProfile(model: AutocompleteModel): AutocompleteOutputNo
 function getAutocompleteOutputNoiseMachineTolerance(
   profile: AutocompleteOutputNoiseProfile,
 ): number {
-  return Math.max(1e-12, profile.targetMachineScale * AUTOCOMPLETE_OUTPUT_NOISE_RELATIVE_TOLERANCE);
+  return Math.max(
+    RATE_NUMERICAL_ZERO,
+    profile.targetMachineScale * AUTOCOMPLETE_OUTPUT_NOISE_RELATIVE_TOLERANCE,
+  );
 }
 
 function getAutocompleteOutputNoiseRateTolerance(
@@ -580,7 +591,7 @@ function getAutocompleteOutputNoiseRateTolerance(
   productId: string,
 ): number {
   const targetRate = profile.targetRateByProduct.get(productId) ?? 0;
-  return Math.max(1e-12, targetRate * AUTOCOMPLETE_OUTPUT_NOISE_RELATIVE_TOLERANCE);
+  return Math.max(RATE_NUMERICAL_ZERO, targetRate * AUTOCOMPLETE_OUTPUT_NOISE_RELATIVE_TOLERANCE);
 }
 
 function hasPreservedCandidateEdge(model: AutocompleteModel, candidateId: string): boolean {
@@ -653,20 +664,86 @@ function getGeneratedOutputNoiseEdgeIds(
   return noiseIds;
 }
 
-function getInputTemperatureRange(
+export function resolveAutocompleteInputTemperatureRange(
   recipeId: string,
   settings: Record<string, unknown>,
   inputIndex: number,
   productId: string,
   gameVersion?: GameVersion,
+  temperatures?: Record<number, number>,
+  helpers?: RecipeComputeHelpers,
 ): AutocompleteTemperatureRange | null {
-  return (
-    getSpecialRecipe(recipeId, gameVersion)?.getAutocompleteInputTemperatureRange?.(
-      settings,
-      inputIndex,
-      productId,
-    ) ?? null
+  const specialRecipe = getSpecialRecipe(recipeId, gameVersion);
+  if (!specialRecipe) return null;
+  const effectiveTemperatures = temperatures ?? getManualInputTemperatures(specialRecipe, settings);
+  const context = createAutocompleteContext(
+    specialRecipe,
+    settings,
+    effectiveTemperatures,
+    useGlobalSettingsStore.getState().settings,
+    helpers,
   );
+  const explicitRange = specialRecipe.getAutocompleteInputTemperatureRange?.(
+    settings,
+    inputIndex,
+    productId,
+    context,
+  );
+  if (explicitRange) return explicitRange;
+
+  const requirement = specialRecipe.thermal?.requirements?.[inputIndex];
+  if (!requirement) return null;
+  const requirementContext: SpecialRecipeThermalRequirementContext = {
+    settings,
+    temperatures: effectiveTemperatures,
+    helpers: context.helpers,
+    inputIndex,
+    productId,
+  };
+  const resolveBound = (
+    bound:
+      | number
+      | ((context: SpecialRecipeThermalRequirementContext) => number | undefined)
+      | undefined,
+  ) => (typeof bound === 'function' ? bound(requirementContext) : bound);
+  const min = resolveBound(requirement.min);
+  const max = resolveBound(requirement.max);
+  return min === undefined && max === undefined ? null : { min, max };
+}
+
+function getManualInputTemperatures(
+  specialRecipe: SpecialRecipe,
+  settings: Record<string, unknown>,
+): Record<number, number> {
+  return Object.fromEntries(
+    Object.entries(specialRecipe.thermal?.inlets ?? {}).flatMap(([indexText, settingKey]) => {
+      const value = settings[settingKey] ?? specialRecipe.settings[settingKey]?.default;
+      return typeof value === 'number' && Number.isFinite(value)
+        ? [[Number(indexText), value]]
+        : [];
+    }),
+  );
+}
+
+function createAutocompleteContext(
+  specialRecipe: SpecialRecipe,
+  settings: Record<string, unknown>,
+  temperatures = getManualInputTemperatures(specialRecipe, settings),
+  globalSettings: GlobalSettings = useGlobalSettingsStore.getState().settings,
+  helpers?: RecipeComputeHelpers,
+): SpecialRecipeAutocompleteContext {
+  const recipeHelpers = helpers ?? {
+    resolveProduct: () => '',
+    hasConnection: () => false,
+  };
+  return {
+    globalSettings: globalSettings as unknown as Record<string, unknown>,
+    temperatures,
+    helpers: {
+      ...recipeHelpers,
+      globalSettings: globalSettings as unknown as Record<string, unknown>,
+    },
+  };
 }
 
 function createRecipeNode(
@@ -698,9 +775,7 @@ function getSelectSettingsVariants(
   globalSettings: GlobalSettings,
   lockedSettingKeys: Set<string> = new Set(),
 ): Record<string, unknown>[] {
-  const context = {
-    globalSettings: globalSettings as unknown as Record<string, unknown>,
-  };
+  const context = createAutocompleteContext(specialRecipe, defaults, undefined, globalSettings);
   let variants: Record<string, unknown>[];
   if (specialRecipe.getAutocompleteSettings) {
     variants = specialRecipe.getAutocompleteSettings(defaults, context);
@@ -761,7 +836,7 @@ function areRecipePortsEquivalent(
         ? nextPort.temperature
         : undefined;
     if (previousTemperature !== undefined && nextTemperature !== undefined) {
-      return areNearlyEqual(previousTemperature, nextTemperature, RECIPE_TEMPERATURE_EPSILON, 0);
+      return areNearlyEqual(previousTemperature, nextTemperature, RECIPE_TEMPERATURE_TOLERANCE, 0);
     }
     return previousTemperature === undefined && nextTemperature === undefined;
   });
@@ -846,7 +921,7 @@ function getResolvedRecipeChangeFields(previous: Recipe, next: Recipe): string[]
         leftTemperature !== rightTemperature &&
         (leftTemperature === undefined ||
           rightTemperature === undefined ||
-          !areNearlyEqual(leftTemperature, rightTemperature, RECIPE_TEMPERATURE_EPSILON, 0))
+          !areNearlyEqual(leftTemperature, rightTemperature, RECIPE_TEMPERATURE_TOLERANCE, 0))
       ) {
         fields.push(`${portLabel}.temperature`);
       }
@@ -1005,6 +1080,14 @@ function refreshSelectedCandidateRecipes(
     const baseSettings = candidate.autocompleteBaseSettings ?? currentSettings;
     const sizingResult = specialRecipe.sizeAutocompleteSettings(baseSettings, {
       globalSettings: globalSettings as unknown as Record<string, unknown>,
+      temperatures:
+        candidate.inputTemperatures ?? getManualInputTemperatures(specialRecipe, baseSettings),
+      helpers: createAutocompleteContext(
+        specialRecipe,
+        baseSettings,
+        candidate.inputTemperatures,
+        globalSettings,
+      ).helpers,
       requiredOutputRates,
       machineCount: candidate.node.data.machineCount ?? 0,
     });
@@ -1331,16 +1414,24 @@ function getLinkedWildcardBindings(
   if (wildcardInputIndex < 0) return [];
   const wildcardProduct = descriptor.recipe.inputs[wildcardInputIndex].product_id;
   const expectedType = wildcardProduct === 'any_fluid' ? 'Fluid' : 'Item';
+  const specialRecipe = getSpecialRecipe(descriptor.recipeId, globalSettings.gameVersion);
+  const autocompleteContext = specialRecipe
+    ? createAutocompleteContext(specialRecipe, descriptor.settings, undefined, globalSettings)
+    : undefined;
   const allowedProducts = getSpecialRecipe(
     descriptor.recipeId,
     globalSettings.gameVersion,
-  )?.getAutocompleteLinkedInputProducts?.(descriptor.settings, wildcardInputIndex);
+  )?.getAutocompleteLinkedInputProducts?.(
+    descriptor.settings,
+    wildcardInputIndex,
+    autocompleteContext!,
+  );
   const bindings: RecipeDescriptor[] = [];
 
   for (const [productId, temperatures] of producedTemperatures) {
     if (getProduct(productId, globalSettings.gameVersion)?.type !== expectedType) continue;
     if (allowedProducts && !allowedProducts.includes(productId)) continue;
-    const range = getInputTemperatureRange(
+    const range = resolveAutocompleteInputTemperatureRange(
       descriptor.recipeId,
       descriptor.settings,
       wildcardInputIndex,
@@ -1464,8 +1555,6 @@ function buildInitialModel(
       equivalentExistingCandidates.every((candidate) =>
         Boolean(sanitizeMachineCountConstraint(candidate.node.data.machineCountConstraint)),
       );
-    // A locked or capped instance cannot grow to cover added demand. Keep the
-    // existing instance fixed and let autocomplete consider a separate copy.
     const candidateKeyForDescriptor = needsSupplementalCandidate
       ? `${descriptor.key}::supplemental:${equivalentExistingCandidates
           .map((candidate) => candidate.node.id)
@@ -1531,12 +1620,14 @@ function buildInitialModel(
     const inputRanges = candidates.flatMap((candidate) =>
       candidate.recipe.inputs.flatMap((input, inputIndex) => {
         if (input.product_id !== productId) return [];
-        const range = getInputTemperatureRange(
+        const range = resolveAutocompleteInputTemperatureRange(
           candidate.node.data.recipeId,
           candidate.node.data.settings ?? {},
           inputIndex,
           productId,
           candidate.node.data.gameVersion,
+          getCandidateTemperatures(candidate),
+          getCandidateThermalHelpers(candidate),
         );
         return range ? [range] : [];
       }),
@@ -1547,12 +1638,14 @@ function buildInitialModel(
         candidate.recipe.inputs.filter(
           (input, index) =>
             input.product_id === productId &&
-            getInputTemperatureRange(
+            resolveAutocompleteInputTemperatureRange(
               candidate.node.data.recipeId,
               candidate.node.data.settings ?? {},
               index,
               productId,
               candidate.node.data.gameVersion,
+              getCandidateTemperatures(candidate),
+              getCandidateThermalHelpers(candidate),
             ) === null,
         ).length,
       0,
@@ -1671,9 +1764,6 @@ function buildInitialModel(
   pruneUnproducibleGeneratedCandidates(model);
   candidates = model.candidates;
 
-  // A preferred route can be pruned when one of its upstream products has no
-  // producer. If that leaves an existing node input without a route, expand all
-  // available producer alternatives for that input before solving.
   const connectedInputHandles = new Set(
     buildCandidateEdges(
       model.candidates,
@@ -1712,12 +1802,14 @@ function buildInitialModel(
           candidate.recipe.inputs.some(
             (input, inputIndex) =>
               input.product_id === productId &&
-              getInputTemperatureRange(
+              resolveAutocompleteInputTemperatureRange(
                 candidate.node.data.recipeId,
                 candidate.node.data.settings ?? {},
                 inputIndex,
                 productId,
                 candidate.node.data.gameVersion,
+                getCandidateTemperatures(candidate),
+                getCandidateThermalHelpers(candidate),
               ) !== null,
           ),
         ) ||
@@ -1845,16 +1937,37 @@ function rebuildCandidateEdges(model: AutocompleteModel, globalSettings: GlobalS
 }
 
 function getCandidateModelSettings(candidate: AutocompleteCandidate): Record<string, unknown> {
-  const settings = { ...(candidate.node.data.settings ?? {}) };
-  const temperatureSettings = getSpecialRecipe(
+  return { ...(candidate.node.data.settings ?? {}) };
+}
+
+function getCandidateTemperatures(candidate: AutocompleteCandidate): Record<number, number> {
+  const specialRecipe = getSpecialRecipe(
     candidate.node.data.recipeId,
     candidate.node.data.gameVersion,
-  )?.inputTemperatureSettings;
-  for (const [indexText, settingKey] of Object.entries(temperatureSettings ?? {})) {
-    const temperature = candidate.inputTemperatures?.[Number(indexText)];
-    if (temperature !== undefined) settings[settingKey] = temperature;
+  );
+  const settings = candidate.node.data.settings ?? {};
+  if (!specialRecipe) return {};
+  const temperatures = getManualInputTemperatures(specialRecipe, settings);
+  for (const inputIndexText of Object.keys(specialRecipe?.thermal?.inlets ?? {})) {
+    const inputIndex = Number(inputIndexText);
+    const connectedTemperature = candidate.inputTemperatures?.[inputIndex];
+    if (connectedTemperature !== undefined) temperatures[inputIndex] = connectedTemperature;
   }
-  return settings;
+  return temperatures;
+}
+
+function getCandidateThermalHelpers(candidate: AutocompleteCandidate): RecipeComputeHelpers {
+  const globalSettings = useGlobalSettingsStore.getState().settings;
+  return {
+    globalSettings: globalSettings as unknown as Record<string, unknown>,
+    resolveProduct: (side, index) =>
+      side === 'input'
+        ? (candidate.recipe.inputs[index]?.product_id ?? '')
+        : (candidate.recipe.outputs[index]?.product_id ?? ''),
+    hasConnection: (side, index) =>
+      side === 'input' && candidate.inputTemperatures?.[index] !== undefined,
+    machineCount: candidate.node.data.machineCount ?? 1,
+  };
 }
 
 function getCandidateResolvedSettings(candidate: AutocompleteCandidate): Record<string, unknown> {
@@ -1871,12 +1984,14 @@ function getCandidateInputTemperatureRange(
 ): AutocompleteTemperatureRange | null {
   const input = candidate.recipe.inputs[inputIndex];
   if (!input) return null;
-  return getInputTemperatureRange(
+  return resolveAutocompleteInputTemperatureRange(
     candidate.node.data.recipeId,
     getCandidateModelSettings(candidate),
     inputIndex,
     input.product_id,
     candidate.node.data.gameVersion,
+    getCandidateTemperatures(candidate),
+    getCandidateThermalHelpers(candidate),
   );
 }
 
@@ -1923,7 +2038,7 @@ function isDynamicOutputTemperatureCompatible(
 ): boolean {
   if (!range) return false;
   const specialRecipe = getSpecialRecipe(recipeId, gameVersion);
-  const temperatureSettings = specialRecipe?.inputTemperatureSettings;
+  const temperatureSettings = specialRecipe?.thermal?.inlets;
   if (!temperatureSettings || Object.keys(temperatureSettings).length === 0) return false;
 
   const possibleInputTemperatures = Object.entries(temperatureSettings).map(
@@ -2506,10 +2621,11 @@ function increaseRoundedRefinementProducerCounts(
     producers.sort((left, right) => right.ratePerMachine - left.ratePerMachine);
     for (const { sourceNode, ratePerMachine } of producers) {
       const currentCount = sourceNode.data.machineCount ?? 0;
-      const requiredIncrease = (remainingDeficit / ratePerMachine) * (1 + 1e-6);
+      const requiredIncrease =
+        (remainingDeficit / ratePerMachine) * (1 + REFINEMENT_CAPACITY_PADDING);
       const nextCount = constrainMachineCount(sourceNode.data, currentCount + requiredIncrease);
       const appliedIncrease = nextCount - currentCount;
-      if (appliedIncrease <= 1e-9) continue;
+      if (appliedIncrease <= REFINEMENT_MIN_MACHINE_INCREASE) continue;
 
       sourceNode.data = {
         ...sourceNode.data,
@@ -2521,7 +2637,14 @@ function increaseRoundedRefinementProducerCounts(
       }
       remainingDeficit = Math.max(0, remainingDeficit - appliedIncrease * ratePerMachine);
       changed = true;
-      if (remainingDeficit <= Math.max(1e-6, deficit.deficit * 1e-6)) break;
+      if (
+        remainingDeficit <=
+        Math.max(
+          REFINEMENT_DEFICIT_ABSOLUTE_TOLERANCE,
+          deficit.deficit * REFINEMENT_DEFICIT_RELATIVE_TOLERANCE,
+        )
+      )
+        break;
     }
   }
 

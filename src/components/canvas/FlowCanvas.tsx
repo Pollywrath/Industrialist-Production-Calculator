@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { useUIStore, getEffectiveToggleId } from '../../stores/useUIStore';
 import { ControlsTray } from '../menu/ControlsTray';
 import { OverlaysTray } from '../menu/OverlaysTray';
@@ -194,28 +194,22 @@ export function FlowCanvas() {
   const usePixiCanvas =
     preference !== 'react-flow' && failedPreferenceRevision !== preferenceRevision;
 
-  const handlePixiUnavailable = useCallback(
-    (error: unknown) => {
-      console.warn('Switching to React Flow after PixiJS initialization failed.', error);
+  const handlePixiUnavailable = (error: unknown) => {
+    console.warn('Switching to React Flow after PixiJS initialization failed.', error);
 
-      setFailedPreferenceRevision(preferenceRevision);
-      setCanvasRendererPreference('react-flow');
-      setActiveRenderer('react-flow');
-      showFallbackNotice();
-    },
-    [preferenceRevision, setCanvasRendererPreference, setActiveRenderer, showFallbackNotice],
-  );
+    setFailedPreferenceRevision(preferenceRevision);
+    setCanvasRendererPreference('react-flow');
+    setActiveRenderer('react-flow');
+    showFallbackNotice();
+  };
 
-  const handlePixiBackendActive = useCallback(() => {
+  const handlePixiBackendActive = () => {
     setActiveRenderer('pixi-webgl');
-  }, [setActiveRenderer]);
+  };
 
-  const handlePixiBackendAvailability = useCallback(
-    (available: boolean) => {
-      setWebGLAvailability(available ? 'available' : 'unavailable');
-    },
-    [setWebGLAvailability],
-  );
+  const handlePixiBackendAvailability = (available: boolean) => {
+    setWebGLAvailability(available ? 'available' : 'unavailable');
+  };
 
   useEffect(() => {
     if (preference === 'react-flow') setActiveRenderer('react-flow');

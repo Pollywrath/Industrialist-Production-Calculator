@@ -5,18 +5,28 @@ import type {
   TemperatureInputLimitViolation,
 } from '../types/solver';
 import type { Recipe } from '../types/data';
+import type {
+  RecipeComputeHelpers,
+  SpecialRecipeThermalBound,
+  SpecialRecipeThermalRequirementContext,
+} from '../types/specialRecipes';
 import { resolveActiveRecipe } from '../data/lookup';
 import { getSpecialRecipe } from '../data/registry';
 import { parseHandleId, buildHandleId } from '../utils/idGenerator';
 import { createGraphResolutionContext } from '../utils/graphResolutionContext';
-import { clamp, isPositiveSolverFlow, normalizeSolverRate } from '../utils/precision';
+import {
+  clamp,
+  isPositiveSolverFlow,
+  normalizeSolverRate,
+  TEMPERATURE_CONVERGENCE_TOLERANCE,
+} from '../utils/precision';
 import { sumConnectedEdgeFlows } from './flowAggregation';
 import { getStronglyConnectedComponentsInDependencyOrder } from '../utils/graphTraversal';
 
 export interface TemperaturePropagationResult {
   edgeTemps: Record<string, number>;
   inputTemps: Record<string, Record<number, number>>;
-  settingsOverrides: Record<string, Record<string, unknown>>;
+  temperatureOverrides: Record<string, Record<number, number>>;
   iterationsRun: number;
   converged: boolean;
   loops: ThermalLoopDiagnostic[];
@@ -29,7 +39,6 @@ interface NodeTemperatureState {
 }
 
 export const MAX_TEMPERATURE_PROPAGATION_ITERATIONS = 600;
-const TEMPERATURE_CONVERGENCE_TOLERANCE = 1e-6;
 const INITIAL_TEMPERATURE_DAMPING = 0.5;
 const MAX_TEMPERATURE_DAMPING = 1;
 const MIN_TEMPERATURE_DAMPING = 0.0625;
@@ -81,66 +90,18 @@ function hasFiniteState(state: NodeTemperatureState): boolean {
   );
 }
 
-function getNormalizedTemperatureOverrides(
-  node: ReactFlowNode,
-  specialRecipe: NonNullable<ReturnType<typeof getSpecialRecipe>>,
-  inputTemps: Record<number, number>,
-  globalSettings?: Record<string, unknown>,
-): { settings: Record<string, unknown>; inputTemps: Record<number, number> } {
-  const settings = Object.fromEntries(
-    Object.entries(specialRecipe.settings ?? {}).map(([key, definition]) => [
-      key,
-      node.data.settings?.[key] ?? definition.default,
-    ]),
-  );
-  const temperatureSettings = createDictionary<unknown>();
-  const normalizedInputTemps = createDictionary<number>();
-  const inputSettings = Object.entries(specialRecipe.inputTemperatureSettings ?? {});
-
-  for (const [inputIndexString, settingKey] of inputSettings) {
-    const temperature = inputTemps[Number(inputIndexString)];
-    if (temperature !== undefined) settings[settingKey] = temperature;
-  }
-
-  for (const [inputIndexString, settingKey] of inputSettings) {
-    const inputIndex = Number(inputIndexString);
-    const temperature = inputTemps[inputIndex];
-    if (temperature === undefined) continue;
-
-    const definition = specialRecipe.settings?.[settingKey];
-    let normalizedTemperature = temperature;
-    if (definition?.type === 'number') {
-      const configuredMax = definition.getMax?.(settings, globalSettings);
-      const max =
-        configuredMax !== undefined && Number.isFinite(configuredMax)
-          ? configuredMax
-          : definition.max;
-      if (definition.min !== undefined) {
-        normalizedTemperature = Math.max(normalizedTemperature, definition.min);
-      }
-      if (max !== undefined) {
-        normalizedTemperature = Math.min(normalizedTemperature, max);
-      }
-    }
-
-    settings[settingKey] = normalizedTemperature;
-    temperatureSettings[settingKey] = normalizedTemperature;
-    normalizedInputTemps[inputIndex] = normalizedTemperature;
-  }
-
-  return { settings: temperatureSettings, inputTemps: normalizedInputTemps };
-}
-
 function getTemperatureInputLimitViolations(
   nodes: ReactFlowNode[],
   inputTemps: Record<string, Record<number, number>>,
   globalSettings?: Record<string, unknown>,
+  getHelpers?: (nodeId: string) => RecipeComputeHelpers,
+  baseRecipes?: Record<string, Recipe | undefined>,
 ): TemperatureInputLimitViolation[] {
   const violations: TemperatureInputLimitViolation[] = [];
 
   for (const node of nodes) {
     const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
-    if (!specialRecipe?.inputTemperatureSettings) continue;
+    if (!specialRecipe?.thermal?.inlets) continue;
 
     const settings = Object.fromEntries(
       Object.entries(specialRecipe.settings ?? {}).map(([key, definition]) => [
@@ -148,33 +109,56 @@ function getTemperatureInputLimitViolations(
         node.data.settings?.[key] ?? definition.default,
       ]),
     );
-    for (const [inputIndex, settingKey] of Object.entries(specialRecipe.inputTemperatureSettings)) {
-      const temperature = inputTemps[node.id]?.[Number(inputIndex)];
-      if (temperature !== undefined) settings[settingKey] = temperature;
+    const temperatures: Record<number, number> = {};
+    for (const [inputIndexText, settingKey] of Object.entries(specialRecipe.thermal.inlets)) {
+      const inputIndex = Number(inputIndexText);
+      const temperature = inputTemps[node.id]?.[inputIndex];
+      const manualTemperature = settings[settingKey];
+      if (temperature !== undefined) temperatures[inputIndex] = temperature;
+      else if (typeof manualTemperature === 'number') temperatures[inputIndex] = manualTemperature;
     }
 
-    for (const [inputIndexString, settingKey] of Object.entries(
-      specialRecipe.inputTemperatureSettings,
-    )) {
+    const helpers = getHelpers?.(node.id) ?? {
+      resolveProduct: () => '',
+      hasConnection: () => false,
+      globalSettings,
+    };
+    for (const [inputIndexString, settingKey] of Object.entries(specialRecipe.thermal.inlets)) {
       const inputIndex = Number(inputIndexString);
-      const temperature = inputTemps[node.id]?.[inputIndex];
+      const temperature = temperatures[inputIndex];
       const definition = specialRecipe.settings?.[settingKey];
-      if (temperature === undefined || definition?.type !== 'number') continue;
-
-      const configuredMax = definition.getMax?.(settings, globalSettings);
+      if (temperature === undefined) continue;
+      const productId = baseRecipes?.[node.id]?.inputs[inputIndex]?.product_id ?? '';
+      const context: SpecialRecipeThermalRequirementContext = {
+        settings,
+        temperatures,
+        helpers,
+        inputIndex,
+        productId,
+      };
+      const requirement = specialRecipe.thermal.requirements?.[inputIndex];
+      const resolveBound = (bound: SpecialRecipeThermalBound | undefined) =>
+        typeof bound === 'function' ? bound(context) : bound;
+      const min =
+        resolveBound(requirement?.min) ??
+        (definition?.type === 'number' ? definition.min : undefined);
+      const configuredMax =
+        resolveBound(requirement?.max) ??
+        (definition?.type === 'number'
+          ? definition.getMax?.(settings, globalSettings, { temperatures, helpers })
+          : undefined);
       const max =
         configuredMax !== undefined && Number.isFinite(configuredMax)
           ? configuredMax
-          : definition.max;
-      if (
-        (definition.min !== undefined && temperature < definition.min) ||
-        (max !== undefined && temperature > max)
-      ) {
+          : definition?.type === 'number'
+            ? definition.max
+            : undefined;
+      if ((min !== undefined && temperature < min) || (max !== undefined && temperature > max)) {
         violations.push({
           nodeId: node.id,
           inputIndex,
           temperature,
-          ...(definition.min !== undefined ? { min: definition.min } : {}),
+          ...(min !== undefined ? { min } : {}),
           ...(max !== undefined ? { max } : {}),
         });
       }
@@ -249,14 +233,14 @@ export function propagateTemperatures(
     const targetRecipe = targetNode
       ? getSpecialRecipe(targetNode.data.recipeId, targetNode.data.gameVersion)
       : undefined;
-    if (!targetRecipe?.inputTemperatureSettings?.[targetHandle.index]) continue;
+    if (!targetRecipe?.thermal?.inlets[targetHandle.index]) continue;
 
     dependencyGraph.get(edge.source)?.add(edge.target);
   }
 
   const resolveConfiguredInputTemp = (node: ReactFlowNode, inputIndex: number): number => {
     const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
-    const settingKey = specialRecipe?.inputTemperatureSettings?.[inputIndex];
+    const settingKey = specialRecipe?.thermal?.inlets[inputIndex];
     if (!settingKey) return 18;
     const settingValue = node.data.settings?.[settingKey];
     if (typeof settingValue === 'number') return settingValue;
@@ -279,7 +263,7 @@ export function propagateTemperatures(
     outputTemperatures: Record<string, number[]>,
   ): NodeTemperatureState => {
     const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
-    const baseRecipe = specialRecipe?.inputTemperatureSettings
+    const baseRecipe = specialRecipe?.thermal?.inlets
       ? (specialRecipeBaseRecipes[node.id] ??
         resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id, getHelpers(node.id), {
           suppressStoreTemperatureOverrides: true,
@@ -323,20 +307,13 @@ export function propagateTemperatures(
       };
     }
 
-    const normalizedTemperatureOverrides = getNormalizedTemperatureOverrides(
-      node,
-      specialRecipe,
-      resolvedInputTemps,
-      globalSettings,
-    );
-
     const recipe = resolveActiveRecipe(
       node.data.recipeId,
-      { ...node.data.settings, ...normalizedTemperatureOverrides.settings },
+      node.data.settings,
       node.id,
       getHelpers(node.id),
       {
-        temperatureInputOverrides: normalizedTemperatureOverrides.inputTemps,
+        temperatureInputOverrides: resolvedInputTemps,
         suppressStoreTemperatureOverrides: true,
         globalSettings,
         gameVersion: node.data.gameVersion,
@@ -374,6 +351,8 @@ export function propagateTemperatures(
         [node],
         { [node.id]: nextState.inputTemps },
         globalSettings,
+        getHelpers,
+        specialRecipeBaseRecipes,
       );
       temperatureInputLimitViolations.push(...inputLimitViolations);
       allStatesFinite =
@@ -489,7 +468,13 @@ export function propagateTemperatures(
     }
 
     const inputLimitViolations = loopConverged
-      ? getTemperatureInputLimitViolations(componentNodes, inputTemps, globalSettings)
+      ? getTemperatureInputLimitViolations(
+          componentNodes,
+          inputTemps,
+          globalSettings,
+          getHelpers,
+          specialRecipeBaseRecipes,
+        )
       : [];
     if (inputLimitViolations.length > 0) {
       temperatureInputLimitViolations.push(...inputLimitViolations);
@@ -527,31 +512,29 @@ export function propagateTemperatures(
     edgeTemps[edge.id] = getEdgeTemperature(edge, nodeOutputTemps);
   }
 
-  const settingsOverrides = createDictionary<Record<string, unknown>>();
+  const temperatureOverrides = createDictionary<Record<number, number>>();
   for (const node of nodes) {
     const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
-    if (!specialRecipe?.inputTemperatureSettings) continue;
+    if (!specialRecipe?.thermal?.inlets) continue;
 
-    const nodeOverrides = createDictionary<unknown>();
+    const nodeOverrides = createDictionary<number>();
     let hasOverride = false;
-    for (const [inputIndexString, settingKey] of Object.entries(
-      specialRecipe.inputTemperatureSettings,
-    )) {
+    for (const inputIndexString of Object.keys(specialRecipe.thermal.inlets)) {
       const inputIndex = Number(inputIndexString);
       const handleId = buildHandleId(node.id, 'input', inputIndex);
       const temperature = inputTemps[node.id]?.[inputIndex];
       if (connectedTargetHandles.has(handleId) && temperature !== undefined) {
-        nodeOverrides[settingKey] = temperature;
+        nodeOverrides[inputIndex] = temperature;
         hasOverride = true;
       }
     }
-    if (hasOverride) settingsOverrides[node.id] = nodeOverrides;
+    if (hasOverride) temperatureOverrides[node.id] = nodeOverrides;
   }
 
   return {
     edgeTemps,
     inputTemps,
-    settingsOverrides,
+    temperatureOverrides,
     iterationsRun,
     converged: allStatesFinite && loops.every((loop) => loop.converged),
     loops,

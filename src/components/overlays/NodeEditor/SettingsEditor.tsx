@@ -34,6 +34,11 @@ interface SettingItemProps {
   updateSetting: (key: string, val: unknown) => void;
   resolvedSettings: Record<string, unknown>;
   globalSettings: Record<string, unknown>;
+  temperatures: Record<number, number>;
+  helpers: {
+    resolveProduct: (side: 'input' | 'output', index: number) => string;
+    hasConnection: (side: 'input' | 'output', index: number) => boolean;
+  };
   researchInfrastructure: ResearchInfrastructureStats;
   gameVersion?: GameVersion;
 }
@@ -61,6 +66,8 @@ function SettingItem({
   updateSetting,
   resolvedSettings,
   globalSettings,
+  temperatures,
+  helpers,
   researchInfrastructure,
   gameVersion,
 }: SettingItemProps) {
@@ -68,10 +75,16 @@ function SettingItem({
   const displayValue = isConnected && propagatedTemp !== undefined ? propagatedTemp : value;
 
   const labelText = def.dynamicLabel
-    ? def.dynamicLabel(resolvedSettings, globalSettings, { researchInfrastructure })
+    ? def.dynamicLabel(resolvedSettings, globalSettings, {
+        researchInfrastructure,
+        temperatures,
+        helpers,
+      })
     : def.label;
   const maxValue =
-    def.type === 'number' ? (def.getMax?.(resolvedSettings, globalSettings) ?? def.max) : undefined;
+    def.type === 'number'
+      ? (def.getMax?.(resolvedSettings, globalSettings, { temperatures, helpers }) ?? def.max)
+      : undefined;
   const productOptions = def.type === 'product' ? getProductOptions(def, gameVersion) : [];
   const productDropdownOptions = productOptions.map((product) => ({
     value: product.id,
@@ -159,6 +172,7 @@ export function SettingsEditor({ recipe, nodeId, gameVersion }: SettingsEditorPr
   const globalSettings = useGlobalSettingsStore((s) => s.settings);
   const edges = useFlowStore((s) => s.edges);
   const inputTempsMap = useFlowResultStore((s) => s.inputTemps[nodeId]);
+  const resolvedProducts = useFlowResultStore((s) => s.resolvedProducts);
   const researchInfrastructure = useDashboardStore((s) => s.researchInfrastructure);
 
   if (!sr) {
@@ -167,24 +181,41 @@ export function SettingsEditor({ recipe, nodeId, gameVersion }: SettingsEditorPr
     );
   }
 
-  const inputToSettingKey = sr.inputTemperatureSettings ?? {};
+  const inputToSettingKey = sr.thermal?.inlets ?? {};
   const settingKeyToInputIndex: Record<string, number> = {};
   for (const [inpIdxStr, settingK] of Object.entries(inputToSettingKey)) {
     settingKeyToInputIndex[settingK] = Number(inpIdxStr);
   }
 
-  const resolvedSettings = { ...settings };
-  if (sr.inputTemperatureSettings && inputTempsMap) {
-    for (const [inpIdxStr, settingK] of Object.entries(sr.inputTemperatureSettings)) {
-      const inpIdx = Number(inpIdxStr);
-      const handleId = buildHandleId(nodeId, 'input', inpIdx);
-      const isConnected = edges.some(
-        (edge) => !edge.id.startsWith('proxy-') && edge.targetHandle === handleId,
+  const resolvedSettings = settings;
+  const visibilitySettings = {
+    ...settings,
+    ...Object.fromEntries(
+      Object.entries(sr.settings).map(([key, def]) => [key, settings[key] ?? def.default]),
+    ),
+  };
+  const helpers = {
+    globalSettings,
+    resolveProduct: (side: 'input' | 'output', index: number) =>
+      resolvedProducts[buildHandleId(nodeId, side, index)] ?? '',
+    hasConnection: (side: 'input' | 'output', index: number) => {
+      const handleId = buildHandleId(nodeId, side, index);
+      return edges.some(
+        (edge) =>
+          !edge.id.startsWith('proxy-') &&
+          (side === 'input' ? edge.targetHandle : edge.sourceHandle) === handleId,
       );
-      const tempVal = inputTempsMap[inpIdx];
-      if (isConnected && tempVal !== undefined) {
-        resolvedSettings[settingK] = tempVal;
-      }
+    },
+  };
+  const temperatures: Record<number, number> = {};
+  for (const [inputIndexText, settingKey] of Object.entries(inputToSettingKey)) {
+    const inputIndex = Number(inputIndexText);
+    const isConnected = helpers.hasConnection('input', inputIndex);
+    const connectedTemperature = isConnected ? inputTempsMap?.[inputIndex] : undefined;
+    const manualTemperature = settings[settingKey] ?? sr.settings[settingKey]?.default;
+    const temperature = connectedTemperature ?? manualTemperature;
+    if (typeof temperature === 'number' && Number.isFinite(temperature)) {
+      temperatures[inputIndex] = temperature;
     }
   }
 
@@ -192,6 +223,7 @@ export function SettingsEditor({ recipe, nodeId, gameVersion }: SettingsEditorPr
     <div className={styles['settings-editor']}>
       {sr.description && <div className={styles['node-editor-description']}>{sr.description}</div>}
       {Object.entries(sr.settings).map(([key, def]) => {
+        if (def.visibleWhen && !def.visibleWhen(visibilitySettings)) return null;
         const value = settings[key] ?? def.default;
         const inputIndex = settingKeyToInputIndex[key];
         const inputHandleId =
@@ -214,6 +246,8 @@ export function SettingsEditor({ recipe, nodeId, gameVersion }: SettingsEditorPr
             updateSetting={updateSetting}
             resolvedSettings={resolvedSettings}
             globalSettings={globalSettings as unknown as Record<string, unknown>}
+            temperatures={temperatures}
+            helpers={helpers}
             researchInfrastructure={researchInfrastructure}
             gameVersion={gameVersion}
           />

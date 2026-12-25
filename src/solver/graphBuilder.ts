@@ -8,7 +8,7 @@ import { sumConnectedEdgeFlows } from './flowAggregation';
 export function buildSolverGraph(
   nodes: ReactFlowNode[],
   edges: ReactFlowEdge[],
-  settingsOverrides?: Record<string, Record<string, unknown>>,
+  temperatureOverrides?: Record<string, Record<number, number>>,
   resolvedEdgeFlows?: Record<string, number>,
   globalSettings?: Record<string, unknown>,
 ): SolverGraph {
@@ -41,6 +41,7 @@ export function buildSolverGraph(
               sourceNode.id,
               sourceHelpers,
               {
+                temperatureInputOverrides: temperatureOverrides?.[sourceNode.id],
                 suppressStoreTemperatureOverrides: true,
                 globalSettings,
                 gameVersion: sourceNode.data.gameVersion,
@@ -65,6 +66,7 @@ export function buildSolverGraph(
               targetNode.id,
               targetHelpers,
               {
+                temperatureInputOverrides: temperatureOverrides?.[targetNode.id],
                 suppressStoreTemperatureOverrides: true,
                 globalSettings,
                 gameVersion: targetNode.data.gameVersion,
@@ -103,11 +105,9 @@ export function buildSolverGraph(
 
   for (const node of nodes) {
     const data = node.data;
-    const nodeOverrides = settingsOverrides?.[node.id];
-    const settings =
-      nodeOverrides || data.settings ? { ...data.settings, ...nodeOverrides } : undefined;
     const helpers = makeHelpers(node.id);
-    const recipe = resolveActiveRecipe(data.recipeId, settings, node.id, helpers, {
+    const recipe = resolveActiveRecipe(data.recipeId, data.settings, node.id, helpers, {
+      temperatureInputOverrides: temperatureOverrides?.[node.id],
       suppressStoreTemperatureOverrides: true,
       globalSettings,
       gameVersion: node.data.gameVersion,

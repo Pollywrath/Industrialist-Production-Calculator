@@ -200,8 +200,8 @@ export function createPixiRecipePresentation({
 
   const tier = getMachine(recipe.machine_id, node.data.gameVersion)?.tier;
   const machineTierColor = getTierColor(tier);
-  const temperatureInputIndex = specialRecipe?.inputTemperatureSettings
-    ? Object.keys(specialRecipe.inputTemperatureSettings).map(Number)[0]
+  const temperatureInputIndex = specialRecipe?.thermal?.inlets
+    ? Object.keys(specialRecipe.thermal.inlets).map(Number)[0]
     : undefined;
   const temperatureValue =
     typeof recipe.runtime?.boilerTemp === 'number'

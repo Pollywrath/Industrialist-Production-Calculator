@@ -2,15 +2,18 @@ import assert from 'node:assert/strict';
 import { after, beforeEach, test } from 'node:test';
 import 'fake-indexeddb/auto';
 import { createServer } from 'vite';
+import { fixtureIds, fixtureOverrides, makeRecipeData } from './synthetic-recipes.mjs';
 
 const viteServer = await createServer({
   configFile: false,
   root: process.cwd(),
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, hmr: false },
   appType: 'custom',
 });
 const lookup = await viteServer.ssrLoadModule('/src/data/lookup.ts');
 await lookup.initializeDatabase();
+const { makeDataOverrideId } = await viteServer.ssrLoadModule('/src/data/gameVersions.ts');
+lookup.rebuildActiveDatabase(fixtureOverrides(makeDataOverrideId));
 const registry = await viteServer.ssrLoadModule('/src/data/registry.ts');
 const { projectAppGraphToPixiV1 } = await viteServer.ssrLoadModule(
   '/src/canvas/pixiGraphProjection.ts',
@@ -135,6 +138,7 @@ const { getPixiPopupEdgeIds, getPixiPopupAnchor } = await viteServer.ssrLoadModu
 );
 
 after(async () => {
+  lookup.rebuildActiveDatabase([]);
   await viteServer.close();
 });
 
@@ -177,8 +181,8 @@ test('group drags snap one shared delta so collapsed members remain aligned', ()
 
 test('dragging selected nodes does not activate the mode click action', () => {
   const nodes = [
-    recipeNode('selected-a', 'r_item_spawner_01', undefined, 0),
-    recipeNode('selected-b', 'r_paper_mill_01', undefined, 300),
+    recipeNode('selected-a', fixtureIds.source, undefined, 0),
+    recipeNode('selected-b', fixtureIds.process, undefined, 300),
   ];
   useFlowStore.getState().setNodesAndEdges(nodes, [], { recordHistory: false, resetHistory: true });
   useUIStore.setState({ activeToggleId: 'multi_select' });
@@ -226,7 +230,7 @@ test('dragging selected nodes does not activate the mode click action', () => {
 });
 
 test('a node click still invokes the mode action and can deselect that node', () => {
-  const node = recipeNode('selected-a', 'r_item_spawner_01', undefined, 0);
+  const node = recipeNode('selected-a', fixtureIds.source, undefined, 0);
   useFlowStore
     .getState()
     .setNodesAndEdges([node], [], { recordHistory: false, resetHistory: true });
@@ -308,9 +312,9 @@ function edge(id, source, target, data = {}) {
 function setGraph({ collapsed = false } = {}) {
   const nodes = [
     groupNode(),
-    recipeNode('source', 'r_item_spawner_01', 'group-1', 40),
-    recipeNode('inside-target', 'r_paper_mill_01', 'group-1', 280),
-    recipeNode('outside-target', 'r_paper_mill_01', undefined, 620),
+    recipeNode('source', fixtureIds.source, 'group-1', 40),
+    recipeNode('inside-target', fixtureIds.process, 'group-1', 280),
+    recipeNode('outside-target', fixtureIds.process, undefined, 620),
   ];
   const route = {
     controlPoints: [{ x: 100, y: 120 }],
@@ -354,71 +358,30 @@ function projection(
   });
 }
 
-test('recipe warning background covers migration, missing recipes, and difficulty-blocked machines', () => {
+test('recipe warning background covers missing, changed, and difficulty-blocked recipes', () => {
   const settings = {
     ...useGlobalSettingsStore.getState().settings,
     gameVersion: '1.0',
     difficulty: 'normal',
   };
-  const node = (recipeId, gameVersion = '1.0') => ({
-    id: `warning-${recipeId}`,
-    data: { recipeId, gameVersion, settings: {} },
+  const node = (recipeId) => ({
+    id: 'warning-' + recipeId,
+    data: { recipeId, gameVersion: '1.0', settings: {} },
   });
-  const databaseVersion = 0;
-
-  assert.equal(
-    needsRecipeNodeWarningBackground(node('r_coal_drill_01'), settings, databaseVersion),
-    false,
-  );
+  assert.equal(needsRecipeNodeWarningBackground(node(fixtureIds.source), settings, 0), false);
+  assert.equal(needsRecipeNodeWarningBackground(node(fixtureIds.blocked), settings, 0), false);
   assert.equal(
     needsRecipeNodeWarningBackground(
-      node('r_advanced_copper_drill_01'),
-      { ...settings, difficulty: 'normal' },
-      databaseVersion,
-    ),
-    false,
-  );
-  assert.equal(
-    needsRecipeNodeWarningBackground(
-      node('r_advanced_copper_drill_01'),
+      node(fixtureIds.blocked),
       { ...settings, difficulty: 'impossible' },
-      databaseVersion,
+      0,
     ),
     true,
   );
-
-  const structuralChange = lookup.getAllRecipes('1.0').find((source) => {
-    const target = lookup.getRecipe(source.id, '1.1');
-    if (!target) return false;
-    return (
-      source.inputs.map(({ product_id }) => product_id).join('|') !==
-        target.inputs.map(({ product_id }) => product_id).join('|') ||
-      source.outputs.map(({ product_id }) => product_id).join('|') !==
-        target.outputs.map(({ product_id }) => product_id).join('|')
-    );
-  });
-  assert.ok(structuralChange, 'expected at least one structurally changed recipe');
-  assert.equal(
-    needsRecipeNodeWarningBackground(
-      node(structuralChange.id),
-      { ...settings, gameVersion: '1.1' },
-      databaseVersion,
-    ),
-    true,
-  );
-
-  const missingTarget = lookup
-    .getAllRecipes('1.0')
-    .find((source) => !lookup.getRecipe(source.id, '1.1'));
-  assert.ok(missingTarget, 'expected at least one recipe absent from the target version');
-  assert.equal(
-    needsRecipeNodeWarningBackground(
-      node(missingTarget.id),
-      { ...settings, gameVersion: '1.1' },
-      databaseVersion,
-    ),
-    true,
-  );
+  const next = { ...settings, gameVersion: '1.1' };
+  assert.equal(needsRecipeNodeWarningBackground(node(fixtureIds.changed), next, 0), true);
+  assert.equal(needsRecipeNodeWarningBackground(node(fixtureIds.removed), next, 0), true);
+  assert.equal(needsRecipeNodeWarningBackground(node('r_test_missing'), settings, 0), true);
 });
 
 test('difficulty warning follows machine variants without flagging merely locked research', () => {
@@ -693,7 +656,7 @@ test('edge selection skips projected scene reconstruction unless leaving a selec
 });
 
 test('recipe projection retains linked product ports for heat exchangers', () => {
-  const node = recipeNode('heat-exchanger', 'r_heat_exchanger_01', undefined, 40);
+  const node = recipeNode('heat-exchanger', fixtureIds.linked, undefined, 40);
   useFlowStore
     .getState()
     .setNodesAndEdges([node], [], { recordHistory: false, resetHistory: true });
@@ -722,7 +685,7 @@ test('selected recipe outline sits outside the node border as a distinct ring', 
 });
 
 test('recipe node view paints linked ports, target badge, and temperature badge', () => {
-  const node = recipeNode('heat-exchanger', 'r_heat_exchanger_01', undefined, 40);
+  const node = recipeNode('heat-exchanger', fixtureIds.linked, undefined, 40);
   useFlowStore
     .getState()
     .setNodesAndEdges([node], [], { recordHistory: false, resetHistory: true });
@@ -742,7 +705,7 @@ test('recipe node view paints linked ports, target badge, and temperature badge'
   view.container.destroy({ children: true });
 });
 
-test('unavailable recipes render blank while keeping their connection handles', () => {
+test('unavailable recipes retain their IDs and drop connections to missing ports', () => {
   setGraph();
   const state = useFlowStore.getState();
   const previousProjection = projection();
@@ -762,12 +725,10 @@ test('unavailable recipes render blank while keeping their connection handles', 
     });
     const projectedNode = result.graph.nodes.find((node) => node.id === 'source');
     assert.ok(projectedNode);
-    assert.equal(projectedNode.label, 'Unknown Recipe');
-    assert.equal(projectedNode.data.machineName, '—');
-    assert.equal(projectedNode.data.cycleTime, '0s');
-    assert.equal(projectedNode.data.power, '0MF/s');
-    assert.equal(projectedNode.data.pollution, '0%/hr');
-    assert.ok(projectedNode.ports.every((port) => port.label === ''));
+    assert.equal(projectedNode.label, 'missing_recipe');
+    assert.equal(projectedNode.data.machineName, 'missing_recipe');
+    assert.deepEqual(projectedNode.ports, []);
+    assert.ok(result.graph.edges.every((edge) => edge.sourceNodeId !== 'source'));
     assert.ok(
       result.graph.edges.every(
         (edge) =>
@@ -946,8 +907,22 @@ test('shared appearance is normalized onto every edge and invalid replacement is
   );
   assert.deepEqual(mirror.toGraphState(), graphBefore);
 
+  const staleOrderNodes = state.nodes.map((node) =>
+    node.id === 'source' ? { ...node, data: { ...node.data, outputOrder: [42, 0] } } : node,
+  );
+  const staleProjection = projectAppGraphToPixiV1({
+    nodes: staleOrderNodes,
+    edges: state.edges,
+    groupMemberIds: state.groupMemberIds,
+    edgeStyle: {
+      lineStyle: 'dashed',
+      pathStyle: 'orthogonal',
+      animationStyle: 'moving-dashes',
+    },
+  });
+  assert.ok(staleProjection.graph.nodes.find((node) => node.id === 'source').outputOrder.length);
   const invalidOrderNodes = state.nodes.map((node) =>
-    node.id === 'source' ? { ...node, data: { ...node.data, inputOrder: [42] } } : node,
+    node.id === 'source' ? { ...node, data: { ...node.data, outputOrder: [0, 0] } } : node,
   );
   assert.throws(() =>
     projectAppGraphToPixiV1({
@@ -1133,7 +1108,7 @@ test('special recipe cache reuses results until accessed graph dependencies chan
   assert.ok(node?.type === 'recipe');
   const cache = createPixiActiveRecipeCache();
   const globalSettings = {};
-  let resolvedProduct = 'p_oak_log';
+  let resolvedProduct = fixtureIds.item;
   let computeCount = 0;
   const input = {
     node,
@@ -1160,11 +1135,11 @@ test('special recipe cache reuses results until accessed graph dependencies chan
   assert.equal(cache.get(input, resolve), first);
   assert.equal(computeCount, 1);
 
-  resolvedProduct = 'p_birch_log';
+  resolvedProduct = fixtureIds.otherItem;
   const changedDependency = cache.get(input, resolve);
   assert.ok(changedDependency);
   assert.notEqual(changedDependency, first);
-  assert.equal(changedDependency.outputs[0].product_id, 'p_birch_log');
+  assert.equal(changedDependency.outputs[0].product_id, fixtureIds.otherItem);
   assert.equal(computeCount, 2);
 });
 
@@ -1260,25 +1235,27 @@ test('Pixi shows linked variable input deficiencies and the shared output rate',
     type: 'recipe',
     position: { x: 0, y: 0 },
     data: {
-      recipeId: 'r_boiler_02',
+      recipeId: fixtureIds.linked,
       gameVersion: '1.1',
       machineCount: 1,
       settings: {},
     },
   };
-  const linkId = 'heat_exchanger_stream_a';
+  const linkId = 'coolant';
   const recipe = {
-    id: 'r_boiler_02',
-    name: 'Heat Exchanger',
-    machine_id: 'm_boiler',
+    id: fixtureIds.linked,
+    name: 'Test linked stream',
+    machine_id: fixtureIds.machine,
     cycle_time: 1,
     power_use: 0,
     power_type: 'MV',
     pollution: 0,
-    inputs: [{ product_id: 'p_water', quantity: 12, variable: true, product_link_id: linkId }],
+    inputs: [
+      { product_id: fixtureIds.fluid, quantity: 12, variable: true, product_link_id: linkId },
+    ],
     outputs: [
       {
-        product_id: 'p_water',
+        product_id: fixtureIds.fluid,
         quantity: 12,
         variable: true,
         product_link_id: linkId,
@@ -1337,8 +1314,8 @@ test('target mode updates app state and the Pixi projection without changing sel
 
 test('multi-select mode selects app nodes so dashboard grouping can use the store selection', () => {
   const nodes = [
-    recipeNode('selected-a', 'r_item_spawner_01', undefined, 20),
-    recipeNode('selected-b', 'r_paper_mill_01', undefined, 340),
+    recipeNode('selected-a', fixtureIds.source, undefined, 20),
+    recipeNode('selected-b', fixtureIds.process, undefined, 340),
   ];
   useFlowStore.getState().setNodesAndEdges(nodes, [], { recordHistory: false, resetHistory: true });
   useUIStore.setState({ activeToggleId: 'multi_select' });
@@ -1476,7 +1453,7 @@ test('opening a confirmation overlay clears canvas modes', async () => {
 });
 
 test('Pixi output row opens the recipe selector and clears the active canvas mode', () => {
-  const gearbox = recipeNode('gearbox', 'r_craft_assembler_06', undefined, 40);
+  const gearbox = recipeNode('gearbox', fixtureIds.process, undefined, 40);
   useFlowStore.getState().setNodesAndEdges([gearbox], [], {
     recordHistory: false,
     resetHistory: true,
@@ -1796,23 +1773,32 @@ test('Pixi PNG export preserves large-canvas resolution with bounded render tile
 });
 
 test('connection policy requires exact products or a typed wildcard with matching effective kinds', () => {
-  assert.equal(areConnectionProductsCompatible('p_steel', 'p_steel', 'item', 'item'), true);
-  assert.equal(areConnectionProductsCompatible('p_steel', 'p_copper', 'item', 'item'), false);
   assert.equal(
-    areConnectionProductsCompatible('p_crude_oil', 'p_crude_oil', 'item', 'fluid'),
+    areConnectionProductsCompatible(fixtureIds.item, fixtureIds.item, 'item', 'item'),
+    true,
+  );
+  assert.equal(
+    areConnectionProductsCompatible(fixtureIds.item, fixtureIds.otherItem, 'item', 'item'),
     false,
   );
-  assert.equal(areConnectionProductsCompatible('any_item', 'p_crude_oil', 'item', 'item'), true);
-  assert.equal(areConnectionProductsCompatible('p_crude_oil', 'any_item', 'item', 'item'), true);
-  assert.equal(areConnectionProductsCompatible('any_fluid', 'p_crude_oil', 'fluid', 'item'), false);
+  assert.equal(
+    areConnectionProductsCompatible(fixtureIds.item, fixtureIds.item, 'item', 'fluid'),
+    false,
+  );
+  assert.equal(areConnectionProductsCompatible('any_item', fixtureIds.item, 'item', 'item'), true);
+  assert.equal(areConnectionProductsCompatible(fixtureIds.item, 'any_item', 'item', 'item'), true);
+  assert.equal(
+    areConnectionProductsCompatible('any_fluid', fixtureIds.item, 'fluid', 'item'),
+    false,
+  );
   assert.equal(areConnectionProductsCompatible('any_item', 'any_fluid', 'item', 'fluid'), false);
 
   const source = { nodeId: 'source', portId: 'source-output-0', direction: 'output', kind: 'item' };
   const target = { nodeId: 'target', portId: 'target-input-0', direction: 'input', kind: 'item' };
   const isSameProduct = (first, second) =>
     areConnectionProductsCompatible(
-      first.nodeId === 'source' ? 'p_steel' : 'p_copper',
-      second.nodeId === 'source' ? 'p_steel' : 'p_copper',
+      first.nodeId === 'source' ? fixtureIds.item : fixtureIds.otherItem,
+      second.nodeId === 'source' ? fixtureIds.item : fixtureIds.otherItem,
       first.kind,
       second.kind,
     );
@@ -1836,7 +1822,7 @@ test('connection policy requires exact products or a typed wildcard with matchin
 test('recipe selector matching and auto-connect use the clicked port effective kind', () => {
   const wildcardItem = { product_id: 'any_item' };
   const wildcardFluid = { product_id: 'any_fluid' };
-  const selectedCrudeOil = 'p_crude_oil';
+  const selectedCrudeOil = fixtureIds.item;
   assert.equal(isProductEntryMatch(wildcardItem, selectedCrudeOil, 'item'), true);
   assert.equal(isProductEntryMatch(wildcardFluid, selectedCrudeOil, 'item'), false);
   assert.equal(isPotentialHandleTypeMatch(selectedCrudeOil, 'item'), true);
@@ -1849,9 +1835,9 @@ test('recipe selector matching and auto-connect use the clicked port effective k
     1,
   );
 
-  const source = recipeNode('refinery', 'r_residue_refinery_01', undefined, 80);
-  const itemSink = recipeNode('item-sink', 'r_hyper_depot_01', undefined, 600);
-  const fluidSink = recipeNode('fluid-sink', 'r_liquid_truck_depot_01', undefined, 1000);
+  const source = recipeNode('refinery', fixtureIds.multi, undefined, 80);
+  const itemSink = recipeNode('item-sink', fixtureIds.itemSink, undefined, 600);
+  const fluidSink = recipeNode('fluid-sink', fixtureIds.wildcardFluid, undefined, 1000);
   const nodes = [source, itemSink, fluidSink];
   const itemConnection = {
     source: source.id,
@@ -1867,7 +1853,7 @@ test('recipe selector matching and auto-connect use the clicked port effective k
   assert.equal(isAppConnectionValid(itemConnection, { nodes, edges: [] }), true);
   assert.equal(isAppConnectionValid(fluidConnection, { nodes, edges: [] }), false);
 
-  const recipe = lookup.resolveActiveRecipe('r_hyper_depot_01');
+  const recipe = lookup.resolveActiveRecipe(fixtureIds.itemSink);
   assert.ok(recipe);
   const insertion = computeRecipeInsertion({
     recipe,
@@ -1893,8 +1879,8 @@ test('recipe selector matching and auto-connect use the clicked port effective k
 
 test('connection validation resolves collapsed-group proxy ports to their real endpoints', () => {
   const group = groupNode();
-  const source = recipeNode('group-source', 'r_residue_refinery_01', group.id, 40);
-  const target = recipeNode('wildcard-target', 'r_hyper_depot_01', undefined, 600);
+  const source = recipeNode('group-source', fixtureIds.multi, group.id, 40);
+  const target = recipeNode('wildcard-target', fixtureIds.itemSink, undefined, 600);
   const edge = {
     id: 'group-boundary',
     source: source.id,
@@ -2022,101 +2008,64 @@ test('port rate actions reject missing or stale app data without changing machin
   assert.equal(useFlowStore.getState().nodesMap.get('source').data.machineCount, before);
 });
 
-test('recipe selector classifies thermal pass-through, boiler, and radiator recipes by stream role', () => {
-  const classify = (version, recipeId, productId) => {
-    const recipe = lookup.getRecipe(recipeId, version);
-    assert.ok(recipe, `Expected recipe ${recipeId} in ${version}`);
-    const specialRecipe = registry.getSpecialRecipe(recipeId, version);
-    return classifyRecipeForProduct(recipe, specialRecipe, productId);
+test('recipe selector classifies linked and thermal streams by role', () => {
+  const classify = (recipe, product, special) =>
+    classifyRecipeForProduct(makeRecipeData(recipe), special, product);
+  const inlet = (product_id, extra = {}) => ({ product_id, quantity: 1, ...extra });
+  const outlet = (product_id, temperature = 18, extra = {}) => ({
+    product_id,
+    quantity: 1,
+    temperature,
+    ...extra,
+  });
+  const stream = { product_link_id: 'stream' };
+  const linked = {
+    inputs: [inlet(fixtureIds.fluid, stream)],
+    outputs: [outlet(fixtureIds.fluid, 80, stream)],
   };
-
-  for (const version of ['1.0', '1.1']) {
-    // r_boiler_01 consumes feed water, loops coolant water in Power & Heat, and produces steam.
-    assert.deepEqual(classify(version, 'r_boiler_01', 'p_water'), {
-      isProducer: false,
-      isConsumer: true,
-      isOutlet: false,
-      isHeatPower: true,
-    });
-    assert.deepEqual(classify(version, 'r_boiler_01', 'p_steam'), {
-      isProducer: true,
-      isConsumer: false,
-      isOutlet: false,
-      isHeatPower: false,
-    });
-
-    // Thermal cooling (sub-ambient output) still classifies under Power & Heat only.
-    assert.deepEqual(classify(version, 'r_fort_tech_heavy_cannon_mk2_01', 'p_water'), {
-      isProducer: false,
-      isConsumer: false,
-      isOutlet: false,
-      isHeatPower: true,
-    });
-
-    // Non-thermal overlapping chemical/material recipes remain Producer/Consumer.
-    assert.deepEqual(classify(version, 'r_blast_furnace_MK2_03', 'p_coke_fuel'), {
-      isProducer: true,
-      isConsumer: true,
-      isOutlet: false,
-      isHeatPower: false,
-    });
-  }
-
-  // v1.1 Heat Exchanger (r_boiler_02) and Electric Radiators belong only to Power & Heat for any fluid.
-  for (const recipeId of ['r_boiler_02', 'r_electric_radiator_01', 'r_electric_radiator_02']) {
-    for (const fluidId of ['p_water', 'p_pressurized_nitrogen', 'p_steam', 'p_crude_oil']) {
-      const classification = classify('1.1', recipeId, fluidId);
-      assert.deepEqual(classification, {
-        isProducer: false,
-        isConsumer: false,
-        isOutlet: false,
-        isHeatPower: true,
-      });
-      assert.equal(
-        matchesRecipeSelectorFilters(classification, {
-          filterProducers: true,
-          filterConsumers: true,
-          filterSellTrash: true,
-          filterHeatPower: false,
-        }),
-        false,
-      );
-      assert.equal(
-        matchesRecipeSelectorFilters(classification, {
-          filterProducers: false,
-          filterConsumers: false,
-          filterSellTrash: false,
-          filterHeatPower: true,
-        }),
-        true,
-      );
-    }
-
-    assert.deepEqual(classify('1.1', recipeId, 'p_iron_ingot'), {
-      isProducer: false,
-      isConsumer: false,
-      isOutlet: false,
-      isHeatPower: false,
-    });
-  }
-
-  // Mixed thermal-loop machines keep unlinked feed/product roles alongside coolant Power & Heat.
-  assert.deepEqual(classify('1.1', 'r_heat_exchanger_01', 'p_distilled_water'), {
-    isProducer: false,
+  const mixed = {
+    inputs: [...linked.inputs, inlet(fixtureIds.otherFluid)],
+    outputs: [...linked.outputs, outlet(fixtureIds.item)],
+  };
+  const heat = { isProducer: false, isConsumer: false, isOutlet: false, isHeatPower: true };
+  assert.deepEqual(classify(mixed, fixtureIds.fluid), heat);
+  assert.deepEqual(classify(mixed, fixtureIds.otherFluid), {
+    ...heat,
     isConsumer: true,
-    isOutlet: false,
-    isHeatPower: true,
+    isHeatPower: false,
   });
-  assert.deepEqual(classify('1.1', 'r_heat_exchanger_02', 'p_contaminated_water'), {
-    isProducer: false,
-    isConsumer: false,
-    isOutlet: false,
-    isHeatPower: true,
+  assert.deepEqual(classify(mixed, fixtureIds.item), {
+    ...heat,
+    isProducer: true,
+    isHeatPower: false,
   });
-  assert.deepEqual(classify('1.0', 'r_steam_condenser_01', 'p_distilled_water'), {
-    isProducer: false,
-    isConsumer: false,
-    isOutlet: false,
-    isHeatPower: true,
+  const thermal = { inputs: [inlet(fixtureIds.fluid)], outputs: [outlet(fixtureIds.fluid, 5)] };
+  assert.deepEqual(classify(thermal, fixtureIds.fluid), heat);
+  assert.deepEqual(classify(linked, fixtureIds.otherItem), { ...heat, isHeatPower: false });
+  const material = { inputs: [inlet(fixtureIds.item)], outputs: [outlet(fixtureIds.item)] };
+  assert.deepEqual(classify(material, fixtureIds.item), {
+    ...heat,
+    isProducer: true,
+    isConsumer: true,
+    isHeatPower: false,
   });
+  const classification = classify(linked, fixtureIds.fluid);
+  assert.equal(
+    matchesRecipeSelectorFilters(classification, {
+      filterProducers: true,
+      filterConsumers: true,
+      filterSellTrash: true,
+      filterHeatPower: false,
+    }),
+    false,
+  );
+  assert.equal(
+    matchesRecipeSelectorFilters(classification, {
+      filterProducers: false,
+      filterConsumers: false,
+      filterSellTrash: false,
+      filterHeatPower: true,
+    }),
+    true,
+  );
 });

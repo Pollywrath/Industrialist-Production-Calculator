@@ -1,33 +1,33 @@
 import type { Recipe } from '../../../../types/data';
-import type { SpecialRecipe } from '../../../../types/specialRecipes';
+import type { SpecialRecipe, SpecialRecipeComputeContext } from '../../../../types/specialRecipes';
+import { getProduct } from '../../../lookup';
+import { areNearlyEqual, clamp, roundTo } from '../../../../utils/precision';
 
 const MAX_GAS_FLOW = 1000;
 const MAX_PRODUCT_FLOW = 240;
 const MAX_COOLANT_FLOW = 120;
-const NITROGEN_HEAT_CAPACITY = 104;
-const TAIL_GAS_05_NITROGEN_YIELD = 0.05;
-const MIN_BOX_TEMPERATURE = -273;
+const MIN_BOX_TEMPERATURE = -273.15;
 const MAX_BOX_TEMPERATURE = 18;
 const MINIMUM_RECIPE_EFFICIENCY = 0.05;
-const RECIPE_EFFICIENCY_EPSILON = 1e-8;
+const WATER_FREE_GAS_SHC_MULTIPLIER = 2.4;
+const SEARCH_STEP = 0.1;
+const SEARCH_REFINEMENT_STEP = 0.001;
 
 type FeedId = 'wfg' | 'tail' | 'methane';
-type CoolingMethod = 'self_cooling' | 'nitrogen' | 'hydrogen' | 'helium';
+type TemperatureRule = 'warm' | 'cold' | number;
 
 interface FeedDefinition {
   readonly productId: string;
-  readonly heatCapacity: number;
   readonly powerPerFlow: number;
-  readonly referenceCoolantTemperature: number;
   readonly defaultInletTemperature: number;
-  readonly defaultCoolingMethod: Exclude<CoolingMethod, 'self_cooling'>;
+  readonly defaultCoolant: string;
+  readonly defaultCoolantTemperature: number;
 }
 
 interface OutputDefinition {
   readonly productId: string;
-  readonly heatCapacity: number;
   readonly getYield: (efficiency: number) => number;
-  readonly getTemperature: (boxTemperature: number, inletTemperature: number) => number;
+  readonly temperatureRule: TemperatureRule;
 }
 
 interface CryogenicPlantRecipeDefinition {
@@ -37,453 +37,238 @@ interface CryogenicPlantRecipeDefinition {
   readonly optimalTemperature: number;
   readonly warmSigma: number;
   readonly coldSigma: number;
+  readonly activeOffset: number;
+  readonly idleOffset: number;
+  readonly latentHeat: number;
+  readonly lngFraction: number;
+  readonly defaultCoolant?: string;
+  readonly defaultCoolantTemperature?: number;
   readonly outputs: readonly OutputDefinition[];
-  readonly getSeparationEnergy: (
-    boxTemperature: number,
-    efficiency: number,
-    inletTemperature: number,
-  ) => number;
-  readonly getBetaReference: (boxTemperature: number) => number;
-}
-
-interface CoolantDefinition {
-  readonly productId: string;
-  readonly heatCapacity: number;
-  readonly defaultInletTemperature: number;
-}
-
-interface ProductStream {
-  readonly productId: string;
-  readonly flow: number;
-  readonly temperature: number;
 }
 
 interface ModelPoint {
-  readonly boxTemperature: number;
-  readonly recipeInRange: boolean;
+  readonly temperature: number;
+  readonly inRange: boolean;
   readonly efficiency: number;
   readonly gasFlow: number;
-  readonly products: readonly ProductStream[];
-  readonly duty: number;
-  readonly gasPower: number;
-  readonly powerUse: number;
-  readonly requiredCoolantFlow: number;
-  readonly coolantUsed: number;
-  readonly coolantOutletTemperature: number;
-  readonly selfCoolingLoadPercent: number;
+  readonly outputs: Recipe['outputs'];
+  readonly power: number;
+  readonly coolingLoad: number;
+  readonly coolantFlow: number;
+  readonly coolantOutlet: number;
+  readonly coolantTemperaturesValid: boolean;
+  readonly coolingSufficient: boolean;
+}
+
+interface CoolingContext {
+  readonly inlet: number;
+  readonly requestedFlow: number;
+  readonly coolantId: string | null;
+  readonly coolantInlet: number;
+  readonly coolantShc: number;
+  readonly gasShc: number;
 }
 
 const FEEDS: Record<FeedId, FeedDefinition> = {
   wfg: {
     productId: 'p_water-free_gas',
-    heatCapacity: 25,
     powerPerFlow: 300,
-    referenceCoolantTemperature: -195,
     defaultInletTemperature: 18,
-    defaultCoolingMethod: 'nitrogen',
+    defaultCoolant: 'p_nitrogen',
+    defaultCoolantTemperature: -195,
   },
   tail: {
     productId: 'p_tail_gas',
-    heatCapacity: 50,
     powerPerFlow: 400,
-    referenceCoolantTemperature: -218,
     defaultInletTemperature: 8.2,
-    defaultCoolingMethod: 'hydrogen',
+    defaultCoolant: 'p_hydrogen',
+    defaultCoolantTemperature: -218,
   },
   methane: {
     productId: 'p_methane',
-    heatCapacity: 55,
     powerPerFlow: 500,
-    referenceCoolantTemperature: -218,
     defaultInletTemperature: 5.7,
-    defaultCoolingMethod: 'hydrogen',
-  },
-};
-
-const COOLANTS: Record<Exclude<CoolingMethod, 'self_cooling'>, CoolantDefinition> = {
-  nitrogen: {
-    productId: 'p_nitrogen',
-    heatCapacity: NITROGEN_HEAT_CAPACITY,
-    defaultInletTemperature: -195,
-  },
-  hydrogen: {
-    productId: 'p_hydrogen',
-    heatCapacity: 102.17,
-    defaultInletTemperature: -218,
-  },
-  helium: {
-    productId: 'p_helium',
-    heatCapacity: 74.14,
-    defaultInletTemperature: -250,
+    defaultCoolant: 'p_hydrogen',
+    defaultCoolantTemperature: -218,
   },
 };
 
 function output(
   productId: string,
-  heatCapacity: number,
   getYield: OutputDefinition['getYield'],
-  getTemperature: OutputDefinition['getTemperature'],
+  temperatureRule: TemperatureRule,
 ): OutputDefinition {
-  return { productId, heatCapacity, getYield, getTemperature };
-}
-
-function warmProductTemperature(boxTemperature: number, inletTemperature: number): number {
-  return 0.9 * inletTemperature + 0.1 * boxTemperature;
+  return { productId, getYield, temperatureRule };
 }
 
 const recipes: readonly CryogenicPlantRecipeDefinition[] = [
   {
     id: 'r_gas_cryogenic_plant_01',
-    name: 'Methane · Nitrogen · Tail Gas',
+    name: 'Methane Pre-Cut',
     feed: 'wfg',
     optimalTemperature: -45,
-    warmSigma: 12.002,
-    coldSigma: 15.03,
-    getSeparationEnergy: (temperature) => 618 - 35.54 * temperature,
-    getBetaReference: () => 0.0007,
+    warmSigma: 12,
+    coldSigma: 15,
+    activeOffset: 37.56,
+    idleOffset: 40,
+    latentHeat: 0,
+    lngFraction: 0,
     outputs: [
-      output('p_methane', 55, (efficiency) => 0.15 * efficiency, warmProductTemperature),
-      output(
-        'p_nitrogen',
-        NITROGEN_HEAT_CAPACITY,
-        (efficiency) => 0.01 * efficiency,
-        warmProductTemperature,
-      ),
-      output(
-        'p_tail_gas',
-        50,
-        (efficiency) => 0.8 - 0.36 * efficiency,
-        (temperature, inletTemperature) =>
-          Math.max(-1.222, warmProductTemperature(temperature, inletTemperature)),
-      ),
+      output('p_methane', (e) => 0.2 * e, 'warm'),
+      output('p_nitrogen', (e) => 0.015 * e, 'warm'),
+      output('p_tail_gas', (e) => 0.8 - 0.3 * e, 'warm'),
     ],
   },
   {
     id: 'r_gas_cryogenic_plant_02',
-    name: 'Methane · NGL · Tail Gas',
+    name: 'NGL Recovery',
     feed: 'wfg',
     optimalTemperature: -95,
-    warmSigma: 15.04,
-    coldSigma: 15.13,
-    getSeparationEnergy: (temperature, efficiency) =>
-      654.3 - 35.02 * temperature + 1563.6 * efficiency,
-    getBetaReference: (temperature) => {
-      const mean = -96.7339831;
-      const sigma = temperature >= mean ? 14.9134818 : 16.1193965;
-      return 0.0638849065 * Math.exp(-0.5 * ((temperature - mean) / sigma) ** 2);
-    },
+    warmSigma: 15,
+    coldSigma: 15,
+    activeOffset: 40.25,
+    idleOffset: 37.5,
+    latentHeat: 1560,
+    lngFraction: 0,
     outputs: [
-      output('p_methane', 55, (efficiency) => 0.55 * efficiency, warmProductTemperature),
-      output(
-        'p_ngl',
-        25,
-        (efficiency) => 0.12 * efficiency,
-        (temperature) => temperature,
-      ),
-      output('p_tail_gas', 50, (efficiency) => 0.75 - 0.55 * efficiency, warmProductTemperature),
+      output('p_methane', (e) => 0.55 * e, 'warm'),
+      output('p_ngl', (e) => 0.12 * e, 'cold'),
+      output('p_tail_gas', (e) => 0.75 - 0.55 * e, 'warm'),
     ],
   },
   {
     id: 'r_gas_cryogenic_plant_03',
-    name: 'LNG · Residue · Tail Gas',
+    name: 'Direct Liquefaction',
     feed: 'wfg',
     optimalTemperature: -160,
-    warmSigma: 10.08,
-    coldSigma: 15.09,
-    getSeparationEnergy: (temperature, efficiency) =>
-      3331 - 14.47 * temperature + 6080 * efficiency,
-    getBetaReference: (temperature) =>
-      0.86885284 / (1 + Math.exp(0.19462517 * (temperature + 153.0424046))),
+    warmSigma: 10,
+    coldSigma: 15,
+    activeOffset: 17.5,
+    idleOffset: 30,
+    latentHeat: 4500,
+    lngFraction: 0.025,
     outputs: [
-      output(
-        'p_lng',
-        25,
-        (efficiency) => 0.03 * efficiency,
-        (temperature) => temperature,
-      ),
-      output(
-        'p_residue',
-        25,
-        (efficiency) => 0.3 - 0.2 * efficiency,
-        (temperature) => temperature,
-      ),
-      output(
-        'p_tail_gas',
-        50,
-        (efficiency) => 0.6 - 0.25 * efficiency,
-        (temperature, inletTemperature) =>
-          Math.max(-1.222, warmProductTemperature(temperature, inletTemperature)),
-      ),
+      output('p_lng', (e) => 0.025 * e, -160),
+      output('p_residue', (e) => 0.1 * e, -160),
+      output('p_tail_gas', (e) => 0.35 * e, 0.2),
     ],
   },
   {
     id: 'r_gas_cryogenic_plant_04',
-    name: 'Methane · NGL · Residue',
+    name: 'Tail Gas Recovery',
     feed: 'tail',
-    optimalTemperature: -114.9,
-    warmSigma: 11.96,
-    coldSigma: 12.15,
-    getSeparationEnergy: (_temperature, efficiency) => 1287 * efficiency,
-    getBetaReference: (temperature) => {
-      const mean = -116.458478;
-      const sigma = temperature >= mean ? 11.9608715 : 12.1513479;
-      return 0.052645151 * Math.exp(-0.5 * ((temperature - mean) / sigma) ** 2);
-    },
+    optimalTemperature: -115,
+    warmSigma: 12,
+    coldSigma: 12,
+    activeOffset: 27.5,
+    idleOffset: 0,
+    latentHeat: 1300,
+    lngFraction: 0,
     outputs: [
-      output('p_methane', 55, (efficiency) => 0.5 * efficiency, warmProductTemperature),
-      output(
-        'p_ngl',
-        25,
-        (efficiency) => 0.1 * efficiency,
-        (temperature) => temperature,
-      ),
-      output(
-        'p_residue',
-        25,
-        (efficiency) => 0.4 - 0.35 * efficiency,
-        (temperature) => temperature,
-      ),
+      output('p_methane', (e) => 0.5 * e, 'warm'),
+      output('p_ngl', (e) => 0.1 * e, 'cold'),
+      output('p_residue', (e) => 0.4 - 0.35 * e, 'cold'),
     ],
   },
   {
     id: 'r_gas_cryogenic_plant_05',
-    name: 'Methane · NGL · Nitrogen',
+    name: 'Nitrogen Rejection',
     feed: 'tail',
-    optimalTemperature: -145.19,
-    warmSigma: 10.2,
-    coldSigma: 11.92,
-    getSeparationEnergy: (temperature, efficiency, inletTemperature) => {
-      const baseSeparationEnergy = Math.max(
-        0,
-        -59.8 + efficiency * (1252.7 + 4.3306 * temperature),
-      );
-      const nitrogenSensibleHeat =
-        NITROGEN_HEAT_CAPACITY *
-        TAIL_GAS_05_NITROGEN_YIELD *
-        efficiency *
-        (warmProductTemperature(temperature, inletTemperature) - temperature);
-      return baseSeparationEnergy + nitrogenSensibleHeat;
-    },
-    getBetaReference: (temperature) => {
-      const mean = -145.820844;
-      const sigma = temperature >= mean ? 9.22737023 : 14.2313154;
-      return 0.0747419437 * Math.exp(-0.5 * ((temperature - mean) / sigma) ** 2);
-    },
+    optimalTemperature: -145,
+    warmSigma: 10,
+    coldSigma: 12,
+    activeOffset: 32.7,
+    idleOffset: 0,
+    latentHeat: 1300,
+    lngFraction: 0,
     outputs: [
-      output('p_methane', 55, (efficiency) => 0.5 * efficiency, warmProductTemperature),
-      output(
-        'p_ngl',
-        25,
-        (efficiency) => 0.1 * efficiency,
-        (temperature) => temperature,
-      ),
-      output(
-        'p_nitrogen',
-        NITROGEN_HEAT_CAPACITY,
-        (efficiency) => TAIL_GAS_05_NITROGEN_YIELD * efficiency,
-        warmProductTemperature,
-      ),
+      output('p_methane', (e) => 0.5 * e, -7.139),
+      output('p_ngl', (e) => 0.1 * e, -145.19),
+      output('p_nitrogen', (e) => 0.05 * e, -7.139),
     ],
   },
   {
     id: 'r_gas_cryogenic_plant_06',
-    name: 'LNG · Nitrogen · Helium',
+    name: 'Liquefaction',
     feed: 'methane',
-    optimalTemperature: -161.9,
-    warmSigma: 7.96,
-    coldSigma: 12.3,
-    getSeparationEnergy: (_temperature, efficiency, inletTemperature) =>
-      (12795 + 350 * (inletTemperature - 5.7)) * efficiency,
-    getBetaReference: (temperature) => {
-      const mean = -163.94124798;
-      const sigma = temperature >= mean ? 8.46974019 : 14.86495464;
-      return 1.009179 * Math.exp(-0.5 * ((temperature - mean) / sigma) ** 2);
-    },
+    optimalTemperature: -162,
+    warmSigma: 8,
+    coldSigma: 12,
+    activeOffset: 1.188,
+    idleOffset: 0,
+    latentHeat: 7740,
+    lngFraction: 0.043,
     outputs: [
-      output(
-        'p_lng',
-        25,
-        (efficiency) => 0.07 * efficiency,
-        (temperature) => temperature,
-      ),
-      output(
-        'p_nitrogen',
-        NITROGEN_HEAT_CAPACITY,
-        (efficiency) => 0.01 * efficiency,
-        (temperature, inletTemperature) =>
-          0.9334 * inletTemperature + 0.1033 * temperature + 0.4317,
-      ),
-      output(
-        'p_helium',
-        74.14,
-        (efficiency) => 0.002 * efficiency,
-        (temperature, inletTemperature) => 0.9893 * inletTemperature + 0.1166 * temperature + 2.418,
-      ),
+      output('p_lng', (e) => 0.043 * e, -161.9),
+      output('p_nitrogen', (e) => 0.01 * e, -10.97219),
+      output('p_helium', (e) => 0.002 * e, -10.82053),
     ],
   },
   {
     id: 'r_gas_cryogenic_plant_07',
-    name: 'LNG · Helium',
+    name: 'Helium Recovery',
     feed: 'methane',
-    optimalTemperature: -185.66,
-    warmSigma: 8.73,
-    coldSigma: 9.79,
-    getSeparationEnergy: (_temperature, efficiency) => 13880 * efficiency,
-    getBetaReference: (temperature) => {
-      const mean = -188.91107641;
-      const sigma = temperature >= mean ? 9.18861988 : 11.78204842;
-      return 2.17507264 * Math.exp(-0.5 * ((temperature - mean) / sigma) ** 2);
-    },
+    optimalTemperature: -185,
+    warmSigma: 8,
+    coldSigma: 10,
+    activeOffset: 0.371,
+    idleOffset: 0,
+    latentHeat: 9900,
+    lngFraction: 0.055,
     outputs: [
-      output(
-        'p_lng',
-        25,
-        (efficiency) => 0.075 * efficiency,
-        (temperature) => temperature,
-      ),
-      output('p_helium', 74.14, (efficiency) => 0.004 * efficiency, warmProductTemperature),
+      output('p_lng', (e) => 0.055 * e, -176.86),
+      output('p_helium', (e) => 0.005 * e, -12.556),
     ],
+  },
+  {
+    id: 'r_gas_cryogenic_plant_08',
+    name: 'Super Cold Recovery',
+    feed: 'methane',
+    optimalTemperature: -230,
+    warmSigma: 8,
+    coldSigma: 10,
+    activeOffset: 0.742,
+    idleOffset: 0,
+    latentHeat: 14400,
+    lngFraction: 0.08,
+    defaultCoolant: 'p_helium',
+    defaultCoolantTemperature: -268,
+    outputs: [output('p_lng', (e) => 0.08 * e, -230), output('p_helium', (e) => 0.01 * e, 18)],
   },
 ];
 
+const boundaries: readonly { feed: FeedId; warmer: number; colder: number; temperature: number }[] =
+  [
+    { feed: 'wfg', warmer: 0, colder: 1, temperature: -70.005 },
+    { feed: 'wfg', warmer: 1, colder: 2, temperature: -134 },
+    { feed: 'tail', warmer: 3, colder: 4, temperature: -131.36 },
+    { feed: 'methane', warmer: 5, colder: 6, temperature: -175.8 },
+    { feed: 'methane', warmer: 6, colder: 7, temperature: -210 },
+  ];
+
+function isInRecipeRange(definition: CryogenicPlantRecipeDefinition, temperature: number): boolean {
+  if (definition.feed === 'wfg') {
+    if (definition.id === recipes[0].id) return temperature >= -70.005;
+    if (definition.id === recipes[1].id) return temperature > -134 && temperature < -70.005;
+    return temperature <= -134;
+  }
+  if (definition.feed === 'tail') {
+    return definition.id === recipes[3].id ? temperature > -131.36 : temperature <= -131.36;
+  }
+  if (definition.id === recipes[5].id) return temperature > -175.8;
+  if (definition.id === recipes[6].id) return temperature > -210 && temperature <= -175.8;
+  return temperature <= -210;
+}
+
 function recipeEfficiency(definition: CryogenicPlantRecipeDefinition, temperature: number): number {
-  const sigma =
-    temperature >= definition.optimalTemperature ? definition.warmSigma : definition.coldSigma;
-  return Math.exp(-0.5 * ((temperature - definition.optimalTemperature) / sigma) ** 2);
+  const width =
+    temperature > definition.optimalTemperature ? definition.warmSigma : definition.coldSigma;
+  const raw = Math.exp(-0.5 * ((temperature - definition.optimalTemperature) / width) ** 2);
+  return raw < MINIMUM_RECIPE_EFFICIENCY ? 0 : raw;
 }
 
-function activeRecipeIdAt(feed: FeedId, temperature: number): string | null {
-  let best: { readonly id: string; readonly efficiency: number } | null = null;
-  for (const definition of recipes) {
-    if (definition.feed !== feed) continue;
-    const efficiency = recipeEfficiency(definition, temperature);
-    if (!best || efficiency > best.efficiency + RECIPE_EFFICIENCY_EPSILON) {
-      best = { id: definition.id, efficiency };
-    }
-  }
-  return best && best.efficiency >= MINIMUM_RECIPE_EFFICIENCY - RECIPE_EFFICIENCY_EPSILON
-    ? best.id
-    : null;
-}
-
-function recipeIsInRange(definition: CryogenicPlantRecipeDefinition, temperature: number): boolean {
-  return activeRecipeIdAt(definition.feed, temperature) === definition.id;
-}
-
-function baselineDuty(feed: FeedId, temperature: number): number {
-  return feed === 'methane'
-    ? 504.3 * (18 - temperature) + 8.71 * Math.max(0, -temperature - 165) ** 2
-    : 500 * (18 - temperature);
-}
-
-function calculatePoint(
-  definition: CryogenicPlantRecipeDefinition,
-  boxTemperature: number,
-  requestedGasFlow: number,
-  inletTemperature: number,
-  coolingMethod: CoolingMethod,
-  coolantInletTemperature: number,
-): ModelPoint {
-  const feed = FEEDS[definition.feed];
-  const recipeInRange = recipeIsInRange(definition, boxTemperature);
-  const efficiency = recipeInRange ? recipeEfficiency(definition, boxTemperature) : 0;
-  const gasFlow = recipeInRange
-    ? Math.min(requestedGasFlow, getFlowCap(definition, efficiency))
-    : 0;
-  const products = definition.outputs.map((entry) => ({
-    productId: entry.productId,
-    flow: Math.min(MAX_PRODUCT_FLOW, Math.max(0, entry.getYield(efficiency) * gasFlow)),
-    temperature: entry.getTemperature(boxTemperature, inletTemperature),
-  }));
-  const baseDuty = baselineDuty(definition.feed, boxTemperature);
-  const feedSensibleHeat =
-    gasFlow > 0 ? feed.heatCapacity * gasFlow * (inletTemperature - boxTemperature) : 0;
-  const productEnthalpy =
-    gasFlow > 0
-      ? products.reduce((sum, entry, index) => {
-          const outputDefinition = definition.outputs[index];
-          return (
-            sum + outputDefinition.heatCapacity * entry.flow * (entry.temperature - boxTemperature)
-          );
-        }, 0)
-      : 0;
-  const separationEnergy =
-    gasFlow > 0
-      ? definition.getSeparationEnergy(boxTemperature, efficiency, inletTemperature) * gasFlow
-      : 0;
-  const duty = Math.max(0, baseDuty + feedSensibleHeat - productEnthalpy + separationEnergy);
-  const gasPower = gasFlow > 0 ? 25000 + feed.powerPerFlow * gasFlow : 0;
-
-  if (coolingMethod === 'self_cooling') {
-    const temperatureDelta = Math.max(0, 18 - boxTemperature);
-    const idlePower = Math.max(
-      (1000 / 6) * temperatureDelta,
-      ((10000 / 3) * temperatureDelta ** 2) / Math.max(0.15, boxTemperature + 273.15),
-    );
-    const powerFactor = boxTemperature <= -70 ? 1.12 + 0.34 * efficiency : 0.92 + 0.3 * efficiency;
-    const loadFactor = boxTemperature <= -70 ? 1.46 : 1.22;
-    const selfPower = idlePower * (1 + (feed.heatCapacity * powerFactor * gasFlow) / 480);
-    const loadPower = idlePower * (1 + (feed.heatCapacity * loadFactor * gasFlow) / 480);
-    const capacity = Math.max(1, Math.min(594750 + 750 * boxTemperature, 346000 + 25000 * gasFlow));
-    const selfCoolingLoadPercent = (100 * (gasPower + loadPower)) / capacity;
-    return {
-      boxTemperature,
-      recipeInRange,
-      efficiency,
-      gasFlow,
-      products,
-      duty,
-      gasPower,
-      powerUse: gasPower + selfPower,
-      requiredCoolantFlow: 0,
-      coolantUsed: 0,
-      coolantOutletTemperature: coolantInletTemperature,
-      selfCoolingLoadPercent,
-    };
-  }
-
-  const coolant = COOLANTS[coolingMethod];
-  const returnTemperatureLimit =
-    recipeInRange && definition.id === 'r_gas_cryogenic_plant_07' && coolingMethod === 'helium'
-      ? 18
-      : 16.2 + 0.1 * boxTemperature;
-  const idleTemperatureDelta = boxTemperature - 5 - coolantInletTemperature;
-  const idleFlow =
-    baseDuty <= 1e-9
-      ? 0
-      : idleTemperatureDelta > 1e-9
-        ? baseDuty / (coolant.heatCapacity * idleTemperatureDelta)
-        : Number.POSITIVE_INFINITY;
-  const betaReference = recipeInRange ? definition.getBetaReference(boxTemperature) : 0;
-  const referenceSpan = Math.max(1, boxTemperature - feed.referenceCoolantTemperature);
-  const actualSpan = Math.max(1, boxTemperature - coolantInletTemperature);
-  const processFlow = idleFlow + (betaReference * referenceSpan * gasFlow) / actualSpan;
-  const thermalTemperatureDelta = returnTemperatureLimit - coolantInletTemperature;
-  const thermalFlow =
-    thermalTemperatureDelta > 1e-9
-      ? duty / (coolant.heatCapacity * thermalTemperatureDelta)
-      : Number.POSITIVE_INFINITY;
-  const requiredCoolantFlow = Math.max(processFlow, thermalFlow);
-  const coolantUsed = Math.min(MAX_COOLANT_FLOW, requiredCoolantFlow);
-  const coolantOutletTemperature =
-    coolantUsed > 1e-9
-      ? coolantInletTemperature + duty / (coolant.heatCapacity * coolantUsed)
-      : coolantInletTemperature;
-
-  return {
-    boxTemperature,
-    recipeInRange,
-    efficiency,
-    gasFlow,
-    products,
-    duty,
-    gasPower,
-    powerUse: gasPower,
-    requiredCoolantFlow,
-    coolantUsed,
-    coolantOutletTemperature,
-    selfCoolingLoadPercent: 0,
-  };
+function getSpecificHeat(productId: string): number {
+  return getProduct(productId, '1.1')?.shc ?? 25;
 }
 
 function getNumberSetting(
@@ -495,116 +280,245 @@ function getNumberSetting(
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-function getCoolingMethod(value: unknown): CoolingMethod {
-  return value === 'self_cooling' ||
-    value === 'nitrogen' ||
-    value === 'hydrogen' ||
-    value === 'helium'
-    ? value
-    : 'nitrogen';
+function getCoolingContext(
+  definition: CryogenicPlantRecipeDefinition,
+  context: SpecialRecipeComputeContext,
+): CoolingContext {
+  const feed = FEEDS[definition.feed];
+  const { settings, temperatures, helpers } = context;
+  const connectedProduct = helpers.hasConnection('input', 1)
+    ? helpers.resolveProduct('input', 1)
+    : '';
+  const coolantId =
+    settings.cooling_method === 'self_cooling'
+      ? null
+      : connectedProduct ||
+        String(settings.coolant_product || definition.defaultCoolant || feed.defaultCoolant);
+  return {
+    inlet: Math.max(MIN_BOX_TEMPERATURE, temperatures[0] ?? feed.defaultInletTemperature),
+    requestedFlow: clamp(getNumberSetting(settings, 'target_gas_flow', 100), 0, MAX_GAS_FLOW),
+    coolantId,
+    coolantInlet: Math.max(MIN_BOX_TEMPERATURE, temperatures[1] ?? feed.defaultCoolantTemperature),
+    coolantShc: coolantId ? getSpecificHeat(coolantId) : 0,
+    gasShc:
+      getSpecificHeat(feed.productId) *
+      (definition.feed === 'wfg' ? WATER_FREE_GAS_SHC_MULTIPLIER : 1),
+  };
 }
 
-function getFlowCap(definition: CryogenicPlantRecipeDefinition, efficiency: number): number {
-  const maximumYield = Math.max(
+function calculatePoint(
+  definition: CryogenicPlantRecipeDefinition,
+  temperature: number,
+  context: CoolingContext,
+  forceRange = false,
+  stopProcessing = false,
+): ModelPoint {
+  const inRange = forceRange || isInRecipeRange(definition, temperature);
+  const efficiency = inRange ? recipeEfficiency(definition, temperature) : 0;
+  const largestYield = Math.max(
     0,
     ...definition.outputs.map((entry) => entry.getYield(efficiency)),
   );
-  return maximumYield > 0 ? MAX_PRODUCT_FLOW / maximumYield : 0;
+  const gasFlow =
+    !stopProcessing && efficiency > 0 && largestYield > 0
+      ? Math.min(context.requestedFlow, MAX_PRODUCT_FLOW / largestYield)
+      : 0;
+  const outputs: Recipe['outputs'] = definition.outputs.map((entry) => ({
+    product_id: entry.productId,
+    quantity: gasFlow > 0 ? Math.min(MAX_PRODUCT_FLOW, gasFlow * entry.getYield(efficiency)) : 0,
+    allowZeroQuantity: true,
+    ...(entry.temperatureRule === 'warm'
+      ? { temperature: 0.9 * context.inlet + 0.1 * temperature }
+      : entry.temperatureRule === 'cold'
+        ? { temperature }
+        : { temperature: entry.temperatureRule }),
+  }));
+  const offset = definition.activeOffset * efficiency + definition.idleOffset * (1 - efficiency);
+  const latent = definition.latentHeat * efficiency;
+  const lng = definition.lngFraction * efficiency;
+  const ambientLoad = 500 * (18 - temperature);
+  const heatLoad =
+    ambientLoad +
+    (gasFlow > 0
+      ? gasFlow *
+        ((context.inlet - temperature) * (context.gasShc - 0.9 * offset) +
+          latent -
+          1250 * lng * Math.max(0, -162 - temperature))
+      : 0);
+  const basePower = gasFlow > 0 ? 25000 + FEEDS[definition.feed].powerPerFlow * gasFlow : 0;
+  if (!context.coolantId) {
+    const cop =
+      temperature >= 18 ? 2.6 : Math.min(2.6, (0.13 * (temperature + 273.15)) / (18 - temperature));
+    const coolPower = heatLoad <= 0 ? 0 : cop > 0 ? Math.max(0, heatLoad / cop) : Infinity;
+    const capacity = 750000 * clamp((temperature + 125) / 25, 0, 1);
+    const coolingLoad = coolPower === 0 ? 0 : capacity === 0 ? 999 : (100 * coolPower) / capacity;
+    return {
+      temperature,
+      inRange,
+      efficiency,
+      gasFlow,
+      outputs,
+      power: basePower + Math.min(coolPower, capacity),
+      coolingLoad,
+      coolantFlow: 0,
+      coolantOutlet: context.coolantInlet,
+      coolantTemperaturesValid: true,
+      coolingSufficient:
+        Number.isFinite(coolPower) &&
+        (coolPower <= capacity || areNearlyEqual(coolPower, capacity)),
+    };
+  }
+
+  const returnLimit = 0.9 * Math.max(18, context.inlet) + 0.1 * temperature;
+  const temperaturesValid =
+    context.coolantInlet < temperature - 2 && context.coolantInlet < returnLimit;
+  const coreLoad = ambientLoad + gasFlow * Math.max(0, 0.15 * latent + 3.08 * (context.inlet - 18));
+  const heatFlow = temperaturesValid
+    ? Math.max(
+        0,
+        heatLoad /
+          (context.coolantShc *
+            (gasFlow > 0
+              ? returnLimit - context.coolantInlet
+              : temperature - 2 - context.coolantInlet)),
+      )
+    : Infinity;
+  const need = temperaturesValid
+    ? Math.max(
+        heatFlow,
+        gasFlow > 0
+          ? coreLoad / (context.coolantShc * (temperature - 2 - context.coolantInlet))
+          : 0,
+      )
+    : Infinity;
+  const coolantFlow = temperaturesValid ? Math.min(need, MAX_COOLANT_FLOW) : 0;
+  return {
+    temperature,
+    inRange,
+    efficiency,
+    gasFlow,
+    outputs,
+    power: basePower,
+    coolingLoad: (100 * heatFlow) / MAX_COOLANT_FLOW,
+    coolantFlow,
+    coolantOutlet:
+      coolantFlow > 0
+        ? Math.max(
+            MIN_BOX_TEMPERATURE,
+            context.coolantInlet + heatLoad / (coolantFlow * context.coolantShc),
+          )
+        : context.coolantInlet,
+    coolantTemperaturesValid: temperaturesValid,
+    coolingSufficient:
+      temperaturesValid && (need <= MAX_COOLANT_FLOW || areNearlyEqual(need, MAX_COOLANT_FLOW)),
+  };
+}
+
+function isFluctuating(
+  definition: CryogenicPlantRecipeDefinition,
+  target: number,
+  context: CoolingContext,
+): number | null {
+  for (const boundary of boundaries) {
+    if (
+      boundary.feed !== definition.feed ||
+      target >= boundary.temperature ||
+      (recipes[boundary.warmer].id !== definition.id &&
+        recipes[boundary.colder].id !== definition.id)
+    )
+      continue;
+    const colder = calculatePoint(recipes[boundary.colder], boundary.temperature, context, true);
+    const warmer = calculatePoint(recipes[boundary.warmer], boundary.temperature, context, true);
+    if (
+      colder.efficiency > 0 &&
+      warmer.efficiency > 0 &&
+      !colder.coolingSufficient &&
+      warmer.coolingSufficient &&
+      (context.coolantId ? warmer.coolantFlow < MAX_COOLANT_FLOW : warmer.coolingLoad < 100)
+    )
+      return boundary.temperature;
+  }
+  return null;
+}
+
+function findOperatingPoint(
+  definition: CryogenicPlantRecipeDefinition,
+  target: number,
+  context: CoolingContext,
+): ModelPoint | null {
+  const initial = calculatePoint(definition, target, context);
+  if (initial.coolingSufficient) return initial;
+  let previous = target;
+  const steps = Math.ceil((MAX_BOX_TEMPERATURE - target) / SEARCH_STEP);
+  for (let step = 1; step <= steps; step += 1) {
+    const temperature = Math.min(MAX_BOX_TEMPERATURE, target + step * SEARCH_STEP);
+    const candidate = calculatePoint(definition, temperature, context);
+    if (candidate.coolingSufficient) {
+      const refinements = Math.ceil((temperature - previous) / SEARCH_REFINEMENT_STEP);
+      for (let substep = 1; substep <= refinements; substep += 1) {
+        const refined = calculatePoint(
+          definition,
+          Math.min(temperature, previous + substep * SEARCH_REFINEMENT_STEP),
+          context,
+        );
+        if (refined.coolingSufficient) return refined;
+      }
+      return candidate;
+    }
+    previous = temperature;
+  }
+  return null;
 }
 
 function computeCryogenicPlant(
   definition: CryogenicPlantRecipeDefinition,
-  settings: Record<string, unknown>,
-): Recipe {
-  const feed = FEEDS[definition.feed];
-  const coolingMethod = getCoolingMethod(settings.cooling_method);
-  const coolant = coolingMethod === 'self_cooling' ? null : COOLANTS[coolingMethod];
-  const inletTemperature = Math.max(
-    -273.15,
-    getNumberSetting(settings, 'input_temperature', feed.defaultInletTemperature),
-  );
-  const coolantInletTemperature = Math.max(
-    -273.15,
-    getNumberSetting(
-      settings,
-      'coolant_inlet_temperature',
-      coolant?.defaultInletTemperature ?? COOLANTS.nitrogen.defaultInletTemperature,
-    ),
-  );
-  const targetTemperature = Math.max(
+  context: SpecialRecipeComputeContext,
+): Partial<Omit<Recipe, 'id' | 'machine_id'>> {
+  const cooling = getCoolingContext(definition, context);
+  const target = clamp(
+    getNumberSetting(context.settings, 'target_coldbox_temperature', definition.optimalTemperature),
     MIN_BOX_TEMPERATURE,
-    Math.min(
-      MAX_BOX_TEMPERATURE,
-      getNumberSetting(settings, 'target_coldbox_temperature', definition.optimalTemperature),
-    ),
+    MAX_BOX_TEMPERATURE,
   );
-  const requestedGasFlow = Math.max(
-    0,
-    Math.min(MAX_GAS_FLOW, getNumberSetting(settings, 'target_gas_flow', 100)),
-  );
-  let point = calculatePoint(
-    definition,
-    targetTemperature,
-    requestedGasFlow,
-    inletTemperature,
-    coolingMethod,
-    coolantInletTemperature,
-  );
-  const canMeetCoolingRequirement = (candidate: ModelPoint) =>
-    coolingMethod === 'self_cooling'
-      ? candidate.selfCoolingLoadPercent <= 100 + RECIPE_EFFICIENCY_EPSILON
-      : candidate.requiredCoolantFlow <= MAX_COOLANT_FLOW + RECIPE_EFFICIENCY_EPSILON;
-
-  if (!canMeetCoolingRequirement(point)) {
-    let foundPoint: ModelPoint | null = null;
-    for (let step = 1; step <= 2910; step += 1) {
-      const temperature = Math.min(MAX_BOX_TEMPERATURE, targetTemperature + step * 0.1);
-      const candidate = calculatePoint(
-        definition,
-        temperature,
-        requestedGasFlow,
-        inletTemperature,
-        coolingMethod,
-        coolantInletTemperature,
-      );
-      if (canMeetCoolingRequirement(candidate)) {
-        foundPoint = candidate;
-        break;
-      }
-      if (temperature >= MAX_BOX_TEMPERATURE) break;
-    }
-    point =
-      foundPoint ??
-      calculatePoint(
-        definition,
-        MAX_BOX_TEMPERATURE,
-        requestedGasFlow,
-        inletTemperature,
-        coolingMethod,
-        coolantInletTemperature,
-      );
-  }
-
-  const outsideRecipeRange = !point.recipeInRange;
-  const recipe: Recipe = {
-    id: definition.id,
-    name: outsideRecipeRange ? 'Outside recipe range' : definition.name,
-    machine_id: 'm_gas_cryogenic_plant',
+  const fluctuation = isFluctuating(definition, target, cooling);
+  const point = fluctuation === null ? findOperatingPoint(definition, target, cooling) : null;
+  const display =
+    point ?? calculatePoint(definition, fluctuation ?? MAX_BOX_TEMPERATURE, cooling, false, true);
+  const running = point !== null && point.inRange && point.efficiency > 0;
+  const name =
+    fluctuation !== null
+      ? 'Fluctuating'
+      : !point
+        ? 'Cooling insufficient'
+        : !running
+          ? 'Outside recipe range'
+          : roundTo(point.efficiency * 100, 1) +
+            '% Eff | ' +
+            roundTo(point.coolingLoad, 1) +
+            '% Load';
+  const outputs = running
+    ? display.outputs
+    : display.outputs.map((entry) => ({ ...entry, quantity: 0 }));
+  const coolant = cooling.coolantId;
+  const coolantFlow = fluctuation !== null ? 0 : display.coolantFlow;
+  return {
+    name,
+    runtime: { boilerTemp: fluctuation ?? display.temperature },
     cycle_time: 1,
-    power_use: point.powerUse,
+    power_use: fluctuation !== null ? 0 : display.power,
     power_type: 'MV',
     pollution: 0,
     inputs: [
       {
-        product_id: feed.productId,
-        quantity: point.gasFlow,
+        product_id: FEEDS[definition.feed].productId,
+        quantity: running ? display.gasFlow : 0,
         allowZeroQuantity: true,
       },
       ...(coolant
         ? [
             {
-              product_id: coolant.productId,
-              quantity: point.coolantUsed,
+              product_id: coolant,
+              quantity: coolantFlow,
               allowZeroQuantity: true,
               product_link_id: 'coolant',
             },
@@ -612,18 +526,13 @@ function computeCryogenicPlant(
         : []),
     ],
     outputs: [
-      ...point.products.map((entry) => ({
-        product_id: entry.productId,
-        quantity: entry.flow,
-        temperature: entry.temperature,
-        allowZeroQuantity: true,
-      })),
+      ...outputs,
       ...(coolant
         ? [
             {
-              product_id: coolant.productId,
-              quantity: point.coolantUsed,
-              temperature: point.coolantOutletTemperature,
+              product_id: coolant,
+              quantity: coolantFlow,
+              temperature: display.coolantOutlet,
               allowZeroQuantity: true,
               product_link_id: 'coolant',
             },
@@ -631,41 +540,456 @@ function computeCryogenicPlant(
         : []),
     ],
   };
-
-  return recipe;
 }
+
+const baseRecipes: Record<string, SpecialRecipe['base']> = {
+  r_gas_cryogenic_plant_01: {
+    id: 'r_gas_cryogenic_plant_01',
+    name: 'Methane Pre-Cut',
+    machine_id: 'm_gas_cryogenic_plant',
+    cycle_time: 1,
+    power_use: 55000,
+    power_type: 'MV',
+    pollution: 0,
+    inputs: [
+      {
+        product_id: 'p_water-free_gas',
+        quantity: 100,
+        allowZeroQuantity: true,
+      },
+      {
+        product_id: 'p_nitrogen',
+        quantity: 9.142514234676788,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    outputs: [
+      {
+        product_id: 'p_methane',
+        quantity: 20,
+        allowZeroQuantity: true,
+        temperature: 11.7,
+      },
+      {
+        product_id: 'p_nitrogen',
+        quantity: 1.5,
+        allowZeroQuantity: true,
+        temperature: 11.7,
+      },
+      {
+        product_id: 'p_tail_gas',
+        quantity: 50,
+        allowZeroQuantity: true,
+        temperature: 11.7,
+      },
+      {
+        product_id: 'p_nitrogen',
+        quantity: 9.142514234676788,
+        temperature: 11.700000000000017,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    runtime: {
+      boilerTemp: -45,
+    },
+  },
+  r_gas_cryogenic_plant_02: {
+    id: 'r_gas_cryogenic_plant_02',
+    name: 'NGL Recovery',
+    machine_id: 'm_gas_cryogenic_plant',
+    cycle_time: 1,
+    power_use: 55000,
+    power_type: 'MV',
+    pollution: 0,
+    inputs: [
+      {
+        product_id: 'p_water-free_gas',
+        quantity: 100,
+        allowZeroQuantity: true,
+      },
+      {
+        product_id: 'p_nitrogen',
+        quantity: 22.937602494184052,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    outputs: [
+      {
+        product_id: 'p_methane',
+        quantity: 55.00000000000001,
+        allowZeroQuantity: true,
+        temperature: 6.699999999999999,
+      },
+      {
+        product_id: 'p_ngl',
+        quantity: 12,
+        allowZeroQuantity: true,
+        temperature: -95,
+      },
+      {
+        product_id: 'p_tail_gas',
+        quantity: 19.999999999999996,
+        allowZeroQuantity: true,
+        temperature: 6.699999999999999,
+      },
+      {
+        product_id: 'p_nitrogen',
+        quantity: 22.937602494184052,
+        temperature: 6.699999999999989,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    runtime: {
+      boilerTemp: -95,
+    },
+  },
+  r_gas_cryogenic_plant_03: {
+    id: 'r_gas_cryogenic_plant_03',
+    name: 'Direct Liquefaction',
+    machine_id: 'm_gas_cryogenic_plant',
+    cycle_time: 1,
+    power_use: 55000,
+    power_type: 'MV',
+    pollution: 0,
+    inputs: [
+      {
+        product_id: 'p_water-free_gas',
+        quantity: 100,
+        allowZeroQuantity: true,
+      },
+      {
+        product_id: 'p_nitrogen',
+        quantity: 65.34964139344262,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    outputs: [
+      {
+        product_id: 'p_lng',
+        quantity: 2.5,
+        allowZeroQuantity: true,
+        temperature: -160,
+      },
+      {
+        product_id: 'p_residue',
+        quantity: 10,
+        allowZeroQuantity: true,
+        temperature: -160,
+      },
+      {
+        product_id: 'p_tail_gas',
+        quantity: 35,
+        allowZeroQuantity: true,
+        temperature: 0.2,
+      },
+      {
+        product_id: 'p_nitrogen',
+        quantity: 65.34964139344262,
+        temperature: 0.19999999999998863,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    runtime: {
+      boilerTemp: -160,
+    },
+  },
+  r_gas_cryogenic_plant_04: {
+    id: 'r_gas_cryogenic_plant_04',
+    name: 'Tail Gas Recovery',
+    machine_id: 'm_gas_cryogenic_plant',
+    cycle_time: 1,
+    power_use: 65000,
+    power_type: 'MV',
+    pollution: 0,
+    inputs: [
+      {
+        product_id: 'p_tail_gas',
+        quantity: 100,
+        allowZeroQuantity: true,
+      },
+      {
+        product_id: 'p_hydrogen',
+        quantity: 22.308013107045458,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    outputs: [
+      {
+        product_id: 'p_methane',
+        quantity: 50,
+        allowZeroQuantity: true,
+        temperature: -4.12,
+      },
+      {
+        product_id: 'p_ngl',
+        quantity: 10,
+        allowZeroQuantity: true,
+        temperature: -115,
+      },
+      {
+        product_id: 'p_residue',
+        quantity: 5.000000000000004,
+        allowZeroQuantity: true,
+        temperature: -115,
+      },
+      {
+        product_id: 'p_hydrogen',
+        quantity: 22.308013107045458,
+        temperature: 4.699999999999989,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    runtime: {
+      boilerTemp: -115,
+    },
+  },
+  r_gas_cryogenic_plant_05: {
+    id: 'r_gas_cryogenic_plant_05',
+    name: 'Nitrogen Rejection',
+    machine_id: 'm_gas_cryogenic_plant',
+    cycle_time: 1,
+    power_use: 65000,
+    power_type: 'MV',
+    pollution: 0,
+    inputs: [
+      {
+        product_id: 'p_tail_gas',
+        quantity: 100,
+        allowZeroQuantity: true,
+      },
+      {
+        product_id: 'p_hydrogen',
+        quantity: 23.461410826128983,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    outputs: [
+      {
+        product_id: 'p_methane',
+        quantity: 50,
+        allowZeroQuantity: true,
+        temperature: -7.139,
+      },
+      {
+        product_id: 'p_ngl',
+        quantity: 10,
+        allowZeroQuantity: true,
+        temperature: -145.19,
+      },
+      {
+        product_id: 'p_nitrogen',
+        quantity: 5,
+        allowZeroQuantity: true,
+        temperature: -7.139,
+      },
+      {
+        product_id: 'p_hydrogen',
+        quantity: 23.461410826128983,
+        temperature: 1.6999999999999602,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    runtime: {
+      boilerTemp: -145,
+    },
+  },
+  r_gas_cryogenic_plant_06: {
+    id: 'r_gas_cryogenic_plant_06',
+    name: 'Liquefaction',
+    machine_id: 'm_gas_cryogenic_plant',
+    cycle_time: 1,
+    power_use: 75000,
+    power_type: 'MV',
+    pollution: 0,
+    inputs: [
+      {
+        product_id: 'p_methane',
+        quantity: 100,
+        allowZeroQuantity: true,
+      },
+      {
+        product_id: 'p_hydrogen',
+        quantity: 79.39724115141789,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    outputs: [
+      {
+        product_id: 'p_lng',
+        quantity: 4.3,
+        allowZeroQuantity: true,
+        temperature: -161.9,
+      },
+      {
+        product_id: 'p_nitrogen',
+        quantity: 1,
+        allowZeroQuantity: true,
+        temperature: -10.97219,
+      },
+      {
+        product_id: 'p_helium',
+        quantity: 0.2,
+        allowZeroQuantity: true,
+        temperature: -10.82053,
+      },
+      {
+        product_id: 'p_hydrogen',
+        quantity: 79.39724115141789,
+        temperature: 0,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    runtime: {
+      boilerTemp: -162,
+    },
+  },
+  r_gas_cryogenic_plant_07: {
+    id: 'r_gas_cryogenic_plant_07',
+    name: 'Helium Recovery',
+    machine_id: 'm_gas_cryogenic_plant',
+    cycle_time: 1,
+    power_use: 75000,
+    power_type: 'MV',
+    pollution: 0,
+    inputs: [
+      {
+        product_id: 'p_methane',
+        quantity: 100,
+        allowZeroQuantity: true,
+      },
+      {
+        product_id: 'p_hydrogen',
+        quantity: 89.65656324063602,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    outputs: [
+      {
+        product_id: 'p_lng',
+        quantity: 5.5,
+        allowZeroQuantity: true,
+        temperature: -176.86,
+      },
+      {
+        product_id: 'p_helium',
+        quantity: 0.5,
+        allowZeroQuantity: true,
+        temperature: -12.556,
+      },
+      {
+        product_id: 'p_hydrogen',
+        quantity: 89.65656324063602,
+        temperature: -2.299999999999983,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    runtime: {
+      boilerTemp: -185,
+    },
+  },
+  r_gas_cryogenic_plant_08: {
+    id: 'r_gas_cryogenic_plant_08',
+    name: 'Super Cold Recovery',
+    machine_id: 'm_gas_cryogenic_plant',
+    cycle_time: 1,
+    power_use: 75000,
+    power_type: 'MV',
+    pollution: 0,
+    inputs: [
+      {
+        product_id: 'p_methane',
+        quantity: 100,
+        allowZeroQuantity: true,
+      },
+      {
+        product_id: 'p_helium',
+        quantity: 119.99735929103682,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    outputs: [
+      {
+        product_id: 'p_lng',
+        quantity: 7.884559999825158,
+        allowZeroQuantity: true,
+        temperature: -230,
+      },
+      {
+        product_id: 'p_helium',
+        quantity: 0.9855699999781448,
+        allowZeroQuantity: true,
+        temperature: 18,
+      },
+      {
+        product_id: 'p_helium',
+        quantity: 119.99735929103682,
+        temperature: -25.298495212437615,
+        allowZeroQuantity: true,
+        product_link_id: 'coolant',
+      },
+    ],
+    runtime: {
+      boilerTemp: -228.636,
+    },
+  },
+};
 
 const coolingOptions = [
   { label: 'Self-cooling', value: 'self_cooling' },
-  { label: 'Nitrogen', value: 'nitrogen' },
-  { label: 'Hydrogen', value: 'hydrogen' },
-  { label: 'Helium', value: 'helium' },
+  { label: 'External coolant', value: 'external' },
 ];
 
-export const gas_cryogenic_plant_recipes: SpecialRecipe[] = recipes.map((definition) => ({
-  id: definition.id,
-  name: definition.name,
-  machine_id: 'm_gas_cryogenic_plant',
+const usesExternalCoolant = (settings: Record<string, unknown>) =>
+  settings.cooling_method === 'external';
+
+const gas_cryogenic_plant_recipes: SpecialRecipe[] = recipes.map((definition) => ({
+  base: baseRecipes[definition.id],
   description:
-    'Models recipe efficiency, gas outflows, heat duty, and self-cooling or linked coolant circulation for the selected coldbox recipe.',
+    "Chills and separates gas using self-cooling or an external fluid. Based on Sulf's cryo plant calculator.",
   settings: {
     input_temperature: {
       type: 'number',
       label: 'Gas Inlet Temperature (°C)',
       default: FEEDS[definition.feed].defaultInletTemperature,
-      min: -273.15,
+      min: MIN_BOX_TEMPERATURE,
+      step: 0.01,
     },
     cooling_method: {
       type: 'select',
       label: 'Cooling Method',
-      default: FEEDS[definition.feed].defaultCoolingMethod,
+      default: 'external',
       options: coolingOptions,
+    },
+    coolant_product: {
+      type: 'product',
+      label: 'External Coolant',
+      visibleWhen: usesExternalCoolant,
+      productType: 'Fluid',
+      default: definition.defaultCoolant ?? FEEDS[definition.feed].defaultCoolant,
     },
     coolant_inlet_temperature: {
       type: 'number',
       label: 'Coolant Inlet Temperature (°C)',
-      default: COOLANTS[FEEDS[definition.feed].defaultCoolingMethod].defaultInletTemperature,
-      min: -273.15,
+      visibleWhen: usesExternalCoolant,
+      default:
+        definition.defaultCoolantTemperature ?? FEEDS[definition.feed].defaultCoolantTemperature,
+      min: MIN_BOX_TEMPERATURE,
+      step: 0.01,
     },
     target_coldbox_temperature: {
       type: 'number',
@@ -673,7 +997,7 @@ export const gas_cryogenic_plant_recipes: SpecialRecipe[] = recipes.map((definit
       default: definition.optimalTemperature,
       min: MIN_BOX_TEMPERATURE,
       max: MAX_BOX_TEMPERATURE,
-      step: 0.1,
+      step: 0.01,
     },
     target_gas_flow: {
       type: 'number',
@@ -681,12 +1005,19 @@ export const gas_cryogenic_plant_recipes: SpecialRecipe[] = recipes.map((definit
       default: 100,
       min: 0,
       max: MAX_GAS_FLOW,
-      step: 0.1,
+      step: 0.01,
     },
   },
-  inputTemperatureSettings: {
-    0: 'input_temperature',
-    1: 'coolant_inlet_temperature',
-  },
-  compute: (settings) => computeCryogenicPlant(definition, settings),
+  thermal: { inlets: { 0: 'input_temperature', 1: 'coolant_inlet_temperature' } },
+  compute: (context) => computeCryogenicPlant(definition, context),
+  linkedFlowStreams: [
+    {
+      id: 'coolant',
+      inputIndex: 1,
+      outputIndex: definition.outputs.length,
+      getMaximumFlowPerMachine: () => MAX_COOLANT_FLOW,
+    },
+  ],
 }));
+
+export { gas_cryogenic_plant_recipes };

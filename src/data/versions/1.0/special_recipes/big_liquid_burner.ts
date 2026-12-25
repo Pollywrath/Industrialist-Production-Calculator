@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 
 const ZERO_POLLUTION_FLUIDS = [
@@ -16,14 +15,36 @@ const calculatePollution = (fluidId: string, rate: number): number => {
   return 0.0216 * rate;
 };
 
-export const big_liquid_burner_01: SpecialRecipe = {
+const r_big_liquid_burner_01Base: SpecialRecipe['base'] = {
   id: 'r_big_liquid_burner_01',
   name: 'Burn Fluid',
   machine_id: 'm_big_liquid_burner',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'any_fluid',
+      quantity: 120,
+      port_ids: [
+        'm_big_liquid_burner_port_3',
+        'm_big_liquid_burner_port_2',
+        'm_big_liquid_burner_port_1',
+      ],
+    },
+  ],
+  outputs: [],
+};
+
+const r_big_liquid_burner_01: SpecialRecipe = {
+  base: r_big_liquid_burner_01Base,
+
   isSellTrash: true,
   autocompleteDisposalPriority: 'secondary',
   settings: {},
-  compute: (_settings, _globalSettings, _nodeId, helpers) => {
+  compute: (context) => {
+    const helpers = context.helpers;
     let resolvedFluid = 'any_fluid';
     if (helpers?.hasConnection('input', 0)) {
       resolvedFluid = helpers.resolveProduct('input', 0) || 'any_fluid';
@@ -31,13 +52,7 @@ export const big_liquid_burner_01: SpecialRecipe = {
 
     const pollution = calculatePollution(resolvedFluid, 120);
 
-    const recipe: Recipe = {
-      id: 'r_big_liquid_burner_01',
-      name: 'Burn Fluid',
-      machine_id: 'm_big_liquid_burner',
-      cycle_time: 1,
-      power_use: 0,
-      power_type: 'MV',
+    const recipe = {
       pollution,
       inputs: [
         {
@@ -50,9 +65,10 @@ export const big_liquid_burner_01: SpecialRecipe = {
           ],
         },
       ],
-      outputs: [],
     };
 
     return recipe;
   },
 };
+
+export { r_big_liquid_burner_01 };

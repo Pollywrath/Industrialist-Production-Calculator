@@ -1,4 +1,3 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { clamp } from '../../../../utils/precision';
 import { formatTemperature } from '../../../../utils/unitFormatting';
@@ -7,6 +6,10 @@ const MAX_COOLANT_FLOW = 800;
 const MAX_STEAM_FLOW = 24000;
 const DEFAULT_COOLANT_FLOW = MAX_COOLANT_FLOW;
 const DEFAULT_STEAM_FLOW = MAX_STEAM_FLOW;
+const STEAM_PER_CONDENSATE = 30;
+const MAX_CONDENSATE_PER_COOLANT = 2;
+const HEAT_CAPACITY_COEFFICIENT = 0.233316;
+const HEAT_LOAD_OFFSET = 2.98487;
 
 export interface CondenserSteadyStateResult {
   coolantFlow: number;
@@ -21,7 +24,7 @@ export interface CondenserSteadyStateResult {
   hypCondensate: number;
 }
 
-export function computeSteadyState(
+function computeSteadyState(
   coolantTemp: number,
   steamTemp: number,
   steamFlow: number,
@@ -30,47 +33,39 @@ export function computeSteadyState(
   const f = Number.isFinite(coolantFlow) ? clamp(coolantFlow, 0, MAX_COOLANT_FLOW) : 0;
   const q = Number.isFinite(steamFlow) ? clamp(steamFlow, 0, MAX_STEAM_FLOW) : 0;
 
-  const a = f / 3000;
-  const b = q / 360000;
-  const D = a + b - a * b;
+  const threshold = steamTemp < 100 ? 100 : Math.min(100, steamTemp - 50);
+  const maxCondensate = Math.min(q / STEAM_PER_CONDENSATE, MAX_CONDENSATE_PER_COOLANT * f);
+  const heatLoad = HEAT_CAPACITY_COEFFICIENT * steamTemp + HEAT_LOAD_OFFSET;
+  const hypCondensate =
+    f > 0 && maxCondensate > 0
+      ? (heatLoad * maxCondensate + f * coolantTemp) /
+        (HEAT_CAPACITY_COEFFICIENT * maxCondensate + f)
+      : coolantTemp;
 
-  const threshold = Math.max(40, Math.min(100, steamTemp / 2));
-
-  let tCoolant = coolantTemp;
-  let tCoolantOutput = coolantTemp;
-  let tCondensate = steamTemp;
-  let actualSteamFlow = 0;
   let actualCondensate = 0;
-  let isCondensing = false;
-  let hypCondensate = coolantTemp;
-
-  if (D > 0) {
-    hypCondensate = (a * (1 - b) * coolantTemp + b * steamTemp) / D;
-    if (f > 0 && q > 0 && hypCondensate < threshold) {
-      tCoolant = (a * coolantTemp + b * (1 - a) * steamTemp) / D;
-      tCondensate = hypCondensate;
-      tCoolantOutput = tCondensate;
-      actualSteamFlow = q;
-      actualCondensate = q / 30;
-      isCondensing = true;
-    } else {
-      tCoolant = coolantTemp;
-      tCoolantOutput = coolantTemp;
-      tCondensate = steamTemp;
-      actualSteamFlow = 0;
-      actualCondensate = 0;
-      isCondensing = false;
-    }
+  if (f > 0 && maxCondensate > 0 && coolantTemp < threshold) {
+    const denominator = HEAT_CAPACITY_COEFFICIENT * (steamTemp - threshold) + HEAT_LOAD_OFFSET;
+    actualCondensate =
+      hypCondensate <= threshold
+        ? maxCondensate
+        : denominator > 0
+          ? clamp((f * (threshold - coolantTemp)) / denominator, 0, maxCondensate)
+          : 0;
   }
+  const isCondensing = actualCondensate > 0;
+  const tCoolantOutput = isCondensing
+    ? (heatLoad * actualCondensate + f * coolantTemp) /
+      (HEAT_CAPACITY_COEFFICIENT * actualCondensate + f)
+    : coolantTemp;
 
   return {
     coolantFlow: f,
     steamFlow: q,
-    actualSteamFlow,
+    actualSteamFlow: actualCondensate * STEAM_PER_CONDENSATE,
     actualCondensate,
-    tCoolant,
+    tCoolant: tCoolantOutput,
     tCoolantOutput,
-    tCondensate,
+    tCondensate: isCondensing ? tCoolantOutput : steamTemp,
     isCondensing,
     threshold,
     hypCondensate,
@@ -85,8 +80,10 @@ function getConfiguredCoolantFlow(settings: Record<string, unknown>): number {
   return (settings.coolant_flow as number) ?? DEFAULT_COOLANT_FLOW;
 }
 
-function getMaximumCoolantTemperature(settings: Record<string, unknown>): number | null {
-  const steamTemp = (settings.steam_temp as number) ?? 198;
+function getMaximumCoolantTemperature(
+  settings: Record<string, unknown>,
+  steamTemp: number,
+): number | null {
   const steamFlow = getConfiguredSteamFlow(settings);
   const coolantFlow = getConfiguredCoolantFlow(settings);
   let low = -273.15;
@@ -104,21 +101,63 @@ function getMaximumCoolantTemperature(settings: Record<string, unknown>): number
   return low - 1e-6;
 }
 
-export const steam_condenser_01: SpecialRecipe = {
+const r_steam_condenser_01Base: SpecialRecipe['base'] = {
   id: 'r_steam_condenser_01',
   name: 'Steam Condensation',
   machine_id: 'm_steam_condenser',
+  cycle_time: 1,
+  power_use: 500000,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 800,
+      product_link_id: 'coolant',
+      port_ids: ['m_steam_condenser_port_2', 'm_steam_condenser_port_1'],
+    },
+    {
+      product_id: 'p_low_pressure_steam',
+      quantity: 24000,
+      port_ids: ['m_steam_condenser_port_4', 'm_steam_condenser_port_3'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_distilled_water',
+      quantity: 800,
+      temperature: 58.3943661971831,
+      product_link_id: 'coolant',
+      port_ids: ['m_steam_condenser_port_7', 'm_steam_condenser_port_6'],
+    },
+    {
+      product_id: 'p_condensate',
+      quantity: 800,
+      temperature: 58.3943661971831,
+      port_ids: ['m_steam_condenser_port_5'],
+    },
+  ],
+};
+
+const r_steam_condenser_01: SpecialRecipe = {
+  base: r_steam_condenser_01Base,
+
   description:
-    'Condenses low pressure steam back into condensate using distilled water as a coolant. Operating window: condensate temp must stay below half of steam temp (clamped 40°C - 100°C).',
+    'Condenses low pressure steam using distilled water. Steam consumption adjusts to the cooling capacity and temperature limit.',
   potentialInputs: ['p_distilled_water', 'p_low_pressure_steam'],
   potentialOutputs: ['p_distilled_water', 'p_condensate'],
-  inputTemperatureSettings: {
-    0: 'coolant_temp',
-    1: 'steam_temp',
+  thermal: {
+    inlets: { 0: 'coolant_temp', 1: 'steam_temp' },
+    requirements: {
+      0: {
+        max: ({ settings, temperatures }) =>
+          getMaximumCoolantTemperature(settings, temperatures[1]) ?? undefined,
+      },
+    },
   },
-  getAutocompleteInputTemperatureRange: (settings, inputIndex) => {
+  getAutocompleteInputTemperatureRange: (settings, inputIndex, _productId, context) => {
     if (inputIndex !== 0) return null;
-    const maximum = getMaximumCoolantTemperature(settings);
+    const maximum = getMaximumCoolantTemperature(settings, context.temperatures[1]);
     return maximum === null ? null : { max: maximum };
   },
   settings: {
@@ -149,37 +188,31 @@ export const steam_condenser_01: SpecialRecipe = {
       min: 0,
       max: 24000,
       step: 100,
-      dynamicLabel: (settings) => {
-        const coolantTemp = (settings.coolant_temp as number) ?? 21;
-        const steamTemp = (settings.steam_temp as number) ?? 198;
+      dynamicLabel: (settings, _globalSettings, context) => {
+        const coolantTemp = context?.temperatures[0] ?? (settings.coolant_temp as number);
+        const steamTemp = context?.temperatures[1] ?? (settings.steam_temp as number);
         const coolantFlow = getConfiguredCoolantFlow(settings);
         const steamFlow = getConfiguredSteamFlow(settings);
 
         const result = computeSteadyState(coolantTemp, steamTemp, steamFlow, coolantFlow);
         if (result.isCondensing) {
           return `Input Steam Flow - Status: Condensing (Coolant Out: ${formatTemperature(result.tCoolantOutput)}, Condensate: ${formatTemperature(result.tCondensate)})`;
-        } else {
-          return `Input Steam Flow - Status: Condensation Shut Off (T_condensate ${formatTemperature(result.hypCondensate)} >= threshold ${formatTemperature(result.threshold)})`;
         }
+        return `Input Steam Flow - Status: Condensation Shut Off (temperature limit ${formatTemperature(result.threshold)} or insufficient flow)`;
       },
     },
   },
-  compute: (settings) => {
-    const coolantTemp = (settings.coolant_temp as number) ?? 21;
-    const steamTemp = (settings.steam_temp as number) ?? 198;
+  compute: (context) => {
+    const temperatures = context.temperatures;
+    const settings = context.settings;
+    const coolantTemp = temperatures[0] as number;
+    const steamTemp = temperatures[1] as number;
     const coolantFlow = getConfiguredCoolantFlow(settings);
     const steamFlow = getConfiguredSteamFlow(settings);
 
     const result = computeSteadyState(coolantTemp, steamTemp, steamFlow, coolantFlow);
 
-    const recipe: Recipe = {
-      id: 'r_steam_condenser_01',
-      name: 'Steam Condensation',
-      machine_id: 'm_steam_condenser',
-      cycle_time: 1,
-      power_use: 500000,
-      power_type: 'MV',
-      pollution: 0,
+    const recipe = {
       inputs: [
         {
           product_id: 'p_distilled_water',
@@ -212,4 +245,16 @@ export const steam_condenser_01: SpecialRecipe = {
 
     return recipe;
   },
+  linkedFlowStreams: [
+    {
+      id: 'coolant',
+      inputIndex: 0,
+      outputIndex: 0,
+      getMaximumFlowPerMachine: () => MAX_COOLANT_FLOW,
+    },
+  ],
 };
+
+export { r_steam_condenser_01 };
+
+export { computeSteadyState };

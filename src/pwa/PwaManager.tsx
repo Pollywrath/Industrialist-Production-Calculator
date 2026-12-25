@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { getAutosaveTabId } from '../persistence/autosaveIdentity';
 import { useDataStore } from '../stores/useDataStore';
@@ -9,6 +9,33 @@ import { AutosaveUpdateCoordinator } from './AutosaveUpdateCoordinator';
 import styles from './PwaManager.module.css';
 
 type UpdateState = 'idle' | 'saving' | 'error';
+
+async function applyPwaUpdate(
+  worker: ServiceWorker | null | undefined,
+  applyingUpdate: RefObject<boolean>,
+  coordinator: RefObject<AutosaveUpdateCoordinator | null>,
+  setUpdateState: (state: UpdateState) => void,
+  setUpdateError: (message: string) => void,
+) {
+  if (!worker || applyingUpdate.current) return;
+  applyingUpdate.current = true;
+  setUpdateState('saving');
+  setUpdateError('');
+  try {
+    if (!coordinator.current) {
+      throw new Error('Could not coordinate saves across open tabs. Reload the page and retry.');
+    }
+    await coordinator.current.prepareAllTabs();
+    worker.postMessage({ type: 'SKIP_WAITING' });
+  } catch (error) {
+    setUpdateError(
+      error instanceof Error ? error.message : 'Could not save the current graph before updating.',
+    );
+    setUpdateState('error');
+  } finally {
+    applyingUpdate.current = false;
+  }
+}
 
 export function PwaManager() {
   const [updateState, setUpdateState] = useState<UpdateState>('idle');
@@ -45,29 +72,6 @@ export function PwaManager() {
         : 'Temperature propagation did not converge. Results may be inaccurate.'
       : null;
 
-  const applyUpdate = useCallback(async (worker?: ServiceWorker | null) => {
-    if (!worker || applyingUpdate.current) return;
-    applyingUpdate.current = true;
-    setUpdateState('saving');
-    setUpdateError('');
-    try {
-      if (!coordinator.current) {
-        throw new Error('Could not coordinate saves across open tabs. Reload the page and retry.');
-      }
-      await coordinator.current.prepareAllTabs();
-      worker.postMessage({ type: 'SKIP_WAITING' });
-    } catch (error) {
-      setUpdateError(
-        error instanceof Error
-          ? error.message
-          : 'Could not save the current graph before updating.',
-      );
-      setUpdateState('error');
-    } finally {
-      applyingUpdate.current = false;
-    }
-  }, []);
-
   useEffect(() => {
     if (!temperatureWarningKey) return;
 
@@ -90,6 +94,7 @@ export function PwaManager() {
     let hasReloaded = false;
     let currentRegistration: ServiceWorkerRegistration | null = null;
     let updateInterval: number | undefined;
+    let removeRegistrationListeners: (() => void) | undefined;
     try {
       coordinator.current = new AutosaveUpdateCoordinator(getAutosaveTabId());
     } catch (error) {
@@ -104,7 +109,13 @@ export function PwaManager() {
 
     const checkWaitingWorker = () => {
       if (currentRegistration?.waiting && hadController) {
-        void applyUpdate(currentRegistration.waiting);
+        void applyPwaUpdate(
+          currentRegistration.waiting,
+          applyingUpdate,
+          coordinator,
+          setUpdateState,
+          setUpdateError,
+        );
       }
     };
 
@@ -116,14 +127,26 @@ export function PwaManager() {
         setRegistration(registered);
         checkWaitingWorker();
 
-        registered.addEventListener('updatefound', () => {
+        const workerListeners = new Map<ServiceWorker, () => void>();
+        const handleUpdateFound = () => {
           const installing = registered.installing;
-          installing?.addEventListener('statechange', () => {
+          if (!installing || workerListeners.has(installing)) return;
+          const handleStateChange = () => {
             if (installing.state === 'installed' && navigator.serviceWorker.controller) {
               checkWaitingWorker();
             }
-          });
-        });
+          };
+          workerListeners.set(installing, handleStateChange);
+          installing.addEventListener('statechange', handleStateChange);
+        };
+        registered.addEventListener('updatefound', handleUpdateFound);
+        removeRegistrationListeners = () => {
+          registered.removeEventListener('updatefound', handleUpdateFound);
+          for (const [worker, listener] of workerListeners) {
+            worker.removeEventListener('statechange', listener);
+          }
+        };
+        handleUpdateFound();
 
         updateInterval = window.setInterval(checkForUpdate, 60 * 60 * 1000);
       })
@@ -144,11 +167,12 @@ export function PwaManager() {
       disposed = true;
       coordinator.current?.dispose();
       coordinator.current = null;
+      removeRegistrationListeners?.();
       window.removeEventListener('online', checkForUpdate);
       if (updateInterval !== undefined) window.clearInterval(updateInterval);
       navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
     };
-  }, [applyUpdate]);
+  }, []);
 
   const showUpdateStatus = import.meta.env.PROD && updateState !== 'idle';
   const showTemperatureToast =
@@ -171,7 +195,15 @@ export function PwaManager() {
               <span>Update waiting. {updateError}</span>
               <button
                 type="button"
-                onClick={() => void applyUpdate(registration?.waiting)}
+                onClick={() =>
+                  void applyPwaUpdate(
+                    registration?.waiting,
+                    applyingUpdate,
+                    coordinator,
+                    setUpdateState,
+                    setUpdateError,
+                  )
+                }
                 disabled={!registration?.waiting}
               >
                 Retry update

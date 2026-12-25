@@ -52,5 +52,8 @@ jobs:
       - name: Test calculation validation and production flow
         run: npm run test:calculation
 
+      - name: Test stable solver suites
+        run: npm run test:solver
+
       - name: Smoke test SCIP/WASM bundle
         run: node tools/scip-wasm/smoke-test.mjs public/scip tools/scip-wasm/smoke-tests

@@ -46,6 +46,9 @@ export interface VersionManifest {
   id: GameVersion;
   label: string;
   parent: GameVersion | null;
+  capabilities?: {
+    productSpecificHeatCapacity?: boolean;
+  };
   deletedSpecialRecipeIds: string[];
   structuralRecipeChanges?: string[];
   taxonomy: {
@@ -106,6 +109,14 @@ export function getVersionManifestLineage(version: GameVersion): VersionManifest
     current = current.parent ? getVersionManifest(current.parent) : undefined;
   }
   return lineage;
+}
+
+export function supportsProductSpecificHeatCapacity(version: GameVersion): boolean {
+  let enabled = false;
+  for (const manifest of getVersionManifestLineage(version)) {
+    enabled = manifest.capabilities?.productSpecificHeatCapacity ?? enabled;
+  }
+  return enabled;
 }
 
 function applyRuleSetDelta(current: string[], delta: RuleSetDelta | undefined): string[] {

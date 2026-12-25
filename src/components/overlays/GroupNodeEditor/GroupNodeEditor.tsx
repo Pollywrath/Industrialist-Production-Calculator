@@ -1,3 +1,4 @@
+import { dismissOnBackdropPointerDown } from '../../shared/overlayBackdrop';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
@@ -230,7 +231,10 @@ export function GroupNodeEditor({ initialData, nodeId, onClose }: GroupNodeEdito
   };
 
   return createPortal(
-    <div className={styles['node-editor-overlay']} onClick={onClose}>
+    <div
+      className={styles['node-editor-overlay']}
+      onPointerDown={(event) => dismissOnBackdropPointerDown(event, onClose)}
+    >
       <div className={styles['node-editor-modal']} onClick={(e) => e.stopPropagation()}>
         <div className={styles['node-editor-header']}>
           <h2 id="group-node-editor-dialog-title">Group Node Editor</h2>

@@ -1,3 +1,4 @@
+import { dismissOnBackdropPointerDown } from '../../shared/overlayBackdrop';
 import { useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { RotateCcw, X } from 'lucide-react';
@@ -11,7 +12,7 @@ import {
   clampHandleOrder,
   collectStaleHandleIndices,
   buildStaleHandleIds,
-} from '../../../utils/nodeEditorHandles';
+} from './nodeEditorHandles';
 import { HandleEditorColumns } from './HandleEditorColumns';
 import styles from './NodeEditor.module.css';
 import { NodeEditorProvider } from './NodeEditorProvider';
@@ -285,7 +286,10 @@ function NodeEditorModal({
   };
 
   return createPortal(
-    <div className={styles['node-editor-overlay']} onClick={handleClose}>
+    <div
+      className={styles['node-editor-overlay']}
+      onPointerDown={(event) => dismissOnBackdropPointerDown(event, handleClose)}
+    >
       <div className={styles['node-editor-modal']} onClick={(e) => e.stopPropagation()}>
         <div className={styles['node-editor-header']}>
           <h2 id="node-editor-dialog-title">Node Editor</h2>

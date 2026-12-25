@@ -1,19 +1,51 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { getMachine } from '../../../lookup';
 
 const description =
   'Game updates have changed turbine behavior; measure your turbine in-game and enter its steam flow rate, temperatures, HPT/LPT counts, and HV power production.';
 
-export const modular_turbine_01: SpecialRecipe = {
+const r_modular_turbine_01Base: SpecialRecipe['base'] = {
   id: 'r_modular_turbine_01',
   name: 'Edit in Settings',
   machine_id: 'm_modular_turbine',
+  cycle_time: 1,
+  power_use: 0,
+  power_type: 'HV',
+  powerEffects: [
+    {
+      power_type: 'HV',
+      power_use: 0,
+      label: 'HV Power Production',
+    },
+  ],
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'p_high_pressure_steam',
+      quantity: 0,
+      allowZeroQuantity: true,
+      port_ids: ['m_turbine_input_port_1', 'm_turbine_input_port_2'],
+    },
+  ],
+  outputs: [
+    {
+      product_id: 'p_low_pressure_steam',
+      quantity: 0,
+      allowZeroQuantity: true,
+      temperature: 0,
+      port_ids: ['m_turbine_output_port_1', 'm_turbine_output_port_2'],
+    },
+  ],
+};
+
+const r_modular_turbine_01: SpecialRecipe = {
+  base: r_modular_turbine_01Base,
+
   description,
   excludeFromAutocomplete: true,
   potentialInputs: ['p_high_pressure_steam'],
   potentialOutputs: ['p_low_pressure_steam'],
-  inputTemperatureSettings: { 0: 'input_steam_temperature' },
+  thermal: { inlets: { 0: 'input_steam_temperature' } },
   settings: {
     steam_flow: {
       type: 'number',
@@ -54,26 +86,23 @@ export const modular_turbine_01: SpecialRecipe = {
       min: 0,
     },
   },
-  compute: (settings) => {
+  compute: (context) => {
+    const settings = context.settings;
     const steamFlow = (settings.steam_flow as number) ?? 0;
     const outputSteamTemperature = (settings.output_steam_temperature as number) ?? 0;
     const powerProduction = ((settings.hv_power_production_mmf as number) ?? 0) * 1_000_000;
     const powerOutput = powerProduction === 0 ? 0 : -powerProduction;
-    const recipe: Recipe = {
-      id: 'r_modular_turbine_01',
-      name: 'Edit in Settings',
-      machine_id: 'm_modular_turbine',
-      cycle_time: 1,
+    const recipe = {
       power_use: powerOutput,
-      power_type: 'HV',
+
       powerEffects: [
         {
-          power_type: 'HV',
+          power_type: 'HV' as const,
           power_use: powerOutput,
           label: 'HV Power Production',
         },
       ],
-      pollution: 0,
+
       inputs: [
         {
           product_id: 'p_high_pressure_steam',
@@ -135,3 +164,5 @@ export const modular_turbine_01: SpecialRecipe = {
     );
   },
 };
+
+export { r_modular_turbine_01 };

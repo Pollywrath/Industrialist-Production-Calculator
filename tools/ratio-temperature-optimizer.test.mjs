@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import 'fake-indexeddb/auto';
 import { createServer } from 'vite';
+import {
+  fixtureIds,
+  fixtureOverrides,
+  makeRecipeData,
+  makeSpecialRecipe,
+} from './synthetic-recipes.mjs';
 
 const registeredWindowListeners = new Map();
 globalThis.window = {
@@ -59,19 +65,20 @@ const lookup = await viteServer.ssrLoadModule('/src/data/lookup.ts');
 await lookup.initializeDatabase();
 const registry = await viteServer.ssrLoadModule('/src/data/registry.ts');
 const gameVersions = await viteServer.ssrLoadModule('/src/data/gameVersions.ts');
+lookup.rebuildActiveDatabase(fixtureOverrides(gameVersions.makeDataOverrideId));
 const idGenerator = await viteServer.ssrLoadModule('/src/utils/idGenerator.ts');
 const ratioOptimizer = await viteServer.ssrLoadModule('/src/solver/ratioOptimizer.ts');
 
 after(async () => {
-  registry.setSpecialRecipeOverrides([]);
+  lookup.rebuildActiveDatabase([]);
   registeredWindowListeners.get('beforeunload')?.();
   await viteServer.close();
 });
 
 test('ratio optimization reruns against recipes resolved from optimized counts and flows', async () => {
-  const recipeId = 'r_steam_turbine_01';
-  const baseRecipe = lookup.getRecipe(recipeId);
-  const originalSpecialRecipe = registry.getSpecialRecipe(recipeId);
+  const recipeId = fixtureIds.thermal;
+  const baseRecipe = makeRecipeData();
+  const originalSpecialRecipe = makeSpecialRecipe(fixtureIds.thermal);
   assert.ok(baseRecipe);
   assert.ok(originalSpecialRecipe);
 
@@ -101,21 +108,21 @@ test('ratio optimization reruns against recipes resolved from optimized counts a
             default: 18,
           },
         },
-        inputTemperatureSettings: { 0: 'input_temperature' },
-        compute: (settings, _globalSettings, _nodeId, helpers) => {
+        thermal: { inlets: { 0: 'input_temperature' } },
+        compute: ({ settings, temperatures, helpers }) => {
           const isSource = settings.role === 'source';
           const machineCount = helpers?.machineCount ?? 1;
           return {
             ...baseRecipe,
-            inputs: isSource ? [] : [{ product_id: 'p_steam', quantity: 1 }],
+            inputs: isSource ? [] : [{ product_id: fixtureIds.fluid, quantity: 1 }],
             outputs: [
               {
                 ...baseRecipe.outputs[0],
-                product_id: 'p_steam',
-                quantity: isSource ? 1 : 1 + Number(settings.input_temperature) / 1000,
+                product_id: fixtureIds.fluid,
+                quantity: isSource ? 1 : 1 + Number(temperatures[0]) / 1000,
                 temperature: isSource
                   ? 200 + machineCount * 2
-                  : Number(settings.input_temperature) * 0.5 + 50 + machineCount * 2,
+                  : Number(temperatures[0]) * 0.5 + 50 + machineCount * 2,
               },
             ],
           };

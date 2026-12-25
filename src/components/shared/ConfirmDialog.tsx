@@ -1,3 +1,4 @@
+import { dismissOnBackdropPointerDown } from './overlayBackdrop';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, X } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
@@ -12,7 +13,10 @@ export function ConfirmDialog() {
   const { options } = confirmDialog;
 
   return createPortal(
-    <div className={styles['confirm-overlay']} onClick={() => closeConfirm('close')}>
+    <div
+      className={styles['confirm-overlay']}
+      onPointerDown={(event) => dismissOnBackdropPointerDown(event, () => closeConfirm('close'))}
+    >
       <div className={styles['confirm-modal']} onClick={(e) => e.stopPropagation()}>
         <div className={styles['confirm-header']}>
           <div className={styles['confirm-title']}>

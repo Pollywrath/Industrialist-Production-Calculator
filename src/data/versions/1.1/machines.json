@@ -83,7 +83,7 @@
       "name": "Gas Compressor",
       "cost": 32500,
       "tier": 2,
-      "size": { "x": 4, "y": 2 },
+      "size": { "x": 5, "y": 3 },
       "variant": "none",
       "limited": false,
       "research": "s_production_advanced_cryogenics",

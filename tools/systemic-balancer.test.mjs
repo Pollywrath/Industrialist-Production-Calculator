@@ -2,15 +2,18 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import 'fake-indexeddb/auto';
 import { createServer } from 'vite';
+import { fixtureIds, fixtureOverrides } from './synthetic-recipes.mjs';
 
 const viteServer = await createServer({
   configFile: false,
   root: process.cwd(),
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, hmr: false },
   appType: 'custom',
 });
 const lookup = await viteServer.ssrLoadModule('/src/data/lookup.ts');
 await lookup.initializeDatabase();
+const { makeDataOverrideId } = await viteServer.ssrLoadModule('/src/data/gameVersions.ts');
+lookup.rebuildActiveDatabase(fixtureOverrides(makeDataOverrideId));
 const { calculateBalancedMachineCount, calculateBalancedRate } = await viteServer.ssrLoadModule(
   '/src/solver/systemicBalancer.ts',
 );
@@ -21,6 +24,7 @@ const { useGlobalSettingsStore } = await viteServer.ssrLoadModule(
 );
 
 after(async () => {
+  lookup.rebuildActiveDatabase([]);
   await viteServer.close();
 });
 
@@ -53,13 +57,13 @@ test('mixed-direction self-feed plus an external incoming edge balances with the
       id: 'self-feeding-reactor',
       type: 'recipe',
       position: { x: 0, y: 0 },
-      data: { recipeId: 'r_geothermal_well_01', machineCount: 1, settings: {} },
+      data: { recipeId: fixtureIds.selfFeed, machineCount: 1, settings: {} },
     },
     {
       id: 'acid-source',
       type: 'recipe',
       position: { x: -250, y: 0 },
-      data: { recipeId: 'r_geothermal_well_01', machineCount: 1, settings: {} },
+      data: { recipeId: fixtureIds.selfFeed, machineCount: 1, settings: {} },
     },
   ];
   const edges = [
@@ -124,22 +128,13 @@ test('linked stream balancing uses configured stream flow and the lesser side ra
   const settings = useGlobalSettingsStore.getState().settings;
   const makeNetwork = (sourceRate, targetRate) => {
     const nodes = [
-      recipeNode('source', 'r_fluid_spawner_01', 1, {
-        product_id: 'p_water',
-        quantity: sourceRate,
-        temperature: 18,
-      }),
-      recipeNode('boiler', 'r_boiler_02', 1, {
-        stream_a_product: 'p_water',
-        stream_a_flow: 21.53,
-        temperature_a: 20,
-        temperature_b: 200,
-      }),
-      recipeNode('target', 'r_oil_fracking_tower_01', targetRate / 5),
+      recipeNode('source', fixtureIds.fluidSource, 1, { rate: sourceRate, temperature: 18 }),
+      recipeNode('boiler', fixtureIds.linked, 1),
+      recipeNode('target', fixtureIds.fluidSink, targetRate / 5),
     ];
     const edges = [
       edge('source-to-boiler', 'source', 'output', 0, 'boiler', 0),
-      edge('boiler-to-target', 'boiler', 'output', 0, 'target', 2),
+      edge('boiler-to-target', 'boiler', 'output', 0, 'target', 0),
     ];
     const snapshot = solveFlowPipeline(nodes, edges, settings);
     const getMachineCount = (nodeId, side, index) =>
@@ -164,7 +159,7 @@ test('linked stream balancing uses configured stream flow and the lesser side ra
     'high-side source balances to boiler water capacity',
   );
   assertClose(
-    sourceHigh.getMachineCount('target', 'input', 2),
+    sourceHigh.getMachineCount('target', 'input', 0),
     21.53 / 5,
     'low-side target balances to boiler water capacity',
   );
@@ -186,7 +181,7 @@ test('linked stream balancing uses configured stream flow and the lesser side ra
     'low-side source balances to the target-side rate',
   );
   assertClose(
-    targetHigh.getMachineCount('target', 'input', 2),
+    targetHigh.getMachineCount('target', 'input', 0),
     21.53 / 5,
     'high-side target balances to boiler water capacity',
   );

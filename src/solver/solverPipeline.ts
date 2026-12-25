@@ -20,12 +20,13 @@ import { buildHandleId, parseHandleId } from '../utils/idGenerator';
 import {
   areRatesEquivalent as areRateValuesEquivalent,
   normalizeSolverRate,
+  TEMPERATURE_NUMERIC_TOLERANCE,
 } from '../utils/precision';
 import { sumConnectedEdgeFlows } from './flowAggregation';
 
 const MAX_TEMPERATURE_COUPLED_PASSES = 8;
 
-type SettingsOverrides = Record<string, Record<string, unknown>>;
+type TemperatureOverrides = Record<string, Record<number, number>>;
 
 export interface SolverPipelineResult {
   results: FlowResults;
@@ -42,17 +43,15 @@ interface TemperatureCoupledPassResult extends Omit<
   'temperatureDiagnostics'
 > {
   propagation: ReturnType<typeof propagateTemperatures>;
-  settingsOverrides: SettingsOverrides;
+  temperatureOverrides: TemperatureOverrides;
 }
 
-const SETTINGS_NUMERIC_TOLERANCE = 1e-6;
-
-function areSettingsEquivalent(a: unknown, b: unknown): boolean {
+function areTemperaturesEquivalent(a: unknown, b: unknown): boolean {
   if (typeof a === 'number' && typeof b === 'number') {
     if (!Number.isFinite(a) || !Number.isFinite(b)) {
       return a === b;
     }
-    return Math.abs(a - b) <= SETTINGS_NUMERIC_TOLERANCE;
+    return Math.abs(a - b) <= TEMPERATURE_NUMERIC_TOLERANCE;
   }
   return a === b;
 }
@@ -73,8 +72,8 @@ function normalizeEdgeFlows(edgeFlows: Record<string, number>): Record<string, n
 }
 
 function areOverridesEquivalent(
-  prev: SettingsOverrides | undefined,
-  next: SettingsOverrides | undefined,
+  prev: TemperatureOverrides | undefined,
+  next: TemperatureOverrides | undefined,
 ): boolean {
   const previousOverrides = prev ?? {};
   const nextOverrides = next ?? {};
@@ -94,7 +93,9 @@ function areOverridesEquivalent(
 
     for (let j = 0; j < nextKeys.length; j++) {
       const key = nextKeys[j];
-      if (!areSettingsEquivalent(prevNodeOverrides[key], nextNodeOverrides[key])) {
+      if (
+        !areTemperaturesEquivalent(prevNodeOverrides[Number(key)], nextNodeOverrides[Number(key)])
+      ) {
         return false;
       }
     }
@@ -105,7 +106,7 @@ function areOverridesEquivalent(
 
 function hasMeaningfulOverrides(
   nodesById: Map<string, ReactFlowNode>,
-  overrides: SettingsOverrides,
+  overrides: TemperatureOverrides,
 ): boolean {
   const nodeIds = Object.keys(overrides);
   if (nodeIds.length === 0) return false;
@@ -116,11 +117,15 @@ function hasMeaningfulOverrides(
     const nodeOverrides = overrides[nodeId];
     if (!node || !nodeOverrides) continue;
 
-    const currentSettings = node.data.settings ?? {};
+    const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
     const overrideKeys = Object.keys(nodeOverrides);
     for (let j = 0; j < overrideKeys.length; j++) {
-      const key = overrideKeys[j];
-      if (!areSettingsEquivalent(currentSettings[key], nodeOverrides[key])) {
+      const inputIndex = Number(overrideKeys[j]);
+      const settingKey = specialRecipe?.thermal?.inlets[inputIndex];
+      if (!settingKey) continue;
+      const definition = specialRecipe.settings[settingKey];
+      const manualValue = node.data.settings?.[settingKey] ?? definition?.default;
+      if (!areTemperaturesEquivalent(manualValue, nodeOverrides[inputIndex])) {
         return true;
       }
     }
@@ -186,14 +191,20 @@ function areGraphNodesEquivalent(prev: SolverGraph['nodes'], next: SolverGraph['
 function solveFlowsForPipeline(
   nodes: ReactFlowNode[],
   edges: ReactFlowEdge[],
-  settingsOverrides: SettingsOverrides | undefined,
+  temperatureOverrides: TemperatureOverrides | undefined,
   includesFlowDependentRecipes: boolean,
   globalSettings?: Record<string, unknown>,
 ): {
   results: FlowResults;
   edgeFlows: Record<string, number>;
 } {
-  const initialGraph = buildSolverGraph(nodes, edges, settingsOverrides, undefined, globalSettings);
+  const initialGraph = buildSolverGraph(
+    nodes,
+    edges,
+    temperatureOverrides,
+    undefined,
+    globalSettings,
+  );
   const firstPassResult = calculateFlows(initialGraph);
   const firstPass = {
     ...firstPassResult,
@@ -207,7 +218,7 @@ function solveFlowsForPipeline(
   const correctedGraph = buildSolverGraph(
     nodes,
     edges,
-    settingsOverrides,
+    temperatureOverrides,
     firstPass.edgeFlows,
     globalSettings,
   );
@@ -225,14 +236,14 @@ function solveFlowsForPipeline(
 function solveTemperatureCoupledPass(
   nodes: ReactFlowNode[],
   edges: ReactFlowEdge[],
-  settingsOverrides: SettingsOverrides | undefined,
+  temperatureOverrides: TemperatureOverrides | undefined,
   includesFlowDependentRecipes: boolean,
   globalSettings?: Record<string, unknown>,
 ): TemperatureCoupledPassResult {
   const { results, edgeFlows } = solveFlowsForPipeline(
     nodes,
     edges,
-    settingsOverrides,
+    temperatureOverrides,
     includesFlowDependentRecipes,
     globalSettings,
   );
@@ -246,7 +257,7 @@ function solveTemperatureCoupledPass(
     resolvedProducts: {},
     nodeRecipes: {},
     propagation,
-    settingsOverrides: propagation.settingsOverrides,
+    temperatureOverrides: propagation.temperatureOverrides,
   };
 }
 
@@ -255,7 +266,6 @@ function resolveNodeRecipesForFlowState(
   edges: ReactFlowEdge[],
   edgeFlows: Record<string, number>,
   inputTemps: Record<string, Record<number, number>>,
-  settingsOverrides: SettingsOverrides,
   resolvedProducts: Record<string, string>,
   globalSettings: Record<string, unknown> | undefined,
   results?: FlowResults,
@@ -265,10 +275,6 @@ function resolveNodeRecipesForFlowState(
 
   for (const node of nodes) {
     const nodeId = node.id;
-    const nodeOverrides = settingsOverrides[nodeId];
-    const settings =
-      nodeOverrides || node.data.settings ? { ...node.data.settings, ...nodeOverrides } : undefined;
-
     const resolutionHelpers = resolutionContext.createHelpers(nodeId);
     const helpers = {
       flowRatesResolved: true,
@@ -310,7 +316,7 @@ function resolveNodeRecipesForFlowState(
       },
     };
 
-    const recipe = resolveActiveRecipe(node.data.recipeId, settings, nodeId, helpers, {
+    const recipe = resolveActiveRecipe(node.data.recipeId, node.data.settings, nodeId, helpers, {
       temperatureInputOverrides: inputTemps[nodeId],
       suppressStoreTemperatureOverrides: true,
       globalSettings,
@@ -356,7 +362,6 @@ export function resolveTemperatureStateForCandidateFlows(
 > {
   const normalizedFlows = normalizeEdgeFlows(edgeFlows);
   const propagation = propagateTemperatures(nodes, edges, normalizedFlows, globalSettings);
-  const settingsOverrides = propagation.settingsOverrides;
   const resolvedProducts = computeResolvedProducts(
     new Map(nodes.map((node) => [node.id, node])),
     edges,
@@ -367,7 +372,6 @@ export function resolveTemperatureStateForCandidateFlows(
     edges,
     normalizedFlows,
     propagation.inputTemps,
-    settingsOverrides,
     resolvedProducts,
     globalSettings,
   );
@@ -408,7 +412,7 @@ export function solveFlowPipeline(
 ): SolverPipelineResult {
   const nodesById = new Map<string, ReactFlowNode>(nodes.map((node) => [node.id, node]));
   const includesFlowDependentRecipes = hasFlowDependentRecipes(nodes);
-  let activeOverrides: SettingsOverrides | undefined;
+  let activeTemperatureOverrides: TemperatureOverrides | undefined;
   let finalResult: SolverPipelineResult = {
     results: new Map(),
     edgeFlows: {},
@@ -424,35 +428,33 @@ export function solveFlowPipeline(
   let temperaturePropagationPassesRun = 0;
   let totalTemperatureIterationsRun = 0;
   let temperatureCouplingPassesRun = 0;
-  let finalSettingsOverrides: SettingsOverrides = {};
 
   for (let pass = 0; pass < MAX_TEMPERATURE_COUPLED_PASSES; pass++) {
     temperatureCouplingPassesRun += 1;
     const passResult = solveTemperatureCoupledPass(
       nodes,
       edges,
-      activeOverrides,
+      activeTemperatureOverrides,
       includesFlowDependentRecipes,
       globalSettings,
     );
-    const { settingsOverrides, propagation, ...resultSnapshot } = passResult;
+    const { temperatureOverrides, propagation, ...resultSnapshot } = passResult;
 
     finalResult = { ...finalResult, ...resultSnapshot };
     temperaturePropagation = propagation;
-    finalSettingsOverrides = settingsOverrides;
     temperaturePropagationPassesRun += 1;
     totalTemperatureIterationsRun += propagation.iterationsRun;
     needsFinalResync = false;
 
-    const nextOverrides = hasMeaningfulOverrides(nodesById, settingsOverrides)
-      ? settingsOverrides
+    const nextOverrides = hasMeaningfulOverrides(nodesById, temperatureOverrides)
+      ? temperatureOverrides
       : undefined;
-    if (areOverridesEquivalent(activeOverrides, nextOverrides)) {
+    if (areOverridesEquivalent(activeTemperatureOverrides, nextOverrides)) {
       temperatureCouplingConverged = true;
       break;
     }
 
-    activeOverrides = nextOverrides;
+    activeTemperatureOverrides = nextOverrides;
     needsFinalResync = pass === MAX_TEMPERATURE_COUPLED_PASSES - 1;
   }
 
@@ -460,7 +462,7 @@ export function solveFlowPipeline(
     const passResult = solveTemperatureCoupledPass(
       nodes,
       edges,
-      activeOverrides,
+      activeTemperatureOverrides,
       includesFlowDependentRecipes,
       globalSettings,
     );
@@ -474,19 +476,21 @@ export function solveFlowPipeline(
       nodeRecipes: passResult.nodeRecipes,
     };
     temperaturePropagation = passResult.propagation;
-    finalSettingsOverrides = passResult.settingsOverrides;
     temperaturePropagationPassesRun += 1;
     totalTemperatureIterationsRun += passResult.propagation.iterationsRun;
-    const nextOverrides = hasMeaningfulOverrides(nodesById, passResult.settingsOverrides)
-      ? passResult.settingsOverrides
+    const nextOverrides = hasMeaningfulOverrides(nodesById, passResult.temperatureOverrides)
+      ? passResult.temperatureOverrides
       : undefined;
-    temperatureCouplingConverged = areOverridesEquivalent(activeOverrides, nextOverrides);
+    temperatureCouplingConverged = areOverridesEquivalent(
+      activeTemperatureOverrides,
+      nextOverrides,
+    );
   }
 
   const propagation = temperaturePropagation ?? {
     edgeTemps: {},
     inputTemps: {},
-    settingsOverrides: {},
+    temperatureOverrides: {},
     iterationsRun: 0,
     converged: true,
     loops: [],
@@ -522,7 +526,6 @@ export function solveFlowPipeline(
     edges,
     finalResult.edgeFlows,
     finalResult.inputTemps,
-    finalSettingsOverrides ?? activeOverrides ?? {},
     finalResult.resolvedProducts,
     globalSettings,
     finalResult.results,

@@ -1,3 +1,4 @@
+import { dismissOnBackdropPointerDown } from '../../shared/overlayBackdrop';
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -80,7 +81,10 @@ function SavesOverlayModal() {
   };
 
   return createPortal(
-    <div className={styles['saves-overlay']} onClick={handleClose}>
+    <div
+      className={styles['saves-overlay']}
+      onPointerDown={(event) => dismissOnBackdropPointerDown(event, handleClose)}
+    >
       <div className={styles['saves-modal']} onClick={(e) => e.stopPropagation()}>
         <div className={styles['saves-header']}>
           <div className={styles['saves-title']} id="saves-dialog-title">

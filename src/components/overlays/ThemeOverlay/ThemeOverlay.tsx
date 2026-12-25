@@ -1,3 +1,4 @@
+import { dismissOnBackdropPointerDown } from '../../shared/overlayBackdrop';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Palette, RotateCcw, Undo2, X } from 'lucide-react';
@@ -681,7 +682,12 @@ function ThemeOverlayModal() {
   };
 
   return createPortal(
-    <div className={styles['theme-overlay']} onClick={() => setThemeOverlayOpen(false)}>
+    <div
+      className={styles['theme-overlay']}
+      onPointerDown={(event) =>
+        dismissOnBackdropPointerDown(event, () => setThemeOverlayOpen(false))
+      }
+    >
       <div className={styles['theme-modal']} onClick={(e) => e.stopPropagation()}>
         <div className={styles['theme-header']}>
           <div className={styles['theme-title']}>

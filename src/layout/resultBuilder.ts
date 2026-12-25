@@ -1,4 +1,4 @@
-import { normalizeOrthogonalTurns } from '../utils/canvas/orthogonalEdgeRouting';
+import { normalizeOrthogonalTurns } from '../canvas/geometry/orthogonalEdgeRouting';
 import { snapToGrid } from './constants';
 import { collectLayoutedEdges, getEdgeAnchors } from './materialize';
 import type {

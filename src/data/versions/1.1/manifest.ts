@@ -5,6 +5,7 @@ export const manifest: VersionManifest = {
   id: '1.1',
   label: 'V1.1',
   parent: '1.0',
+  capabilities: { productSpecificHeatCapacity: true },
   deletedSpecialRecipeIds: [],
   structuralRecipeChanges: [
     'r_coal_power_plant_01',

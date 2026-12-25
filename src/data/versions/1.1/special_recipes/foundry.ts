@@ -1,8 +1,7 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { clamp } from '../../../../utils/precision';
 
-export function computeFoundryMultipliers(speedFactor: number, efficiencyFactor: number) {
+function computeFoundryMultipliers(speedFactor: number, efficiencyFactor: number) {
   const speed = clamp(speedFactor, 50, 150);
   const efficiency = clamp(efficiencyFactor, 100, 200);
   const speedPowerMultiplier = Math.max(0.1, 1 + ((speed - 100) / 5) * 0.1);
@@ -15,14 +14,14 @@ export function computeFoundryMultipliers(speedFactor: number, efficiencyFactor:
   };
 }
 
-const baseRecipes: Recipe[] = [
+const baseRecipes: SpecialRecipe['base'][] = [
   {
     id: 'r_foundry_01',
     name: 'Lead Ingot Casting (Raw/Coke)',
     machine_id: 'm_foundry',
     cycle_time: 182,
     power_use: 6000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.05,
     inputs: [
       { product_id: 'p_raw_lead', quantity: 2000, port_ids: ['m_foundry_port_3'] },
@@ -44,7 +43,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_foundry',
     cycle_time: 182,
     power_use: 6000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.05,
     inputs: [
       { product_id: 'p_raw_copper', quantity: 2000, port_ids: ['m_foundry_port_3'] },
@@ -66,7 +65,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_foundry',
     cycle_time: 182,
     power_use: 6000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.05,
     inputs: [
       { product_id: 'p_raw_iron', quantity: 2000, port_ids: ['m_foundry_port_3'] },
@@ -88,7 +87,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_foundry',
     cycle_time: 182,
     power_use: 6000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.05,
     inputs: [
       { product_id: 'p_treated_raw_copper', quantity: 400, port_ids: ['m_foundry_port_3'] },
@@ -110,7 +109,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_foundry',
     cycle_time: 182,
     power_use: 6000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.05,
     inputs: [
       { product_id: 'p_treated_raw_iron', quantity: 400, port_ids: ['m_foundry_port_3'] },
@@ -132,7 +131,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_foundry',
     cycle_time: 182,
     power_use: 6000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.29,
     inputs: [
       { product_id: 'p_raw_lead', quantity: 2000, port_ids: ['m_foundry_port_3'] },
@@ -154,7 +153,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_foundry',
     cycle_time: 182,
     power_use: 6000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.29,
     inputs: [
       { product_id: 'p_raw_copper', quantity: 2000, port_ids: ['m_foundry_port_3'] },
@@ -176,7 +175,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_foundry',
     cycle_time: 182,
     power_use: 6000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.29,
     inputs: [
       { product_id: 'p_raw_iron', quantity: 2000, port_ids: ['m_foundry_port_3'] },
@@ -198,7 +197,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_foundry',
     cycle_time: 182,
     power_use: 6000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.29,
     inputs: [
       { product_id: 'p_treated_raw_copper', quantity: 400, port_ids: ['m_foundry_port_3'] },
@@ -220,7 +219,7 @@ const baseRecipes: Recipe[] = [
     machine_id: 'm_foundry',
     cycle_time: 182,
     power_use: 6000000,
-    power_type: 'HV',
+    power_type: 'HV' as const,
     pollution: 0.29,
     inputs: [
       { product_id: 'p_treated_raw_iron', quantity: 400, port_ids: ['m_foundry_port_3'] },
@@ -238,10 +237,8 @@ const baseRecipes: Recipe[] = [
   },
 ];
 
-export const foundry_recipes: SpecialRecipe[] = baseRecipes.map((base) => ({
-  id: base.id,
-  name: base.name,
-  machine_id: base.machine_id,
+const foundry_recipes: SpecialRecipe[] = baseRecipes.map((base) => ({
+  base,
   settings: {
     speed_factor: {
       type: 'number',
@@ -267,7 +264,8 @@ export const foundry_recipes: SpecialRecipe[] = baseRecipes.map((base) => ({
       efficiency_factor: 200,
     },
   ],
-  compute: (settings) => {
+  compute: (context, resolvedBase) => {
+    const settings = context.settings;
     const speed = (settings.speed_factor as number) ?? 100;
     const efficiency = (settings.efficiency_factor as number) ?? 100;
     const { inputMultiplier, outputMultiplier, totalPowerMultiplier } = computeFoundryMultipliers(
@@ -276,16 +274,19 @@ export const foundry_recipes: SpecialRecipe[] = baseRecipes.map((base) => ({
     );
 
     return {
-      ...base,
-      power_use: base.power_use * totalPowerMultiplier,
-      inputs: base.inputs.map((input) => ({
+      power_use: resolvedBase.power_use * totalPowerMultiplier,
+      inputs: resolvedBase.inputs.map((input) => ({
         ...input,
         quantity: input.quantity * inputMultiplier,
       })),
-      outputs: base.outputs.map((output) => ({
+      outputs: resolvedBase.outputs.map((output) => ({
         ...output,
         quantity: output.quantity * outputMultiplier,
       })),
     };
   },
 }));
+
+export { foundry_recipes };
+
+export { computeFoundryMultipliers };

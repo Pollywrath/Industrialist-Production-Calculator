@@ -27,6 +27,11 @@ depend on connected flow or temperature can trigger additional passes until the
 settings settle or the pass limit is reached. See
 [`src/solver/solverPipeline.ts`](src/solver/solverPipeline.ts).
 
+Special recipes keep manual temperatures in their settings and receive effective
+inlet temperatures separately. A connected inlet uses its propagated temperature;
+otherwise the recipe uses its manual setting. Thermal bounds guide validation and
+autocomplete, while recipe calculations receive the raw connected temperature.
+
 The Ratio Optimizer keeps the recipes already on the canvas. Its staged solve
 reduces connected-input shortages, then sink excess, then optimizes enabled
 metrics in priority order, and finally minimizes fractional machine counts as
@@ -38,6 +43,11 @@ reports Net Pollution, including reductions.
 The native bundle uses a shared precision policy for solver tolerances and
 whole-machine rounding. For the native model, payload, rebuild process, and
 smoke suite, see [`tools/scip-wasm/README.md`](tools/scip-wasm/README.md).
+
+Linked flows round machine counts using the shared relative integer tolerance.
+Values just above an integer outside that tolerance now round up, even when the
+previous fixed epsilon would have rounded down. Positive fractional counts round
+to at least one machine when a whole count is requested.
 
 ## Run locally
 

@@ -1,6 +1,28 @@
-import type { Recipe } from '../../../../types/data';
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
 import { getMachine } from '../../../lookup';
+
+const r_research_station3_01Base: SpecialRecipe['base'] = {
+  id: 'r_research_station3_01',
+  name: 'Research Station 3',
+  machine_id: 'm_research_station3',
+  cycle_time: 1,
+  power_use: 600000,
+  power_type: 'MV',
+  pollution: 0,
+  inputs: [
+    {
+      product_id: 'any_item',
+      quantity: 0.1,
+      port_ids: ['m_research_station3_port_1', 'm_research_station3_port_2'],
+    },
+    {
+      product_id: 'any_item',
+      quantity: 0.1,
+      port_ids: ['m_research_station3_port_1', 'm_research_station3_port_2'],
+    },
+  ],
+  outputs: [],
+};
 
 const settingDefinitions = {
   has_station_4: {
@@ -23,13 +45,14 @@ const settingDefinitions = {
   },
 };
 
-export const m_research_station3_01: SpecialRecipe = {
-  id: 'r_research_station3_01',
-  name: 'Research Station 3',
-  machine_id: 'm_research_station3',
+const r_research_station3_01: SpecialRecipe = {
+  base: r_research_station3_01Base,
+
   isSellTrash: true,
   settings: settingDefinitions,
-  compute: (settings, _globalSettings, _nodeId, helpers) => {
+  compute: (context) => {
+    const settings = context.settings;
+    const helpers = context.helpers;
     const hasStation4 = (settings.has_station_4 as string) === 'Yes';
     const power = hasStation4 ? 5000000 : 600000;
 
@@ -53,16 +76,12 @@ export const m_research_station3_01: SpecialRecipe = {
       },
     ];
 
-    const recipe: Recipe = {
-      id: 'r_research_station3_01',
+    const recipe = {
       name: hasStation4 ? 'RS3 + RS4' : 'Research Station 3',
-      machine_id: 'm_research_station3',
-      cycle_time: 1,
+
       power_use: power,
-      power_type: 'MV',
-      pollution: 0,
+
       inputs: inputsList,
-      outputs: [],
     };
 
     return recipe;
@@ -89,3 +108,5 @@ export const m_research_station3_01: SpecialRecipe = {
     return station3Area + (hasStation4 ? station4Area : 0);
   },
 };
+
+export { r_research_station3_01 };
