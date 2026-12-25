@@ -154,10 +154,7 @@ export function useFlowSolver(): void {
     function recompute(runToken: number) {
       const { nodes, edges, graphVersion } = useFlowStore.getState();
       const dataDbVersion = useDataStore.getState().dbVersion;
-      const globalSettings = useGlobalSettingsStore.getState().settings as unknown as Record<
-        string,
-        unknown
-      >;
+      const globalSettings = useGlobalSettingsStore.getState().settings;
       if (runToken !== runTokenRef.current) return;
 
       const recipeNodes = nodes.filter(isRecipeNode);

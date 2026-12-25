@@ -2,7 +2,7 @@ import { getAllRecipes, getAllResearches, getMachine, isMachineUnlocked } from '
 import { getBlockedResearchIdsForResearches } from '../data/researchRules';
 import { getDifficultyRulesForVersion } from '../data/versionManifest';
 import type { Machine, Recipe } from '../types/data';
-import type { GlobalSettings } from '../stores/useGlobalSettingsStore';
+import type { GlobalSettings } from '../types/globalSettings';
 
 export function machineUsesBlockedResearch(
   machineId: string,

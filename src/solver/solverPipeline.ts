@@ -6,6 +6,7 @@ import type {
   TemperatureDiagnostics,
 } from '../types/solver';
 import type { Recipe } from '../types/data';
+import type { GlobalSettings } from '../types/globalSettings';
 import { getSpecialRecipe } from '../data/registry';
 import { resolveActiveRecipe } from '../data/lookup';
 import { buildSolverGraph } from './graphBuilder';
@@ -193,7 +194,7 @@ function solveFlowsForPipeline(
   edges: ReactFlowEdge[],
   temperatureOverrides: TemperatureOverrides | undefined,
   includesFlowDependentRecipes: boolean,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): {
   results: FlowResults;
   edgeFlows: Record<string, number>;
@@ -238,7 +239,7 @@ function solveTemperatureCoupledPass(
   edges: ReactFlowEdge[],
   temperatureOverrides: TemperatureOverrides | undefined,
   includesFlowDependentRecipes: boolean,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): TemperatureCoupledPassResult {
   const { results, edgeFlows } = solveFlowsForPipeline(
     nodes,
@@ -267,7 +268,7 @@ function resolveNodeRecipesForFlowState(
   edgeFlows: Record<string, number>,
   inputTemps: Record<string, Record<number, number>>,
   resolvedProducts: Record<string, string>,
-  globalSettings: Record<string, unknown> | undefined,
+  globalSettings: GlobalSettings | undefined,
   results?: FlowResults,
 ): Record<string, Recipe> {
   const resolutionContext = createGraphResolutionContext(nodes, edges);
@@ -355,7 +356,7 @@ export function resolveTemperatureStateForCandidateFlows(
   nodes: ReactFlowNode[],
   edges: ReactFlowEdge[],
   edgeFlows: Record<string, number>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): Pick<
   SolverPipelineResult,
   'edgeTemps' | 'inputTemps' | 'resolvedProducts' | 'nodeRecipes' | 'temperatureDiagnostics'
@@ -408,7 +409,7 @@ export function resolveTemperatureStateForCandidateFlows(
 export function solveFlowPipeline(
   nodes: ReactFlowNode[],
   edges: ReactFlowEdge[],
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): SolverPipelineResult {
   const nodesById = new Map<string, ReactFlowNode>(nodes.map((node) => [node.id, node]));
   const includesFlowDependentRecipes = hasFlowDependentRecipes(nodes);

@@ -1,4 +1,5 @@
 import type { Recipe, Machine, Product, ProductType, Research } from '../types/data';
+import type { GlobalSettings } from '../types/globalSettings';
 import type {
   RecipeComputeHelpers,
   SettingDefinition,
@@ -200,7 +201,7 @@ function normalizeSettings(
   settings: Record<string, unknown>,
   schema: Record<string, SettingDefinition>,
   productMap: Map<string, Product>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
   context: { temperatures?: Record<number, number>; helpers?: RecipeComputeHelpers } = {},
 ): Record<string, unknown> {
   const normalized: Record<string, unknown> = { ...settings };
@@ -414,7 +415,7 @@ export function computeSpecialRecipeWithSettings(
   specialRecipe: SpecialRecipe,
   settings: Record<string, unknown>,
   version: GameVersion,
-  options?: { globalSettings?: Record<string, unknown>; flowRatesResolved?: boolean },
+  options?: { globalSettings?: GlobalSettings; flowRatesResolved?: boolean },
 ): Recipe {
   const globalSettings = {
     ...(options?.globalSettings ?? useGlobalSettingsStore.getState().settings),
@@ -909,7 +910,7 @@ export function resolveActiveRecipe(
   options?: {
     temperatureInputOverrides?: Record<number, number>;
     suppressStoreTemperatureOverrides?: boolean;
-    globalSettings?: Record<string, unknown>;
+    globalSettings?: GlobalSettings;
     gameVersion?: GameVersion;
   },
 ): Recipe | undefined {
@@ -924,9 +925,8 @@ export function resolveActiveRecipe(
 
   const sr = getSpecialRecipe(recipeId, version);
   if (sr) {
-    const globalSettings = {
-      ...((options?.globalSettings as Record<string, unknown> | undefined) ??
-        (useGlobalSettingsStore.getState().settings as unknown as Record<string, unknown>)),
+    const globalSettings: GlobalSettings = {
+      ...(options?.globalSettings ?? useGlobalSettingsStore.getState().settings),
       gameVersion: version,
     };
     const defaultSettings = Object.entries(sr.settings).reduce(

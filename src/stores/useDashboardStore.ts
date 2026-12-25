@@ -125,7 +125,7 @@ export const useDashboardStore = create<DashboardState>((set) => ({
       const optimizationMetrics = getRecipeOptimizationMetrics(
         recipe,
         node.data.settings,
-        globalSettings as unknown as Record<string, unknown>,
+        globalSettings,
         node.id,
       );
 

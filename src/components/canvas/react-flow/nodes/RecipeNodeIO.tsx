@@ -507,10 +507,7 @@ export function RecipeNodeIO({
     );
     if (!hasEdges) return;
 
-    const globalSettings = useGlobalSettingsStore.getState().settings as unknown as Record<
-      string,
-      unknown
-    >;
+    const globalSettings = useGlobalSettingsStore.getState().settings;
 
     const q = resolveQuantity(ref, solvedRecipe);
     const linkedFlowStream = getLinkedFlowStreamForPort(

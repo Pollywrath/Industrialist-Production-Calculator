@@ -1,5 +1,6 @@
 import type { ProductType, Recipe } from './data';
 import type { GameVersion } from '../data/gameVersions';
+import type { GlobalSettings } from './globalSettings';
 import type { ResearchInfrastructureStats } from '../utils/researchInfrastructure';
 
 export type SettingType = 'number' | 'select' | 'product';
@@ -10,7 +11,7 @@ export interface BaseSettingDefinition {
   visibleWhen?: (settings: Record<string, unknown>) => boolean;
   dynamicLabel?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     context?: {
       researchInfrastructure: ResearchInfrastructureStats;
       temperatures: Record<number, number>;
@@ -26,7 +27,7 @@ export interface NumberSettingDefinition extends BaseSettingDefinition {
   max?: number;
   getMax?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     context?: { temperatures: Record<number, number>; helpers: RecipeComputeHelpers },
   ) => number;
   step?: number;
@@ -38,7 +39,7 @@ export interface SelectSettingDefinition extends BaseSettingDefinition {
   options: { label: string; value: unknown }[];
   getOptions?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
   ) => { label: string; value: unknown }[];
 }
 
@@ -54,13 +55,13 @@ export type SettingDefinition =
   | ProductSettingDefinition;
 
 export interface SpecialRecipeAutocompleteContext {
-  globalSettings?: Record<string, unknown>;
+  globalSettings?: GlobalSettings;
   temperatures: Record<number, number>;
   helpers: RecipeComputeHelpers;
 }
 
 export interface SpecialRecipeAutocompleteSizingContext {
-  globalSettings?: Record<string, unknown>;
+  globalSettings?: GlobalSettings;
   temperatures: Record<number, number>;
   helpers: RecipeComputeHelpers;
   requiredOutputRates: number[];
@@ -85,7 +86,7 @@ export interface LinkedFlowStreamDefinition {
 }
 
 export interface RecipeComputeHelpers {
-  globalSettings?: Record<string, unknown>;
+  globalSettings?: GlobalSettings;
   resolveProduct: (side: 'input' | 'output', index: number) => string;
   hasConnection: (side: 'input' | 'output', index: number) => boolean;
   getFlowRate?: (side: 'input' | 'output', index: number) => number;
@@ -189,32 +190,32 @@ export interface SpecialRecipe {
   ) => SpecialRecipeOverrides;
   computeMachineCost?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
   ) => number;
   computeMachineCostIndependentOfMachineCount?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
   ) => number;
   computeModelCount?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
   ) => number;
   computeModelCountIndependentOfMachineCount?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
   ) => number;
   computeMachineSpace?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
   ) => number;
   computeMachineSpaceIndependentOfMachineCount?: (
     settings: Record<string, unknown>,
-    globalSettings?: Record<string, unknown>,
+    globalSettings?: GlobalSettings,
     nodeId?: string,
   ) => number;
 }

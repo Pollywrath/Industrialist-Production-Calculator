@@ -1,3 +1,4 @@
+import type { GlobalSettings } from '../types/globalSettings';
 import type {
   ReactFlowNode,
   ReactFlowEdge,
@@ -93,7 +94,7 @@ function hasFiniteState(state: NodeTemperatureState): boolean {
 function getTemperatureInputLimitViolations(
   nodes: ReactFlowNode[],
   inputTemps: Record<string, Record<number, number>>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
   getHelpers?: (nodeId: string) => RecipeComputeHelpers,
   baseRecipes?: Record<string, Recipe | undefined>,
 ): TemperatureInputLimitViolation[] {
@@ -172,7 +173,7 @@ export function propagateTemperatures(
   nodes: ReactFlowNode[],
   edges: ReactFlowEdge[],
   edgeFlows: Record<string, number>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): TemperaturePropagationResult {
   const resolutionContext = createGraphResolutionContext(nodes, edges);
   const nodeById = new Map(nodes.map((node) => [node.id, node]));

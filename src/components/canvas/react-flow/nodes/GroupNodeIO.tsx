@@ -369,10 +369,7 @@ export function GroupNodeIO({
     );
     if (!hasEdges) return;
 
-    const globalSettings = useGlobalSettingsStore.getState().settings as unknown as Record<
-      string,
-      unknown
-    >;
+    const globalSettings = useGlobalSettingsStore.getState().settings;
     const list = parsed.side === 'input' ? recipe.inputs : recipe.outputs;
     const entry = list[parsed.index];
     if (!entry) return;

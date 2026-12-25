@@ -39,7 +39,8 @@ import {
   constrainMachineCount,
   sanitizeMachineCountConstraint,
 } from '../utils/machineCountConstraint';
-import { useGlobalSettingsStore, type GlobalSettings } from '../stores/useGlobalSettingsStore';
+import { useGlobalSettingsStore } from '../stores/useGlobalSettingsStore';
+import type { GlobalSettings } from '../types/globalSettings';
 import { solveFlowPipeline } from './solverPipeline';
 import {
   buildRatioOptimizerPayload,
@@ -737,11 +738,11 @@ function createAutocompleteContext(
     hasConnection: () => false,
   };
   return {
-    globalSettings: globalSettings as unknown as Record<string, unknown>,
+    globalSettings: globalSettings,
     temperatures,
     helpers: {
       ...recipeHelpers,
-      globalSettings: globalSettings as unknown as Record<string, unknown>,
+      globalSettings: globalSettings,
     },
   };
 }
@@ -1079,7 +1080,7 @@ function refreshSelectedCandidateRecipes(
     const currentSettings = candidate.node.data.settings ?? {};
     const baseSettings = candidate.autocompleteBaseSettings ?? currentSettings;
     const sizingResult = specialRecipe.sizeAutocompleteSettings(baseSettings, {
-      globalSettings: globalSettings as unknown as Record<string, unknown>,
+      globalSettings: globalSettings,
       temperatures:
         candidate.inputTemperatures ?? getManualInputTemperatures(specialRecipe, baseSettings),
       helpers: createAutocompleteContext(
@@ -1180,7 +1181,7 @@ function refreshSelectedCandidateRecipes(
   const snapshot = solveFlowPipeline(
     selectedCandidates.map((candidate) => candidate.node),
     activeEdges,
-    globalSettings as unknown as Record<string, unknown>,
+    globalSettings,
   );
 
   const resolvedRecipeChanges: AutocompletePassDebugInfo['resolvedRecipeChanges'] = [];
@@ -1314,7 +1315,7 @@ function buildRecipeDescriptorCatalog(globalSettings: GlobalSettings): RecipeDes
     const seen = new Set<string>();
     for (const settings of variants) {
       const recipe = resolveActiveRecipe(source.recipeId, settings, undefined, undefined, {
-        globalSettings: globalSettings as unknown as Record<string, unknown>,
+        globalSettings,
         suppressStoreTemperatureOverrides: true,
         gameVersion: globalSettings.gameVersion,
       });
@@ -1388,7 +1389,7 @@ function bindLinkedWildcardDescriptor(
       },
     },
     {
-      globalSettings: globalSettings as unknown as Record<string, unknown>,
+      globalSettings,
       suppressStoreTemperatureOverrides: true,
       temperatureInputOverrides: { [inputIndex]: inputTemperature },
       gameVersion: globalSettings.gameVersion,
@@ -1461,11 +1462,7 @@ function buildInitialModel(
   existingEdges: Edge[],
   globalSettings: GlobalSettings,
 ): AutocompleteModel {
-  const currentSnapshot = solveFlowPipeline(
-    existingNodes,
-    existingEdges,
-    globalSettings as unknown as Record<string, unknown>,
-  );
+  const currentSnapshot = solveFlowPipeline(existingNodes, existingEdges, globalSettings);
   const descriptorCatalog = buildRecipeDescriptorCatalog(globalSettings);
 
   let candidates: AutocompleteCandidate[] = [];
@@ -1870,7 +1867,7 @@ function addFallbackCandidate(
     ...(product.type === 'Fluid' ? { temperature } : {}),
   };
   const recipe = resolveActiveRecipe(recipeId, settings, undefined, undefined, {
-    globalSettings: globalSettings as unknown as Record<string, unknown>,
+    globalSettings,
     suppressStoreTemperatureOverrides: true,
     gameVersion: globalSettings.gameVersion,
   });
@@ -1959,7 +1956,7 @@ function getCandidateTemperatures(candidate: AutocompleteCandidate): Record<numb
 function getCandidateThermalHelpers(candidate: AutocompleteCandidate): RecipeComputeHelpers {
   const globalSettings = useGlobalSettingsStore.getState().settings;
   return {
-    globalSettings: globalSettings as unknown as Record<string, unknown>,
+    globalSettings: globalSettings,
     resolveProduct: (side, index) =>
       side === 'input'
         ? (candidate.recipe.inputs[index]?.product_id ?? '')
@@ -2084,10 +2081,7 @@ function isDynamicOutputTemperatureCompatible(
       combinationsChecked += 1;
       if (combinationsChecked > 64) return;
       const resolved = resolveActiveRecipe(recipeId, settings, undefined, undefined, {
-        globalSettings: useGlobalSettingsStore.getState().settings as unknown as Record<
-          string,
-          unknown
-        >,
+        globalSettings: useGlobalSettingsStore.getState().settings,
         temperatureInputOverrides: overrides,
         gameVersion,
       });
@@ -2434,11 +2428,7 @@ function materializePlan(
   const recipeEdges = nextEdges.filter(
     (edge) => recipeNodeIds.has(edge.source) && recipeNodeIds.has(edge.target),
   );
-  const verification = solveFlowPipeline(
-    recipeNodes,
-    recipeEdges,
-    globalSettings as unknown as Record<string, unknown>,
-  );
+  const verification = solveFlowPipeline(recipeNodes, recipeEdges, globalSettings);
   if (!verification.temperatureDiagnostics.converged) {
     return { error: 'Temperature and recipe settings did not settle during graph verification.' };
   }
@@ -2713,11 +2703,7 @@ async function refineAutocompletePlanWithRoundedCounts(
       solver: 'native',
     });
 
-    const inputSnapshot = solveFlowPipeline(
-      workingNodes,
-      plan.edges,
-      globalSettings as unknown as Record<string, unknown>,
-    );
+    const inputSnapshot = solveFlowPipeline(workingNodes, plan.edges, globalSettings);
     if (!inputSnapshot.temperatureDiagnostics.converged) {
       return fallback(
         'Rounded-count refinement could not resolve the generated recipes; the continuous autocomplete plan was kept.',
@@ -2764,11 +2750,7 @@ async function refineAutocompletePlanWithRoundedCounts(
       },
     }));
 
-    const outputSnapshot = solveFlowPipeline(
-      workingNodes,
-      plan.edges,
-      globalSettings as unknown as Record<string, unknown>,
-    );
+    const outputSnapshot = solveFlowPipeline(workingNodes, plan.edges, globalSettings);
     if (!outputSnapshot.temperatureDiagnostics.converged) {
       lastWarning =
         'Rounded-count refinement did not settle recipe temperatures; checking again with the updated counts.';
