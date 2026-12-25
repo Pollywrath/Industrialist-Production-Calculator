@@ -47,7 +47,7 @@ const r_air_separation_unit_01: SpecialRecipe = {
   settings: {},
   compute: (context) => {
     const globalSettings = context.helpers.globalSettings;
-    const pollution = (globalSettings?.global_pollution as number) ?? 10;
+    const pollution = globalSettings?.global_pollution ?? 10;
     const residueQuantity = clamp(pollution / 10, 1, 20);
 
     const recipe = {

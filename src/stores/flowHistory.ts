@@ -1,5 +1,5 @@
 import type { Edge, Node } from '@xyflow/react';
-import type { GlobalSettings } from './useGlobalSettingsStore';
+import type { GlobalSettings } from '../types/globalSettings';
 
 export interface PositionSnapshot {
   x: number;

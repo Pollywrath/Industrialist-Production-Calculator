@@ -1,4 +1,5 @@
 import type { Recipe } from '../types/data';
+import type { GlobalSettings } from '../types/globalSettings';
 import type { RecipeNodeType } from '../types/nodes';
 
 export interface PixiRecipeResolutionHelpers {
@@ -18,7 +19,7 @@ interface RecipeDependency {
 
 interface CacheEntry {
   readonly nodeData: RecipeNodeType['data'];
-  readonly globalSettings: Readonly<Record<string, unknown>>;
+  readonly globalSettings: GlobalSettings;
   readonly dataDbVersion: number;
   readonly inputTemperatures?: Readonly<Record<number, number>>;
   readonly dependencies: readonly RecipeDependency[];
@@ -27,7 +28,7 @@ interface CacheEntry {
 
 export interface PixiActiveRecipeCacheInput {
   readonly node: RecipeNodeType;
-  readonly globalSettings: Readonly<Record<string, unknown>>;
+  readonly globalSettings: GlobalSettings;
   readonly dataDbVersion: number;
   readonly inputTemperatures?: Readonly<Record<number, number>>;
   readonly createHelpers: () => PixiRecipeResolutionHelpers;

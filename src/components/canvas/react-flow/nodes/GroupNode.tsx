@@ -110,7 +110,7 @@ export function GroupNode({ id, data, height, width }: NodeProps<GroupNodeType>)
         const metrics = getRecipeOptimizationMetrics(
           recipe,
           node.data.settings,
-          globalSettings as unknown as Record<string, unknown>,
+          globalSettings,
           node.id,
         );
         if (roundedCount > 0 && metrics.hasInfiniteMachineCost) {

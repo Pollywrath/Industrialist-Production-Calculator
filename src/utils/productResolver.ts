@@ -1,5 +1,6 @@
 import type { ReactFlowNode, ReactFlowEdge } from '../types/solver';
 import type { HandleDataType, Recipe } from '../types/data';
+import type { GlobalSettings } from '../types/globalSettings';
 import { getProduct, getRecipe, resolveActiveRecipe } from '../data/lookup';
 import { getRecipeEntryHandleType, productTypeToHandleDataType } from './handleTypes';
 import { parseHandleId, buildHandleId } from './idGenerator';
@@ -84,7 +85,7 @@ export function getHandleConnectionOrder(
 
 interface StructuralRecipeCacheEntry {
   data: ReactFlowNode['data'];
-  globalSettings?: Record<string, unknown>;
+  globalSettings?: GlobalSettings;
   recipe: Recipe | undefined;
 }
 
@@ -96,7 +97,7 @@ const structuralRecipeCache = new WeakMap<
 function getStructuralRecipe(
   nodeId: string,
   nodesMap: Map<string, ReactFlowNode>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): Recipe | undefined {
   const node = nodesMap.get(nodeId);
   if (!node || !isRecipeNode(node)) return undefined;
@@ -147,7 +148,7 @@ function resolveLinkedWildcardProduct(
   nodesMap: Map<string, ReactFlowNode>,
   edgeLookup: EdgeLookupMap,
   cache: Map<string, string>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): string | undefined {
   const start = parseHandleId(startHandleId);
   if (!start) return undefined;
@@ -247,7 +248,7 @@ export function resolveHandleProduct(
   edgesOrLookup: ReactFlowEdge[] | EdgeLookupMap,
   visited: Set<string> = new Set(),
   cache: Map<string, string> = new Map(),
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): string {
   const handleId = buildHandleId(nodeId, side, index);
   if (visited.has(handleId)) {
@@ -389,7 +390,7 @@ export function resolveHandleType(
   nodesMap: Map<string, ReactFlowNode>,
   edgesOrLookup: ReactFlowEdge[] | EdgeLookupMap,
   productCache: Map<string, string> = new Map(),
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): HandleDataType | '' {
   const node = nodesMap.get(nodeId);
   if (!node) return '';
@@ -455,7 +456,7 @@ export function resolveHandleType(
 export function computeResolvedProducts(
   nodesMap: Map<string, ReactFlowNode>,
   edges: ReactFlowEdge[],
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): Record<string, string> {
   const edgeLookup = buildEdgeLookupMap(edges);
   const resolved: Record<string, string> = {};

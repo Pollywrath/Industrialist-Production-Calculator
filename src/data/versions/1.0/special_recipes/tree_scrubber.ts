@@ -57,7 +57,7 @@ const r_tree_scrubber_01: SpecialRecipe = {
   settings: {},
   compute: (context) => {
     const globalSettings = context.helpers.globalSettings;
-    const globalPollution = (globalSettings?.global_pollution as number) ?? 0;
+    const globalPollution = globalSettings?.global_pollution ?? 0;
     const pollution = calculatePollution(globalPollution);
     const residueQuantity = globalPollution <= -1500 ? 0 : 6;
 

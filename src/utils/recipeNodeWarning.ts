@@ -1,7 +1,7 @@
 import { resolveActiveRecipe } from '../data/lookup';
 import type { GameVersion } from '../data/gameVersions';
 import { LEGACY_GAME_VERSION } from '../data/gameVersions';
-import type { GlobalSettings } from '../stores/useGlobalSettingsStore';
+import type { GlobalSettings } from '../types/globalSettings';
 import type { RecipeNodeType } from '../types/nodes';
 import { isMachineUnavailableByDifficulty, machineUsesBlockedResearch } from './recipeAvailability';
 import { requiresManualRecipeNodeVersionUpdate } from './recipeNodeVersion';

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Edge } from '@xyflow/react';
 import type { CanvasNode } from '../types/nodes';
-import type { GlobalSettings } from './useGlobalSettingsStore';
+import type { GlobalSettings } from '../types/globalSettings';
 import { useFlowStore } from './useFlowStore';
 import { useUIStore } from './useUIStore';
 import { useGlobalSettingsStore } from './useGlobalSettingsStore';

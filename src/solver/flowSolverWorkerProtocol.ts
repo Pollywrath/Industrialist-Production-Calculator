@@ -1,4 +1,5 @@
 import type { ReactFlowEdge, ReactFlowNode } from '../types/solver';
+import type { GlobalSettings } from '../types/globalSettings';
 import type { SolverPipelineResult } from './solverPipeline';
 
 export interface FlowSolverWorkerRequest {
@@ -7,7 +8,7 @@ export interface FlowSolverWorkerRequest {
   readonly dataDbVersion: number;
   readonly nodes: ReactFlowNode[];
   readonly edges: ReactFlowEdge[];
-  readonly globalSettings: Record<string, unknown>;
+  readonly globalSettings: GlobalSettings;
 }
 
 export type FlowSolverWorkerResponse =

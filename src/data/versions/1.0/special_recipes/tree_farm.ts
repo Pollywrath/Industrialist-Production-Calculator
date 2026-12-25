@@ -2,6 +2,7 @@ import type {
   SpecialRecipe,
   SpecialRecipeAutocompleteSizingContext,
 } from '../../../../types/specialRecipes';
+import type { GlobalSettings } from '../../../../types/globalSettings';
 import { getMachine } from '../../../lookup';
 import { isGameVersion } from '../../../gameVersions';
 import { ceilMachineCount, roundTo } from '../../../../utils/precision';
@@ -34,14 +35,11 @@ const TREE_OPTIONS = [
   { label: 'Candy Cane Tree', value: CANDY_CANE_TREE_ID },
 ];
 
-function areVariantMachinesEnabled(globalSettings?: Record<string, unknown>): boolean {
+function areVariantMachinesEnabled(globalSettings?: GlobalSettings): boolean {
   return globalSettings?.showVariantLimited === true;
 }
 
-function isMachineOptionAllowed(
-  machineId: string,
-  globalSettings?: Record<string, unknown>,
-): boolean {
+function isMachineOptionAllowed(machineId: string, globalSettings?: GlobalSettings): boolean {
   const requestedVersion = globalSettings?.gameVersion;
   const gameVersion = isGameVersion(requestedVersion) ? requestedVersion : undefined;
   const machine = getMachine(machineId, gameVersion);
@@ -53,10 +51,7 @@ function isMachineOptionAllowed(
   return areVariantMachinesEnabled(globalSettings);
 }
 
-function getControllerOptions(
-  settings: Record<string, unknown>,
-  globalSettings?: Record<string, unknown>,
-) {
+function getControllerOptions(settings: Record<string, unknown>, globalSettings?: GlobalSettings) {
   const selectedControllerId = settings.controller_id;
   return CONTROLLER_OPTIONS.filter(
     (option) =>
@@ -64,10 +59,7 @@ function getControllerOptions(
   );
 }
 
-function getTreeOptions(
-  settings: Record<string, unknown>,
-  globalSettings?: Record<string, unknown>,
-) {
+function getTreeOptions(settings: Record<string, unknown>, globalSettings?: GlobalSettings) {
   const selectedTreeId = settings.tree_id;
   return TREE_OPTIONS.filter(
     (option) =>
@@ -91,23 +83,20 @@ function getSelectedMachineId(
 
 function getControllerId(
   settings: Record<string, unknown>,
-  globalSettings?: Record<string, unknown>,
+  globalSettings?: GlobalSettings,
 ): string {
   const options = getControllerOptions(settings, globalSettings);
   return getSelectedMachineId(settings, 'controller_id', DEFAULT_CONTROLLER_ID, options);
 }
 
-function getTreeId(
-  settings: Record<string, unknown>,
-  globalSettings?: Record<string, unknown>,
-): string {
+function getTreeId(settings: Record<string, unknown>, globalSettings?: GlobalSettings): string {
   const options = getTreeOptions(settings, globalSettings);
   return getSelectedMachineId(settings, 'tree_id', DEFAULT_TREE_ID, options);
 }
 
 function hasIglooWinterBonus(
   _settings: Record<string, unknown>,
-  globalSettings: Record<string, unknown> | undefined,
+  globalSettings: GlobalSettings | undefined,
   controllerId: string,
   treeId: string,
 ): boolean {
@@ -125,7 +114,7 @@ function hasIglooWinterBonus(
 
 function getLogsPerTree(
   settings: Record<string, unknown>,
-  globalSettings: Record<string, unknown> | undefined,
+  globalSettings: GlobalSettings | undefined,
   controllerId: string,
   treeId: string,
 ): number {
@@ -202,7 +191,7 @@ function sizeAutocompleteSettings(
   const requiredOutputRate = context.requiredOutputRates[0];
   if (!Number.isFinite(requiredOutputRate) || requiredOutputRate <= 0) return settings;
 
-  const pollution = (context.globalSettings?.global_pollution as number) ?? 10;
+  const pollution = context.globalSettings?.global_pollution ?? 10;
   const controllerId = getControllerId(settings, context.globalSettings);
   const treeId = getTreeId(settings, context.globalSettings);
   const logsPerTree = getLogsPerTree(settings, context.globalSettings, controllerId, treeId);
@@ -303,7 +292,7 @@ const r_tree_farm_01: SpecialRecipe = {
       step: 1,
       dynamicLabel: (settings, globalSettings) => {
         const treeCount = (settings.tree_count as number) ?? 600;
-        const pollution = (globalSettings?.global_pollution as number) ?? 10;
+        const pollution = globalSettings?.global_pollution ?? 10;
         const controllerId = getControllerId(settings, globalSettings);
         const treeId = getTreeId(settings, globalSettings);
         const logsPerTree = getLogsPerTree(settings, globalSettings, controllerId, treeId);
@@ -328,7 +317,7 @@ const r_tree_farm_01: SpecialRecipe = {
       dynamicLabel: (settings, globalSettings) => {
         const treeCount = (settings.tree_count as number) ?? 600;
         const harvesterCount = (settings.harvester_count as number) ?? 20;
-        const pollution = (globalSettings?.global_pollution as number) ?? 10;
+        const pollution = globalSettings?.global_pollution ?? 10;
         const treeId = getTreeId(settings, globalSettings);
         const minHarvesters = calculateHarvestersNeeded(treeCount, pollution, treeId);
         const harvestRate = harvesterCount / 11;
@@ -375,7 +364,7 @@ const r_tree_farm_01: SpecialRecipe = {
     const treeCount = (settings.tree_count as number) ?? 600;
     const harvesterCount = (settings.harvester_count as number) ?? 20;
     const sprinklerCount = (settings.sprinkler_count as number) ?? 24;
-    const pollution = (globalSettings?.global_pollution as number) ?? 10;
+    const pollution = globalSettings?.global_pollution ?? 10;
     const controllerId = getControllerId(settings, globalSettings);
     const treeId = getTreeId(settings, globalSettings);
 
@@ -442,7 +431,7 @@ const r_tree_farm_01: SpecialRecipe = {
     const harvesterCount = (settings.harvester_count as number) ?? 20;
     const sprinklerCount = (settings.sprinkler_count as number) ?? 24;
     const outputsCount = (settings.outputs_count as number) ?? 8;
-    const pollution = (globalSettings?.global_pollution as number) ?? 10;
+    const pollution = globalSettings?.global_pollution ?? 10;
     const treeId = getTreeId(settings, globalSettings);
 
     const actualHarvestRate = calculateActualHarvestRate(
