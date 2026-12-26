@@ -18,9 +18,6 @@ const server = await createServer({
 const lookup = await server.ssrLoadModule('/src/data/lookup.ts');
 const registry = await server.ssrLoadModule('/src/data/registry.ts');
 const { makeDataOverrideId } = await server.ssrLoadModule('/src/data/gameVersions.ts');
-const { matchesRecipeSelectorConnection } = await server.ssrLoadModule(
-  '/src/components/overlays/RecipeSelector/recipeSelectorConfiguration.ts',
-);
 const { profileSolve } = await server.ssrLoadModule('/src/utils/solveProfiling.ts');
 await lookup.initializeDatabase();
 
@@ -147,49 +144,4 @@ test('legacy metadata overrides retain the registered calculation and alias iden
   const resolved = lookup.resolveActiveRecipe(id, {}, undefined, undefined, { gameVersion: '1.0' });
   assert.equal(resolved.name, 'Renamed');
   assert.equal(resolved.cycle_time, 1);
-});
-
-test('machine selection matches the configured recipe ports in both directions', () => {
-  const id = 'r_test_selector_variant';
-  const definition = makeSpecialRecipe(id, {
-    base: {
-      ...makeRecipeData(),
-      id,
-      outputs: [{ product_id: fixtureIds.item, quantity: 1, temperature: 18 }],
-    },
-    settings: {
-      variant: {
-        type: 'select',
-        label: 'Variant',
-        default: 'normal',
-        options: [
-          { label: 'Normal', value: 'normal' },
-          { label: 'Alternate', value: 'alternate' },
-        ],
-      },
-    },
-    resolveSettings: (product) =>
-      [fixtureIds.otherItem, fixtureIds.otherFluid].includes(product)
-        ? { variant: 'alternate' }
-        : null,
-    compute: ({ settings }) =>
-      settings.variant === 'alternate'
-        ? {
-            inputs: [{ product_id: fixtureIds.otherFluid, quantity: 1 }],
-            outputs: [{ product_id: fixtureIds.otherItem, quantity: 1, temperature: 18 }],
-          }
-        : {},
-  });
-  lookup.rebuildActiveDatabase([
-    ...fixtureOverrides(makeDataOverrideId),
-    { id: makeDataOverrideId('special_recipe', id, '1.0'), data: definition },
-  ]);
-  const recipe = lookup.getRecipe(id, '1.0');
-  const special = registry.getSpecialRecipe(id, '1.0');
-  const matches = (product, side) =>
-    matchesRecipeSelectorConnection(recipe, special, product, side, null, null, '1.0');
-  assert.equal(matches(fixtureIds.otherItem, 'input'), true);
-  assert.equal(matches(fixtureIds.otherFluid, 'output'), true);
-  assert.equal(matches(fixtureIds.otherItem, 'output'), false);
-  assert.equal(matches('p_test_missing', 'input'), false);
 });

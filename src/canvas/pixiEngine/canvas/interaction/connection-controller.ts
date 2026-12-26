@@ -27,6 +27,10 @@ export type ConnectionCommitResult =
   | { readonly status: 'connected' | 'reconnected' | 'unchanged'; readonly edgeId: string }
   | { readonly status: 'invalid' | 'cancelled'; readonly reason?: string };
 
+export function getCompletedConnectionSelection(edgeId: string, reconnecting: boolean) {
+  return reconnecting ? ({ type: 'edge', id: edgeId } as const) : null;
+}
+
 function resolveHostDecision(
   request: ConnectionRequest,
   decision: CanvasActionDecision,

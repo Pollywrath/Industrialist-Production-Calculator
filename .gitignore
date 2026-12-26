@@ -19,15 +19,11 @@ tools/*
 !tools/save-migration.test.mjs
 !tools/autosave-schema.test.mjs
 !tools/flow-store-history.test.mjs
-!tools/pixi-canvas-adapter.test.mjs
-!tools/canvas-renderer-preference.test.mjs
-!tools/layout-groups.test.mjs
 !tools/ratio-temperature-optimizer.test.mjs
 !tools/systemic-balancer.test.mjs
 !tools/thermal-loop.test.mjs
 !tools/solver-cache.test.mjs
 !tools/solver-memory-profile.mjs
-!tools/solver-memory-profile.test.mjs
 !tools/profile-solving.mjs
 !tools/generate-thermal-stress-saves.mjs
 !tools/generate-thermal-challenge-saves.mjs

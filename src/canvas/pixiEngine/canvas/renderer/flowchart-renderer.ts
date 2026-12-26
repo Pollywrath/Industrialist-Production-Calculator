@@ -139,7 +139,10 @@ import {
   getPortHitRadius,
   type PortHitTarget,
 } from '../interaction/port-hit-testing';
-import { createConnectionController } from '../interaction/connection-controller';
+import {
+  createConnectionController,
+  getCompletedConnectionSelection,
+} from '../interaction/connection-controller';
 import type { CanvasActionHandler } from '../interaction/action-proposal';
 import {
   resolveCanvasInteractionConfig,
@@ -3142,16 +3145,16 @@ export function createFlowchartRenderer(
     const source = resolveConnectionEndpoint(node, portId);
     if (!source) return;
     const outcome = connectionController.start(source, pointer);
-    if (outcome.status === 'connected') {
+    if (outcome.status === 'connected' || outcome.status === 'unchanged') {
       connectionMarker.clear();
-      setSelection({ type: 'edge', id: outcome.edgeId });
+      setSelection(getCompletedConnectionSelection(outcome.edgeId, false));
       semanticEvents.onConnectionFinish?.({ status: 'connected', edgeId: outcome.edgeId });
       setCanvasCursor('');
       invalidate();
       return;
-    } else if (outcome.status === 'invalid') {
+    } else if (outcome.status === 'invalid' || outcome.status === 'cancelled') {
       connectionMarker.clear();
-      semanticEvents.onConnectionFinish?.({ status: 'invalid', reason: outcome.reason });
+      semanticEvents.onConnectionFinish?.({ status: outcome.status, reason: outcome.reason });
       setCanvasCursor('');
       invalidate();
       return;
@@ -3208,6 +3211,7 @@ export function createFlowchartRenderer(
   function finishConnection(event: FederatedPointerEvent, outside = false) {
     const gesture = connectionController.getActive();
     if (!gesture) return;
+    const reconnecting = connectionController.getReconnect() !== null;
     const isOutside =
       outside ||
       event.global.x < 0 ||
@@ -3227,9 +3231,9 @@ export function createFlowchartRenderer(
       result.status === 'reconnected' ||
       result.status === 'unchanged'
     ) {
-      setSelection({ type: 'edge', id: result.edgeId });
+      setSelection(getCompletedConnectionSelection(result.edgeId, reconnecting));
       semanticEvents.onConnectionFinish?.({
-        status: result.status === 'connected' ? 'connected' : 'reconnected',
+        status: reconnecting ? 'reconnected' : 'connected',
         edgeId: result.edgeId,
       });
     } else if (result.status === 'invalid' || result.status === 'cancelled') {

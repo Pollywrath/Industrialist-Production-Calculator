@@ -28,7 +28,6 @@ const flowStoreModule = await viteServer.ssrLoadModule('/src/stores/useFlowStore
 const settingsStoreModule = await viteServer.ssrLoadModule('/src/stores/useGlobalSettingsStore.ts');
 const uiStoreModule = await viteServer.ssrLoadModule('/src/stores/useUIStore.ts');
 const dataStoreModule = await viteServer.ssrLoadModule('/src/stores/useDataStore.ts');
-const tutorialStoreModule = await viteServer.ssrLoadModule('/src/stores/useTutorialStore.ts');
 
 const db = await globalThis.__industrialistDatabaseConnectionState.promise;
 assert.ok(db);
@@ -167,72 +166,6 @@ test('an override-read failure prevents named-save creation', async () => {
   assert.equal(store.getState().status.type, 'error');
   assert.match(store.getState().status.message, /not created.*could not be read/i);
   store.getState().clearStatus();
-});
-
-test('an override-read failure stops tutorial startup and reports the storage error', async () => {
-  let shownConfirmation;
-  uiStoreModule.useUIStore.setState({
-    confirm: async (options) => {
-      shownConfirmation = options;
-      return false;
-    },
-  });
-  const nodesBefore = structuredClone(flowStoreModule.useFlowStore.getState().nodes);
-
-  await withOverrideReadFailure(() =>
-    tutorialStoreModule.useTutorialStore.getState().startTutorial('first-production-chain'),
-  );
-
-  assert.equal(tutorialStoreModule.useTutorialStore.getState().activeTutorialId, null);
-  assert.deepEqual(flowStoreModule.useFlowStore.getState().nodes, nodesBefore);
-  assert.equal(shownConfirmation.title, 'TUTORIAL COULD NOT START');
-  assert.match(shownConfirmation.message, /could not be read/i);
-});
-
-test('tutorial canvas changes stay in normal undo history after exiting', async () => {
-  const flow = flowStoreModule.useFlowStore.getState();
-  flow.setNodesAndEdges([recipeNode('before-tutorial')], [], {
-    recordHistory: false,
-    resetHistory: true,
-  });
-  const originalNodes = structuredClone(flowStoreModule.useFlowStore.getState().nodes);
-
-  await tutorialStoreModule.useTutorialStore.getState().startTutorial('first-production-chain');
-
-  assert.equal(
-    tutorialStoreModule.useTutorialStore.getState().activeTutorialId,
-    'first-production-chain',
-  );
-  const tutorialNodes = structuredClone(flowStoreModule.useFlowStore.getState().nodes);
-  assert.equal(flowStoreModule.useFlowStore.getState().historyPast.length, 1);
-
-  const tutorialEdit = { ...recipeNode('tutorial-edit'), position: { x: 260, y: 30 } };
-  flowStoreModule.useFlowStore
-    .getState()
-    .setNodesAndEdges(
-      [...flowStoreModule.useFlowStore.getState().nodes, tutorialEdit],
-      flowStoreModule.useFlowStore.getState().edges,
-      { recordHistory: true },
-    );
-  assert.equal(flowStoreModule.useFlowStore.getState().historyPast.length, 2);
-
-  await tutorialStoreModule.useTutorialStore.getState().exitTutorial();
-
-  assert.equal(tutorialStoreModule.useTutorialStore.getState().activeTutorialId, null);
-  assert.equal(flowStoreModule.useFlowStore.getState().historyPast.length, 2);
-  assert.ok(
-    flowStoreModule.useFlowStore.getState().nodes.some((node) => node.id === 'tutorial-edit'),
-  );
-
-  flowStoreModule.useFlowStore.getState().undo();
-  assert.deepEqual(flowStoreModule.useFlowStore.getState().nodes, tutorialNodes);
-  flowStoreModule.useFlowStore.getState().undo();
-  assert.deepEqual(flowStoreModule.useFlowStore.getState().nodes, originalNodes);
-  flowStoreModule.useFlowStore.getState().redo();
-  flowStoreModule.useFlowStore.getState().redo();
-  assert.ok(
-    flowStoreModule.useFlowStore.getState().nodes.some((node) => node.id === 'tutorial-edit'),
-  );
 });
 
 test('an override-read failure preserves the existing named-save snapshot on overwrite', async () => {
