@@ -7,6 +7,7 @@ const PRESSURE_RATIO = 10;
 // TODO: Add a flow setting when data is available for less than 12/s flowrate
 const INPUT_FLOW = 12;
 const OUTPUT_FLOW = 120;
+const MAX_GENERATED_POWER = 30000000;
 
 interface GasProperties {
   minimumTemperature: number;
@@ -43,24 +44,40 @@ function calculateGasProcess(
   heatCapacityRatio: number,
   ratedPower: number,
 ): { temperature: number; power: number; inputFlow: number; outputFlow: number } {
-  const inputKelvin = inputTemperature + KELVIN_OFFSET;
+  // Connected temperatures remain visible as supplied. The gas warms to the
+  // minimum operating temperature before expansion.
+  if (!Number.isFinite(inputTemperature)) {
+    return { temperature: gas.minimumTemperature, power: 0, inputFlow: 0, outputFlow: 0 };
+  }
+  const referenceKelvin = 18 + KELVIN_OFFSET;
+  const referenceChange = referenceKelvin - getExpansionTemperature(referenceKelvin, gas);
+  const maxDrop =
+    (MAX_GENERATED_POWER * referenceChange) / (Math.abs(ratedPower) * heatCapacityRatio);
+  const coolingFraction = 1 - getExpansionTemperature(1, gas);
+  // The outlet floor can limit the drop before the power limit is reached.
+  const maxInputKelvin = Math.max(
+    gas.minimumTemperature + KELVIN_OFFSET + maxDrop,
+    maxDrop / coolingFraction,
+  );
+  const operatingInput = Math.min(
+    Math.max(inputTemperature, gas.minimumTemperature),
+    maxInputKelvin - KELVIN_OFFSET,
+  );
+  const inputKelvin = operatingInput + KELVIN_OFFSET;
   const outputKelvin = inputKelvin > 0 ? getExpansionTemperature(inputKelvin, gas) : 0;
   const outputTemperature = outputKelvin - KELVIN_OFFSET;
-  if (
-    !Number.isFinite(inputTemperature) ||
-    !Number.isFinite(outputTemperature) ||
-    inputTemperature <= gas.minimumTemperature ||
-    outputTemperature <= gas.minimumTemperature
-  ) {
+  if (!Number.isFinite(inputTemperature) || !Number.isFinite(outputTemperature)) {
     return { temperature: gas.minimumTemperature, power: 0, inputFlow: 0, outputFlow: 0 };
   }
 
-  const referenceKelvin = 18 + KELVIN_OFFSET;
-  const referenceChange = referenceKelvin - getExpansionTemperature(referenceKelvin, gas);
-  const change = Math.abs(outputKelvin - inputKelvin);
-  const power = roundTo(ratedPower * heatCapacityRatio * (change / referenceChange), 0);
+  const limitedOutputTemperature = Math.max(gas.minimumTemperature, outputTemperature);
+  const change = Math.abs(limitedOutputTemperature + KELVIN_OFFSET - inputKelvin);
+  const power = Math.max(
+    -MAX_GENERATED_POWER,
+    roundTo(ratedPower * heatCapacityRatio * (change / referenceChange), 0),
+  );
   return {
-    temperature: outputTemperature,
+    temperature: limitedOutputTemperature,
     power,
     inputFlow: INPUT_FLOW,
     outputFlow: OUTPUT_FLOW,
@@ -125,7 +142,7 @@ const expanderBases: Record<string, SpecialRecipe['base']> = {
 
 const thermalInlets = { 0: 'input_temp' };
 const description =
-  'Expands gas at a 10:1 pressure ratio with gas-specific efficiency. Flow is fixed at 12 per machine.';
+  'Expands gas at a 10:1 pressure ratio with gas-specific efficiency. Inlet temperature is limited by the gas minimum and 30,000,000 maximum power generation per machine. Flow is fixed at 12 per machine.';
 
 function createRecipe(id: string, gasName: string): SpecialRecipe {
   const gas = gases[gasName];
@@ -138,11 +155,11 @@ function createRecipe(id: string, gasName: string): SpecialRecipe {
         type: 'number',
         label: 'Input Temperature (°C)',
         default: 18,
-        min: gas.minimumTemperature,
-        max: 5726.85,
+        min: -KELVIN_OFFSET,
       },
     },
-    thermal: { inlets: thermalInlets, requirements: { 0: { min: gas.minimumTemperature } } },
+    // Colder connected gas is assumed to warm up before it is processed.
+    thermal: { inlets: thermalInlets, requirements: { 0: { min: -KELVIN_OFFSET } } },
     compute: ({ temperatures }, original) => {
       const result = calculateGasProcess(
         temperatures[0],

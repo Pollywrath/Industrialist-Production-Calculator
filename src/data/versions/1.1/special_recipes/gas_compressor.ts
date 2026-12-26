@@ -5,28 +5,25 @@ import { roundTo } from '../../../../utils/precision';
 const KELVIN_OFFSET = 273.15;
 const PRESSURE_RATIO = 10;
 const ISENTROPIC_EFFICIENCY = 0.9;
+const MAX_POWER_PER_MACHINE = 2500000;
 const INPUT_FLOW = 30;
 const OUTPUT_FLOW = 3;
 
 interface GasProperties {
-  minimumTemperature: number;
   gamma: number;
   referencePower: number;
 }
 
 const gases: Record<string, GasProperties> = {
   nitrogen: {
-    minimumTemperature: -195,
     gamma: 7 / 5,
     referencePower: 940000,
   },
   hydrogen: {
-    minimumTemperature: -250,
     gamma: 10 / 7,
     referencePower: 980000,
   },
   helium: {
-    minimumTemperature: -268,
     gamma: 5 / 3,
     referencePower: 1100000,
   },
@@ -42,22 +39,23 @@ function calculateGasProcess(
   gas: GasProperties,
   heatCapacityRatio: number,
 ): { temperature: number; power: number; inputFlow: number; outputFlow: number } {
-  const inputKelvin = inputTemperature + KELVIN_OFFSET;
-  const outputKelvin = inputKelvin > 0 ? getCompressionTemperature(inputKelvin, gas) : 0;
+  const referenceKelvin = 18 + KELVIN_OFFSET;
+  // Power is proportional to inlet Kelvin temperature at the fixed pressure ratio.
+  const maxInputKelvin =
+    referenceKelvin * (MAX_POWER_PER_MACHINE / (gas.referencePower * heatCapacityRatio));
+  const inputKelvin = Math.min(Math.max(0, inputTemperature + KELVIN_OFFSET), maxInputKelvin);
+  const outputKelvin = getCompressionTemperature(inputKelvin, gas);
   const outputTemperature = outputKelvin - KELVIN_OFFSET;
-  if (
-    !Number.isFinite(inputTemperature) ||
-    !Number.isFinite(outputTemperature) ||
-    inputTemperature <= gas.minimumTemperature ||
-    outputTemperature <= gas.minimumTemperature
-  ) {
-    return { temperature: gas.minimumTemperature, power: 0, inputFlow: 0, outputFlow: 0 };
+  if (!Number.isFinite(inputTemperature) || !Number.isFinite(outputTemperature)) {
+    return { temperature: 18, power: 0, inputFlow: 0, outputFlow: 0 };
   }
 
-  const referenceKelvin = 18 + KELVIN_OFFSET;
   const referenceChange = getCompressionTemperature(referenceKelvin, gas) - referenceKelvin;
   const change = Math.abs(outputKelvin - inputKelvin);
-  const power = roundTo(gas.referencePower * heatCapacityRatio * (change / referenceChange), 0);
+  const power = Math.min(
+    MAX_POWER_PER_MACHINE,
+    roundTo(gas.referencePower * heatCapacityRatio * (change / referenceChange), 0),
+  );
   return {
     temperature: outputTemperature,
     power: power,
@@ -138,7 +136,7 @@ const compressorBases: Record<string, SpecialRecipe['base']> = {
 
 const thermalInlets = { 0: 'input_temp' };
 const description =
-  'Uses a 10:1 pressure ratio and 90% isentropic efficiency with gas-specific adiabatic indices. Inputs and outputs must exceed the gas temperature limit.';
+  'Uses a 10:1 pressure ratio and 90% isentropic efficiency with gas-specific adiabatic indices. Hot gas is assumed to cool until compression uses at most 2,500,000 power per machine.';
 
 function createRecipe(id: string, gasName: string): SpecialRecipe {
   const gas = gases[gasName];
@@ -151,11 +149,14 @@ function createRecipe(id: string, gasName: string): SpecialRecipe {
         type: 'number',
         label: 'Input Temperature (°C)',
         default: 18,
-        min: gas.minimumTemperature,
-        max: gasName === 'helium' ? 2000 : 5726.85,
+        min: -KELVIN_OFFSET,
       },
     },
-    thermal: { inlets: thermalInlets, requirements: { 0: { min: gas.minimumTemperature } } },
+    // Hot connected gas is assumed to cool to the power limit before processing.
+    thermal: {
+      inlets: thermalInlets,
+      requirements: { 0: { min: -KELVIN_OFFSET, max: Number.MAX_VALUE } },
+    },
     compute: ({ temperatures }, original) => {
       const result = calculateGasProcess(
         temperatures[0],
