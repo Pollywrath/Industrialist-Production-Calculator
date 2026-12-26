@@ -406,14 +406,14 @@ const r_boiler_01: SpecialRecipe = {
           {
             product_id: coolantFluid,
             quantity: 3,
-            temperature: Math.max(18, roundTo(coolantOutTemp, 2)),
+            temperature: Math.max(18, coolantOutTemp),
             product_link_id: 'coolant',
             port_ids: ['m_boiler_port_3'],
           },
           {
             product_id: 'p_steam',
             quantity: steamQty,
-            temperature: Math.max(18, roundTo(steamOutTemp, 2)),
+            temperature: Math.max(18, steamOutTemp),
             port_ids: ['m_boiler_port_1'],
           },
         ],
@@ -442,7 +442,7 @@ const r_boiler_01: SpecialRecipe = {
           {
             product_id: 'p_steam',
             quantity: steamQty,
-            temperature: Math.max(18, roundTo(steamOutTemp, 2)),
+            temperature: Math.max(18, steamOutTemp),
             port_ids: ['m_boiler_port_1'],
           },
         ],

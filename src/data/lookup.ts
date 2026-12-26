@@ -916,9 +916,10 @@ export function resolveActiveRecipe(
     gameVersion?: GameVersion;
   },
 ): Recipe | undefined {
-  const candidateNode = nodeId
-    ? useFlowStore.getState().nodes.find((node) => node.id === nodeId)
-    : undefined;
+  const candidateNode =
+    nodeId && (!options?.gameVersion || !helpers)
+      ? useFlowStore.getState().nodes.find((node) => node.id === nodeId)
+      : undefined;
   const nodeVersion = isRecipeNode(candidateNode) ? candidateNode.data.gameVersion : undefined;
   const version = options?.gameVersion ?? nodeVersion ?? activeGameVersion();
   const database = getVersionDatabase(version);

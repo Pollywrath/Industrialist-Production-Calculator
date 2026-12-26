@@ -450,7 +450,7 @@ test('temperature propagation converges a damped thermal loop and reports its me
   assert.ok(Math.abs(result.edgeTemps[edge.id] - 100) < 1e-5);
 });
 
-test('temperature damping stabilizes a loop that would otherwise oscillate', () => {
+test('temperature solver settles a loop that would otherwise oscillate', () => {
   installOscillatingTemperatureRecipe();
   const node = recipeNode('oscillating-loop', fixtureIds.thermal);
   const edge = {
@@ -464,7 +464,6 @@ test('temperature damping stabilizes a loop that would otherwise oscillate', () 
 
   assert.equal(result.converged, true);
   assert.equal(result.loops[0].converged, true);
-  assert.equal(result.loops[0].damping, 0.5);
   assert.ok(Math.abs(result.edgeTemps[edge.id] - 100) < 1e-5);
 });
 
@@ -567,7 +566,7 @@ test('temperature propagation safely handles prototype-named graph IDs', () => {
   assert.equal(Object.getPrototypeOf(result.temperatureOverrides), null);
 });
 
-test('temperature propagation reports the iteration cap for a nonconvergent special recipe', () => {
+test('temperature propagation stops early on a runaway special recipe', () => {
   const recipeId = fixtureIds.thermal;
   installDriftingTemperatureRecipe();
 
@@ -582,10 +581,10 @@ test('temperature propagation reports the iteration cap for a nonconvergent spec
   const result = propagator.propagateTemperatures([node], [edge], { [edge.id]: 1 }, {});
 
   assert.equal(result.converged, false);
-  assert.equal(result.iterationsRun, propagator.MAX_TEMPERATURE_PROPAGATION_ITERATIONS);
+  assert.ok(result.iterationsRun < 110);
   assert.equal(result.loops.length, 1);
   assert.equal(result.loops[0].converged, false);
-  assert.equal(result.loops[0].reason, 'iteration-limit');
+  assert.equal(result.loops[0].reason, 'diverging');
 });
 
 test('pipeline diagnostics are committed into flow results and stale graph or database versions fail the commit guard', () => {
@@ -603,9 +602,9 @@ test('pipeline diagnostics are committed into flow results and stale graph or da
   const dataDbVersion = 7;
 
   assert.equal(result.temperatureDiagnostics.converged, false);
-  assert.equal(result.temperatureDiagnostics.propagation.limitReached, true);
+  assert.equal(result.temperatureDiagnostics.propagation.limitReached, false);
   assert.equal(result.temperatureDiagnostics.propagation.loops.length, 1);
-  assert.equal(result.temperatureDiagnostics.propagation.loops[0].reason, 'iteration-limit');
+  assert.equal(result.temperatureDiagnostics.propagation.loops[0].reason, 'diverging');
   assert.equal(result.temperatureDiagnostics.coupling.converged, true);
   assert.equal(result.temperatureDiagnostics.coupling.limitReached, false);
 
@@ -648,8 +647,8 @@ test('pipeline diagnostics are committed into flow results and stale graph or da
   const committed = resultStore.useFlowResultStore.getState();
   assert.deepEqual(committed.temperatureDiagnostics, result.temperatureDiagnostics);
   assert.equal(committed.temperatureDiagnostics.propagation.converged, false);
-  assert.equal(committed.temperatureDiagnostics.propagation.limitReached, true);
-  assert.equal(committed.temperatureDiagnostics.propagation.loops[0].reason, 'iteration-limit');
+  assert.equal(committed.temperatureDiagnostics.propagation.limitReached, false);
+  assert.equal(committed.temperatureDiagnostics.propagation.loops[0].reason, 'diverging');
   assert.equal(committed.graphVersion, graphVersion);
   assert.equal(committed.dataDbVersion, dataDbVersion);
   assert.equal(
@@ -681,7 +680,7 @@ test('pipeline diagnostics are committed into flow results and stale graph or da
   );
 });
 
-test('temperature coupling reports its pass limit and version-current diagnostics remain nonconverged', () => {
+test('temperature coupling stops at the first repeated state and version-current diagnostics remain nonconverged', () => {
   const recipeId = fixtureIds.thermal;
   installAlternatingTemperatureCouplingRecipe();
   const nodes = [
@@ -720,8 +719,8 @@ test('temperature coupling reports its pass limit and version-current diagnostic
       switchRecipe: result.nodeRecipes['coupled-switch'],
     }),
   );
-  assert.equal(diagnostics.coupling.passesRun, diagnostics.coupling.passLimit);
-  assert.equal(diagnostics.coupling.limitReached, true);
+  assert.ok(diagnostics.coupling.passesRun < diagnostics.coupling.passLimit);
+  assert.equal(diagnostics.coupling.limitReached, false);
   assert.equal(diagnostics.converged, false);
 
   assert.equal(
@@ -738,7 +737,7 @@ test('temperature coupling reports its pass limit and version-current diagnostic
   assert.equal(committed.graphVersion, graphVersion);
   assert.equal(committed.dataDbVersion, dataDbVersion);
   assert.equal(committed.temperatureDiagnostics.coupling.converged, false);
-  assert.equal(committed.temperatureDiagnostics.coupling.passesRun, diagnostics.coupling.passLimit);
+  assert.equal(committed.temperatureDiagnostics.coupling.passesRun, diagnostics.coupling.passesRun);
   assert.equal(
     flowSolverHook.commitFlowSolverResultIfCurrent(
       result,

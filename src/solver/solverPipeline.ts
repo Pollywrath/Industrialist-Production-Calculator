@@ -45,6 +45,7 @@ interface TemperatureCoupledPassResult extends Omit<
 > {
   propagation: ReturnType<typeof propagateTemperatures>;
   temperatureOverrides: TemperatureOverrides;
+  graphNodes: SolverGraph['nodes'];
 }
 
 function areTemperaturesEquivalent(a: unknown, b: unknown): boolean {
@@ -198,6 +199,7 @@ function solveFlowsForPipeline(
 ): {
   results: FlowResults;
   edgeFlows: Record<string, number>;
+  graphNodes: SolverGraph['nodes'];
 } {
   const initialGraph = buildSolverGraph(
     nodes,
@@ -213,7 +215,7 @@ function solveFlowsForPipeline(
   };
 
   if (!includesFlowDependentRecipes) {
-    return firstPass;
+    return { ...firstPass, graphNodes: initialGraph.nodes };
   }
 
   const correctedGraph = buildSolverGraph(
@@ -224,13 +226,14 @@ function solveFlowsForPipeline(
     globalSettings,
   );
   if (areGraphNodesEquivalent(initialGraph.nodes, correctedGraph.nodes)) {
-    return firstPass;
+    return { ...firstPass, graphNodes: initialGraph.nodes };
   }
 
   const correctedResult = calculateFlows(correctedGraph, true);
   return {
     ...correctedResult,
     edgeFlows: normalizeEdgeFlows(correctedResult.edgeFlows),
+    graphNodes: correctedGraph.nodes,
   };
 }
 
@@ -241,7 +244,7 @@ function solveTemperatureCoupledPass(
   includesFlowDependentRecipes: boolean,
   globalSettings?: GlobalSettings,
 ): TemperatureCoupledPassResult {
-  const { results, edgeFlows } = solveFlowsForPipeline(
+  const { results, edgeFlows, graphNodes } = solveFlowsForPipeline(
     nodes,
     edges,
     temperatureOverrides,
@@ -259,6 +262,7 @@ function solveTemperatureCoupledPass(
     nodeRecipes: {},
     propagation,
     temperatureOverrides: propagation.temperatureOverrides,
+    graphNodes,
   };
 }
 
@@ -423,14 +427,32 @@ export function solveFlowPipeline(
     nodeRecipes: {},
     temperatureDiagnostics: createEmptyTemperatureDiagnostics(),
   };
-  let needsFinalResync = false;
   let temperatureCouplingConverged = false;
   let temperaturePropagation: ReturnType<typeof propagateTemperatures> | undefined;
-  let temperaturePropagationPassesRun = 0;
   let totalTemperatureIterationsRun = 0;
   let temperatureCouplingPassesRun = 0;
+  const history: {
+    overrides: TemperatureOverrides | undefined;
+    pass: TemperatureCoupledPassResult;
+  }[] = [];
 
-  for (let pass = 0; pass < MAX_TEMPERATURE_COUPLED_PASSES; pass++) {
+  const acceptPass = (pass: TemperatureCoupledPassResult) => {
+    const { results, edgeFlows, edgeTemps, inputTemps, resolvedProducts, nodeRecipes } = pass;
+    finalResult = {
+      ...finalResult,
+      results,
+      edgeFlows,
+      edgeTemps,
+      inputTemps,
+      resolvedProducts,
+      nodeRecipes,
+    };
+    temperaturePropagation = pass.propagation;
+  };
+  const totalFlow = (pass: TemperatureCoupledPassResult) =>
+    Object.values(pass.edgeFlows).reduce((sum, flow) => sum + flow, 0);
+
+  while (temperatureCouplingPassesRun < MAX_TEMPERATURE_COUPLED_PASSES) {
     temperatureCouplingPassesRun += 1;
     const passResult = solveTemperatureCoupledPass(
       nodes,
@@ -439,53 +461,48 @@ export function solveFlowPipeline(
       includesFlowDependentRecipes,
       globalSettings,
     );
-    const { temperatureOverrides, propagation, ...resultSnapshot } = passResult;
+    acceptPass(passResult);
+    totalTemperatureIterationsRun += passResult.propagation.iterationsRun;
+    history.push({ overrides: activeTemperatureOverrides, pass: passResult });
 
-    finalResult = { ...finalResult, ...resultSnapshot };
-    temperaturePropagation = propagation;
-    temperaturePropagationPassesRun += 1;
-    totalTemperatureIterationsRun += propagation.iterationsRun;
-    needsFinalResync = false;
-
-    const nextOverrides = hasMeaningfulOverrides(nodesById, temperatureOverrides)
-      ? temperatureOverrides
+    const nextOverrides = hasMeaningfulOverrides(nodesById, passResult.temperatureOverrides)
+      ? passResult.temperatureOverrides
       : undefined;
-    if (areOverridesEquivalent(activeTemperatureOverrides, nextOverrides)) {
+
+    // Another pass is only useful if the new temperatures change some port rate or product.
+    if (
+      areOverridesEquivalent(activeTemperatureOverrides, nextOverrides) ||
+      areGraphNodesEquivalent(
+        passResult.graphNodes,
+        buildSolverGraph(
+          nodes,
+          edges,
+          nextOverrides,
+          includesFlowDependentRecipes ? passResult.edgeFlows : undefined,
+          globalSettings,
+        ).nodes,
+      )
+    ) {
       temperatureCouplingConverged = true;
       break;
     }
 
-    activeTemperatureOverrides = nextOverrides;
-    needsFinalResync = pass === MAX_TEMPERATURE_COUPLED_PASSES - 1;
-  }
+    // Returning to an earlier state means flows and temperatures are flip-flopping.
+    const cycleStart = history.findIndex((entry) =>
+      areOverridesEquivalent(entry.overrides, nextOverrides),
+    );
+    if (cycleStart >= 0) {
+      // Deterministically keep the state of the cycle that moves the most material.
+      acceptPass(
+        history
+          .slice(cycleStart)
+          .map((entry) => entry.pass)
+          .reduce((best, pass) => (totalFlow(pass) > totalFlow(best) ? pass : best)),
+      );
+      break;
+    }
 
-  if (needsFinalResync) {
-    const passResult = solveTemperatureCoupledPass(
-      nodes,
-      edges,
-      activeTemperatureOverrides,
-      includesFlowDependentRecipes,
-      globalSettings,
-    );
-    finalResult = {
-      ...finalResult,
-      results: passResult.results,
-      edgeFlows: passResult.edgeFlows,
-      edgeTemps: passResult.edgeTemps,
-      inputTemps: passResult.inputTemps,
-      resolvedProducts: passResult.resolvedProducts,
-      nodeRecipes: passResult.nodeRecipes,
-    };
-    temperaturePropagation = passResult.propagation;
-    temperaturePropagationPassesRun += 1;
-    totalTemperatureIterationsRun += passResult.propagation.iterationsRun;
-    const nextOverrides = hasMeaningfulOverrides(nodesById, passResult.temperatureOverrides)
-      ? passResult.temperatureOverrides
-      : undefined;
-    temperatureCouplingConverged = areOverridesEquivalent(
-      activeTemperatureOverrides,
-      nextOverrides,
-    );
+    activeTemperatureOverrides = nextOverrides;
   }
 
   const propagation = temperaturePropagation ?? {
@@ -503,7 +520,7 @@ export function solveFlowPipeline(
       converged: propagation.converged,
       iterationsRun: propagation.iterationsRun,
       totalIterationsRun: totalTemperatureIterationsRun,
-      passesRun: temperaturePropagationPassesRun,
+      passesRun: temperatureCouplingPassesRun,
       iterationLimit: MAX_TEMPERATURE_PROPAGATION_ITERATIONS,
       limitReached:
         !propagation.converged &&

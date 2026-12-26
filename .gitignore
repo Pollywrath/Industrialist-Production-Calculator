@@ -24,6 +24,7 @@ tools/*
 !tools/layout-groups.test.mjs
 !tools/ratio-temperature-optimizer.test.mjs
 !tools/systemic-balancer.test.mjs
+!tools/thermal-loop.test.mjs
 !tools/synthetic-recipes.mjs
 !tools/optimization-config.test.mjs
 !tools/precision.test.mjs

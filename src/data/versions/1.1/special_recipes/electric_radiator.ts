@@ -5,7 +5,6 @@ import type {
 } from '../../../../types/specialRecipes';
 import { getProduct } from '../../../lookup';
 import { distributeFlowAcrossMachines } from '../../../../utils/linkedFlow';
-import { roundTo } from '../../../../utils/precision';
 
 const AMBIENT_TEMPERATURE = 18;
 const MAX_FLOW_PER_MACHINE = 120;
@@ -79,7 +78,7 @@ function computeRadiatorRecipe(
         ...base.outputs[0],
         product_id: productId,
         quantity: flowRate,
-        temperature: roundTo(outputTemperature, 2),
+        temperature: outputTemperature,
       },
     ],
   };

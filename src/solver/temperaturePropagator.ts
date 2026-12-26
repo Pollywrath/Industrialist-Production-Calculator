@@ -15,13 +15,9 @@ import { resolveActiveRecipe } from '../data/lookup';
 import { getSpecialRecipe } from '../data/registry';
 import { parseHandleId, buildHandleId } from '../utils/idGenerator';
 import { createGraphResolutionContext } from '../utils/graphResolutionContext';
-import {
-  clamp,
-  isPositiveSolverFlow,
-  normalizeSolverRate,
-  TEMPERATURE_CONVERGENCE_TOLERANCE,
-} from '../utils/precision';
+import { isPositiveSolverFlow, normalizeSolverRate } from '../utils/precision';
 import { sumConnectedEdgeFlows } from './flowAggregation';
+import { solveThermalLoop } from './thermalLoopSolver';
 import { getStronglyConnectedComponentsInDependencyOrder } from '../utils/graphTraversal';
 
 export interface TemperaturePropagationResult {
@@ -40,48 +36,9 @@ interface NodeTemperatureState {
 }
 
 export const MAX_TEMPERATURE_PROPAGATION_ITERATIONS = 600;
-const INITIAL_TEMPERATURE_DAMPING = 0.5;
-const MAX_TEMPERATURE_DAMPING = 1;
-const MIN_TEMPERATURE_DAMPING = 0.0625;
 
 function createDictionary<T>(): Record<string, T> {
   return Object.create(null) as Record<string, T>;
-}
-
-function getTemperatureDelta(previous: number, next: number): number {
-  if (!Number.isFinite(previous) || !Number.isFinite(next)) {
-    return previous === next ? 0 : Number.POSITIVE_INFINITY;
-  }
-  return Math.abs(next - previous);
-}
-
-function getStateResidual(previous: NodeTemperatureState, next: NodeTemperatureState): number {
-  let residual = 0;
-  if (previous.outputTemps.length !== next.outputTemps.length) {
-    return Number.POSITIVE_INFINITY;
-  }
-
-  for (let index = 0; index < next.outputTemps.length; index += 1) {
-    residual = Math.max(
-      residual,
-      getTemperatureDelta(previous.outputTemps[index], next.outputTemps[index]),
-    );
-  }
-
-  const previousInputIndexes = Object.keys(previous.inputTemps);
-  const nextInputIndexes = Object.keys(next.inputTemps);
-  if (previousInputIndexes.length !== nextInputIndexes.length) {
-    return Number.POSITIVE_INFINITY;
-  }
-  for (const index of nextInputIndexes) {
-    if (!(index in previous.inputTemps)) return Number.POSITIVE_INFINITY;
-    residual = Math.max(
-      residual,
-      getTemperatureDelta(previous.inputTemps[Number(index)], next.inputTemps[Number(index)]),
-    );
-  }
-
-  return residual;
 }
 
 function hasFiniteState(state: NodeTemperatureState): boolean {
@@ -361,112 +318,49 @@ export function propagateTemperatures(
       continue;
     }
 
-    let damping = INITIAL_TEMPERATURE_DAMPING;
-    let previousResidual = Number.POSITIVE_INFINITY;
-    let previousDeltas = new Map<string, number[]>();
-    let oscillationStreak = 0;
-    let stableProgressStreak = 0;
-    let residualGrowthStreak = 0;
-    let residual = Number.POSITIVE_INFINITY;
-    let loopConverged = false;
-    let reason: ThermalLoopDiagnostic['reason'];
-    let loopIterations = 0;
+    // Visit nodes downstream-first so that one sweep carries heat one full lap.
+    const componentNodeSet = new Set(component.nodeIds);
+    const visited = new Set<string>();
+    const sweepOrder: ReactFlowNode[] = [];
+    const visit = (nodeId: string): void => {
+      visited.add(nodeId);
+      for (const nextId of dependencyGraph.get(nodeId) ?? []) {
+        if (componentNodeSet.has(nextId) && !visited.has(nextId)) visit(nextId);
+      }
+      const node = nodeById.get(nodeId);
+      if (node) sweepOrder.unshift(node);
+    };
+    visit(component.nodeIds[0]);
 
-    for (let iteration = 0; iteration < MAX_TEMPERATURE_PROPAGATION_ITERATIONS; iteration += 1) {
-      loopIterations = iteration + 1;
-      residual = 0;
-      const currentDeltas = new Map<string, number[]>();
-      let isOscillating = false;
+    const readTemperatures = () => sweepOrder.flatMap((node) => nodeOutputTemps[node.id] ?? []);
+    const writeTemperatures = (temperatures: number[]) => {
+      let offset = 0;
+      for (const node of sweepOrder) {
+        const count = nodeOutputTemps[node.id]?.length ?? 0;
+        nodeOutputTemps[node.id] = temperatures.slice(offset, offset + count);
+        offset += count;
+      }
+    };
 
-      for (const node of componentNodes) {
-        const previousState = {
-          inputTemps: inputTemps[node.id] ?? createDictionary<number>(),
-          outputTemps: nodeOutputTemps[node.id] ?? [],
-        };
-        const state = resolveNodeState(node, nodeOutputTemps);
-        if (!hasFiniteState(state)) {
-          allStatesFinite = false;
-          reason = 'non-finite';
-          residual = Number.POSITIVE_INFINITY;
-          break;
+    const solution = solveThermalLoop(
+      readTemperatures(),
+      (temperatures) => {
+        writeTemperatures(temperatures);
+        for (const node of sweepOrder) {
+          const state = resolveNodeState(node, nodeOutputTemps);
+          if (!hasFiniteState(state)) return null;
+          inputTemps[node.id] = state.inputTemps;
+          nodeOutputTemps[node.id] = state.outputTemps;
         }
+        return readTemperatures();
+      },
+      MAX_TEMPERATURE_PROPAGATION_ITERATIONS,
+    );
 
-        residual = Math.max(residual, getStateResidual(previousState, state));
-        const deltas = state.outputTemps.map((temperature, index) => {
-          const previousTemperature = previousState.outputTemps[index];
-          const delta =
-            previousTemperature === undefined
-              ? Number.POSITIVE_INFINITY
-              : temperature - previousTemperature;
-          if (
-            Number.isFinite(delta) &&
-            delta !== 0 &&
-            (previousDeltas.get(node.id)?.[index] ?? 0) * delta < 0
-          ) {
-            isOscillating = true;
-          }
-          return delta;
-        });
-        currentDeltas.set(node.id, deltas);
-
-        const previousOutputTemps = nodeOutputTemps[node.id] ?? [];
-        const nextOutputTemps =
-          previousOutputTemps.length === state.outputTemps.length
-            ? state.outputTemps.map(
-                (temperature, index) =>
-                  previousOutputTemps[index] + damping * (temperature - previousOutputTemps[index]),
-              )
-            : state.outputTemps;
-        inputTemps[node.id] = state.inputTemps;
-        nodeOutputTemps[node.id] = nextOutputTemps;
-      }
-
-      if (reason === 'non-finite') break;
-
-      if (residual <= TEMPERATURE_CONVERGENCE_TOLERANCE) {
-        loopConverged = true;
-        break;
-      }
-
-      const oscillatingWithoutProgress = isOscillating && residual > previousResidual * 0.9;
-      if (oscillatingWithoutProgress) {
-        damping = clamp(damping * 0.5, MIN_TEMPERATURE_DAMPING, MAX_TEMPERATURE_DAMPING);
-        oscillationStreak += 1;
-        stableProgressStreak = 0;
-        residualGrowthStreak = 0;
-      } else {
-        oscillationStreak = 0;
-        const sustainedGrowth =
-          Number.isFinite(previousResidual) &&
-          residual > previousResidual * 1.005 &&
-          !isOscillating;
-        residualGrowthStreak = sustainedGrowth ? residualGrowthStreak + 1 : 0;
-        stableProgressStreak =
-          Number.isFinite(previousResidual) && residual < previousResidual * 0.9
-            ? stableProgressStreak + 1
-            : 0;
-        if (residualGrowthStreak >= 3) {
-          damping = Math.min(MAX_TEMPERATURE_DAMPING, damping * 2);
-          residualGrowthStreak = 0;
-          stableProgressStreak = 0;
-        } else if (stableProgressStreak >= 2) {
-          damping = Math.min(MAX_TEMPERATURE_DAMPING, damping * 1.25);
-          stableProgressStreak = 0;
-        }
-      }
-
-      if (
-        oscillatingWithoutProgress &&
-        damping === MIN_TEMPERATURE_DAMPING &&
-        oscillationStreak >= 8
-      ) {
-        reason = 'oscillation';
-        break;
-      }
-
-      previousDeltas = currentDeltas;
-      previousResidual = residual;
-    }
+    const { residual, iterationsRun: loopIterations } = solution;
+    let loopConverged = solution.converged;
+    let reason = solution.reason;
+    if (reason === 'non-finite') allStatesFinite = false;
 
     const inputLimitViolations = loopConverged
       ? getTemperatureInputLimitViolations(
@@ -482,9 +376,7 @@ export function propagateTemperatures(
       loopConverged = false;
       reason = 'input-temperature-cap-exceeded';
     }
-    if (!loopConverged && !reason) reason = 'iteration-limit';
     iterationsRun = Math.max(iterationsRun, loopIterations);
-    const componentNodeSet = new Set(component.nodeIds);
     const loopEdgeIds = edges
       .filter(
         (edge) =>
@@ -502,7 +394,7 @@ export function propagateTemperatures(
       edgeIds: loopEdgeIds,
       iterationsRun: loopIterations,
       residual,
-      damping,
+      damping: 1,
       converged: loopConverged,
       ...(reason ? { reason } : {}),
     });

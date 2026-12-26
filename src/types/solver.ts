@@ -27,6 +27,7 @@ export interface ThermalLoopDiagnostic {
   reason?:
     | 'iteration-limit'
     | 'oscillation'
+    | 'diverging'
     | 'non-finite'
     | 'inconsistent-final-state'
     | 'input-temperature-cap-exceeded';

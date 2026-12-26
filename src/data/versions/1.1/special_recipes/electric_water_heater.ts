@@ -5,7 +5,6 @@ import type {
   SpecialRecipeOverrides,
 } from '../../../../types/specialRecipes';
 import { getProduct } from '../../../lookup';
-import { roundTo } from '../../../../utils/precision';
 
 const FLOW_RATE = 6;
 const DEFAULT_TARGET_TEMPERATURE = 200;
@@ -42,7 +41,7 @@ function computeHeatedWaterRecipe(
     power_type: mode.powerType,
     outputs: base.outputs.map((output) => ({
       ...output,
-      temperature: roundTo(outputTemperature, 2),
+      temperature: outputTemperature,
     })),
   };
 }
