@@ -1,0 +1,99 @@
+{
+  "id": "save-my3sw3yj-0",
+  "name": "constantly heating",
+  "timestamp": 1798252135435,
+  "data": {
+    "version": 5,
+    "nodes": [
+      {
+        "id": "n-my3sv06y-0",
+        "type": "recipe",
+        "recipeId": "r_gas_cryogenic_plant_04",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "position": {
+          "x": 1406,
+          "y": 494
+        },
+        "settings": {}
+      },
+      {
+        "id": "n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 1482,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 931,
+          "y": 897
+        },
+        "settings": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "e-my3svgya-1",
+        "source": "n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-my3svoea-3",
+        "source": "n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "n-my3svgya-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-my3svrma-4",
+        "source": "n-my3sv06y-0",
+        "sourceIndex": 3,
+        "target": "n-my3sv06y-0",
+        "targetIndex": 1
+      }
+    ],
+    "globalSettings": {
+      "gameVersion": "1.1",
+      "global_pollution": -45,
+      "current_month": "January",
+      "difficulty": "sandbox",
+      "oreNodesEnabled": false,
+      "showVariantLimited": false
+    }
+  }
+}

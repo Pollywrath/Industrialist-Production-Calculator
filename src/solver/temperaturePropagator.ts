@@ -13,12 +13,14 @@ import type {
 } from '../types/specialRecipes';
 import { resolveActiveRecipe } from '../data/lookup';
 import { getSpecialRecipe } from '../data/registry';
-import { parseHandleId, buildHandleId } from '../utils/idGenerator';
+import { buildHandleId } from '../utils/idGenerator';
 import { createGraphResolutionContext } from '../utils/graphResolutionContext';
 import { isPositiveSolverFlow, normalizeSolverRate } from '../utils/precision';
 import { sumConnectedEdgeFlows } from './flowAggregation';
 import { solveThermalLoop } from './thermalLoopSolver';
-import { getStronglyConnectedComponentsInDependencyOrder } from '../utils/graphTraversal';
+import { createSolveContext, sameTemperatureOverrides, type SolveContext } from './solveContext';
+import { countSolveEvent } from '../utils/solveProfiling';
+import { createReferenceThermalStructure } from './referenceThermalStructure';
 
 export interface TemperaturePropagationResult {
   edgeTemps: Record<string, number>;
@@ -131,10 +133,21 @@ export function propagateTemperatures(
   edges: ReactFlowEdge[],
   edgeFlows: Record<string, number>,
   globalSettings?: GlobalSettings,
+  solveContext?: SolveContext,
 ): TemperaturePropagationResult {
-  const resolutionContext = createGraphResolutionContext(nodes, edges);
-  const nodeById = new Map(nodes.map((node) => [node.id, node]));
-  const getHelpers = (nodeId: string) => {
+  const context = solveContext ?? createSolveContext(nodes, edges);
+  const resolutionContext = createGraphResolutionContext(nodes, edges, context.structure);
+  const nodeById = context.structure.nodesMap;
+  const {
+    getIncomingEdges,
+    hasIncomingHandle,
+    dependencyGraph,
+    dependencyEdgeIds,
+    orderedComponents,
+  } = solveContext
+    ? context.getThermalStructure(edgeFlows)
+    : createReferenceThermalStructure(nodes, edges, edgeFlows);
+  function createHelpers(nodeId: string) {
     const baseHelpers = resolutionContext.createHelpers(nodeId);
     return {
       ...baseHelpers,
@@ -145,55 +158,60 @@ export function propagateTemperatures(
         return sumConnectedEdgeFlows(connectedEdges, edgeFlows, true);
       },
     };
+  }
+  const helperCache = new Map<string, ReturnType<typeof createHelpers>>();
+  const getHelpers = (nodeId: string) => {
+    let helpers = helperCache.get(nodeId);
+    if (!helpers) {
+      helpers = createHelpers(nodeId);
+      helperCache.set(nodeId, helpers);
+    }
+    return helpers;
   };
-
-  const inputTemps = createDictionary<Record<number, number>>();
-  const nodeOutputTemps = createDictionary<number[]>();
-  const specialRecipeBaseRecipes = createDictionary<Recipe | undefined>();
-  const incomingEdges = createDictionary<Record<number, ReactFlowEdge[]>>();
-  const connectedTargetHandles = new Set<string>();
-  const dependencyGraph = new Map<string, Set<string>>();
-
-  for (const node of nodes) {
-    inputTemps[node.id] = createDictionary<number>();
-    dependencyGraph.set(node.id, new Set());
-    const recipe = resolveActiveRecipe(
+  const recipeCache = new Map<
+    string,
+    { overrides: Record<number, number> | undefined; recipe: Recipe | undefined }
+  >();
+  const resolveNodeRecipe = (node: ReactFlowNode, overrides?: Record<number, number>) => {
+    const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
+    const key = specialRecipe?.thermal ? overrides : undefined;
+    const canCache = !!solveContext && !!specialRecipe && !!node.data.gameVersion;
+    const cached = recipeCache.get(node.id);
+    if (canCache && cached && sameTemperatureOverrides(cached.overrides, key)) {
+      countSolveEvent('recipeCacheHit');
+      return cached.recipe;
+    }
+    if (canCache) countSolveEvent('recipeCacheMiss');
+    const recipe = (solveContext?.resolveRecipe ?? resolveActiveRecipe)(
       node.data.recipeId,
       node.data.settings,
       node.id,
       getHelpers(node.id),
       {
+        ...(overrides ? { temperatureInputOverrides: overrides } : {}),
         suppressStoreTemperatureOverrides: true,
         globalSettings,
         gameVersion: node.data.gameVersion,
       },
     );
+    if (canCache) {
+      recipeCache.set(node.id, { overrides: key ? { ...key } : undefined, recipe });
+    }
+    return recipe;
+  };
+
+  const inputTemps = createDictionary<Record<number, number>>();
+  const nodeOutputTemps = createDictionary<number[]>();
+  const specialRecipeBaseRecipes = createDictionary<Recipe | undefined>();
+
+  for (const node of nodes) {
+    inputTemps[node.id] = createDictionary<number>();
+    const recipe = resolveNodeRecipe(node);
     nodeOutputTemps[node.id] = recipe?.outputs.map((output) => output.temperature ?? 18) ?? [];
     const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
     if (specialRecipe) {
       specialRecipeBaseRecipes[node.id] = recipe;
     }
-  }
-
-  for (const edge of edges) {
-    if (edge.targetHandle) connectedTargetHandles.add(edge.targetHandle);
-    if (!edge.targetHandle) continue;
-
-    const targetHandle = parseHandleId(edge.targetHandle);
-    if (!targetHandle || targetHandle.side !== 'input') continue;
-    const nodeEdges =
-      incomingEdges[edge.target] ?? (incomingEdges[edge.target] = createDictionary());
-    const inputEdges = nodeEdges[targetHandle.index] ?? (nodeEdges[targetHandle.index] = []);
-    inputEdges.push(edge);
-
-    if (!isPositiveSolverFlow(edgeFlows[edge.id])) continue;
-    const targetNode = nodeById.get(edge.target);
-    const targetRecipe = targetNode
-      ? getSpecialRecipe(targetNode.data.recipeId, targetNode.data.gameVersion)
-      : undefined;
-    if (!targetRecipe?.thermal?.inlets[targetHandle.index]) continue;
-
-    dependencyGraph.get(edge.source)?.add(edge.target);
   }
 
   const resolveConfiguredInputTemp = (node: ReactFlowNode, inputIndex: number): number => {
@@ -206,15 +224,18 @@ export function propagateTemperatures(
     return typeof defaultValue === 'number' ? defaultValue : 18;
   };
 
-  const getEdgeTemperature = (
+  const getSourceTemperature = (
     edge: ReactFlowEdge,
     outputTemperatures: Record<string, number[]>,
-  ): number => {
-    if (!isPositiveSolverFlow(edgeFlows[edge.id]) || !edge.sourceHandle) return 18;
-    const sourceHandle = parseHandleId(edge.sourceHandle);
-    if (!sourceHandle || sourceHandle.side !== 'output') return 18;
-    return outputTemperatures[edge.source]?.[sourceHandle.index] ?? 18;
+  ): number | undefined => {
+    if (!edge.sourceHandle) return undefined;
+    const sourceHandle = context.structure.parsedHandles.get(edge.sourceHandle);
+    if (!sourceHandle || sourceHandle.side !== 'output') return undefined;
+    return outputTemperatures[edge.source]?.[sourceHandle.index];
   };
+
+  const getEdgeTemperature = (edge: ReactFlowEdge, outputTemperatures: Record<string, number[]>) =>
+    getSourceTemperature(edge, outputTemperatures) ?? 18;
 
   const resolveNodeState = (
     node: ReactFlowNode,
@@ -222,28 +243,19 @@ export function propagateTemperatures(
   ): NodeTemperatureState => {
     const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
     const baseRecipe = specialRecipe?.thermal?.inlets
-      ? (specialRecipeBaseRecipes[node.id] ??
-        resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id, getHelpers(node.id), {
-          suppressStoreTemperatureOverrides: true,
-          globalSettings,
-          gameVersion: node.data.gameVersion,
-        }))
-      : resolveActiveRecipe(node.data.recipeId, node.data.settings, node.id, getHelpers(node.id), {
-          suppressStoreTemperatureOverrides: true,
-          globalSettings,
-          gameVersion: node.data.gameVersion,
-        });
+      ? (specialRecipeBaseRecipes[node.id] ?? resolveNodeRecipe(node))
+      : resolveNodeRecipe(node);
     if (!baseRecipe) return { inputTemps: createDictionary<number>(), outputTemps: [] };
 
     const resolvedInputTemps = createDictionary<number>();
     for (let inputIndex = 0; inputIndex < baseRecipe.inputs.length; inputIndex += 1) {
       const handleId = buildHandleId(node.id, 'input', inputIndex);
-      if (!connectedTargetHandles.has(handleId)) {
+      if (!hasIncomingHandle(handleId)) {
         resolvedInputTemps[inputIndex] = resolveConfiguredInputTemp(node, inputIndex);
         continue;
       }
 
-      const connected = incomingEdges[node.id]?.[inputIndex] ?? [];
+      const connected = getIncomingEdges(node.id, inputIndex);
       let totalFlow = 0;
       let weightedTemperature = 0;
       for (const edge of connected) {
@@ -253,9 +265,20 @@ export function propagateTemperatures(
         weightedTemperature += flow * getEdgeTemperature(edge, outputTemperatures);
       }
 
-      resolvedInputTemps[inputIndex] = isPositiveSolverFlow(totalFlow)
-        ? weightedTemperature / totalFlow
-        : resolveConfiguredInputTemp(node, inputIndex);
+      if (isPositiveSolverFlow(totalFlow)) {
+        resolvedInputTemps[inputIndex] = weightedTemperature / totalFlow;
+      } else {
+        const sourceTemperatures = connected
+          .map((edge) => getSourceTemperature(edge, outputTemperatures))
+          .filter(
+            (temperature): temperature is number =>
+              temperature !== undefined && Number.isFinite(temperature),
+          );
+        resolvedInputTemps[inputIndex] = sourceTemperatures.length
+          ? sourceTemperatures.reduce((sum, temperature) => sum + temperature, 0) /
+            sourceTemperatures.length
+          : resolveConfiguredInputTemp(node, inputIndex);
+      }
     }
 
     if (!specialRecipe) {
@@ -265,18 +288,7 @@ export function propagateTemperatures(
       };
     }
 
-    const recipe = resolveActiveRecipe(
-      node.data.recipeId,
-      node.data.settings,
-      node.id,
-      getHelpers(node.id),
-      {
-        temperatureInputOverrides: resolvedInputTemps,
-        suppressStoreTemperatureOverrides: true,
-        globalSettings,
-        gameVersion: node.data.gameVersion,
-      },
-    );
+    const recipe = resolveNodeRecipe(node, resolvedInputTemps);
     return {
       inputTemps: resolvedInputTemps,
       outputTemps: recipe?.outputs.map((output) => output.temperature ?? 18) ?? [],
@@ -287,7 +299,6 @@ export function propagateTemperatures(
     inputTemps[node.id] = resolveNodeState(node, nodeOutputTemps).inputTemps;
   }
 
-  const orderedComponents = getStronglyConnectedComponentsInDependencyOrder(dependencyGraph);
   const loops: ThermalLoopDiagnostic[] = [];
   const temperatureInputLimitViolations: TemperatureInputLimitViolation[] = [];
   let iterationsRun = 0;
@@ -318,7 +329,6 @@ export function propagateTemperatures(
       continue;
     }
 
-    // Visit nodes downstream-first so that one sweep carries heat one full lap.
     const componentNodeSet = new Set(component.nodeIds);
     const visited = new Set<string>();
     const sweepOrder: ReactFlowNode[] = [];
@@ -380,10 +390,9 @@ export function propagateTemperatures(
     const loopEdgeIds = edges
       .filter(
         (edge) =>
-          isPositiveSolverFlow(edgeFlows[edge.id]) &&
           componentNodeSet.has(edge.source) &&
           componentNodeSet.has(edge.target) &&
-          dependencyGraph.get(edge.source)?.has(edge.target),
+          dependencyEdgeIds.has(edge.id),
       )
       .map((edge) => edge.id)
       .sort((a, b) => a.localeCompare(b));
@@ -416,7 +425,7 @@ export function propagateTemperatures(
       const inputIndex = Number(inputIndexString);
       const handleId = buildHandleId(node.id, 'input', inputIndex);
       const temperature = inputTemps[node.id]?.[inputIndex];
-      if (connectedTargetHandles.has(handleId) && temperature !== undefined) {
+      if (hasIncomingHandle(handleId) && temperature !== undefined) {
         nodeOverrides[inputIndex] = temperature;
         hasOverride = true;
       }

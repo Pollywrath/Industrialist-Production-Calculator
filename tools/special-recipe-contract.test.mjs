@@ -21,11 +21,43 @@ const { makeDataOverrideId } = await server.ssrLoadModule('/src/data/gameVersion
 const { matchesRecipeSelectorConnection } = await server.ssrLoadModule(
   '/src/components/overlays/RecipeSelector/recipeSelectorConfiguration.ts',
 );
+const { profileSolve } = await server.ssrLoadModule('/src/utils/solveProfiling.ts');
 await lookup.initializeDatabase();
 
 after(async () => {
   lookup.rebuildActiveDatabase([]);
   await server.close();
+});
+
+test('special recipe metadata follows definition rebuilds and results remain independent', () => {
+  const id = 'r_test_metadata_rebuild';
+  const row = (factor, inlet) => ({
+    id: makeDataOverrideId('special_recipe', id, '1.0'),
+    data: makeSpecialRecipe(id, {
+      settings: {
+        factor: { type: 'number', label: 'Factor', default: factor },
+        [inlet]: { type: 'number', label: 'Inlet', default: 25 },
+      },
+      thermal: { inlets: { 0: inlet } },
+      compute: ({ settings, temperatures }) => ({
+        outputs: [
+          { product_id: fixtureIds.fluid, quantity: settings.factor, temperature: temperatures[0] },
+        ],
+      }),
+    }),
+  });
+  const resolve = () =>
+    lookup.resolveActiveRecipe(id, {}, undefined, undefined, { gameVersion: '1.0' });
+  lookup.rebuildActiveDatabase([...fixtureOverrides(makeDataOverrideId), row(2, 'first')]);
+  const { result, stages } = profileSolve(resolve);
+  assert.equal(stages['specialCompute:1.0:' + id].calls, 1);
+  assert.equal(stages.specialNormalization.calls, 1);
+  assert.equal(stages.specialResultConstruction.calls, 1);
+  result.outputs[0].quantity = 100;
+  assert.equal(resolve().outputs[0].quantity, 2);
+  lookup.rebuildActiveDatabase([...fixtureOverrides(makeDataOverrideId), row(3, 'second')]);
+  assert.equal(resolve().outputs[0].quantity, 3);
+  assert.equal(resolve().outputs[0].temperature, 25);
 });
 
 test('static definitions and partial overrides resolve without mutating base data', () => {

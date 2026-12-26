@@ -9,11 +9,12 @@ import type { Recipe } from '../types/data';
 import type { GlobalSettings } from '../types/globalSettings';
 import { getSpecialRecipe } from '../data/registry';
 import { resolveActiveRecipe } from '../data/lookup';
-import { buildSolverGraph } from './graphBuilder';
-import { calculateFlows } from './flowSolver';
+import { buildSolverGraph as buildSolverGraphUnprofiled } from './graphBuilder';
+import { calculateFlows as calculateFlowsUnprofiled } from './flowSolver';
+import { measureSolveStage } from '../utils/solveProfiling';
 import {
   MAX_TEMPERATURE_PROPAGATION_ITERATIONS,
-  propagateTemperatures,
+  propagateTemperatures as propagateTemperaturesUnprofiled,
 } from './temperaturePropagator';
 import { computeResolvedProducts } from '../utils/productResolver';
 import { createGraphResolutionContext } from '../utils/graphResolutionContext';
@@ -24,8 +25,16 @@ import {
   TEMPERATURE_NUMERIC_TOLERANCE,
 } from '../utils/precision';
 import { sumConnectedEdgeFlows } from './flowAggregation';
+import { createSolveContext, type SolveContext } from './solveContext';
 
 const MAX_TEMPERATURE_COUPLED_PASSES = 8;
+
+const buildSolverGraph = (...args: Parameters<typeof buildSolverGraphUnprofiled>) =>
+  measureSolveStage('graphBuild', () => buildSolverGraphUnprofiled(...args));
+const calculateFlows = (...args: Parameters<typeof calculateFlowsUnprofiled>) =>
+  measureSolveStage('flowSolve', () => calculateFlowsUnprofiled(...args));
+const propagateTemperatures = (...args: Parameters<typeof propagateTemperaturesUnprofiled>) =>
+  measureSolveStage('temperaturePropagation', () => propagateTemperaturesUnprofiled(...args));
 
 type TemperatureOverrides = Record<string, Record<number, number>>;
 
@@ -196,6 +205,7 @@ function solveFlowsForPipeline(
   temperatureOverrides: TemperatureOverrides | undefined,
   includesFlowDependentRecipes: boolean,
   globalSettings?: GlobalSettings,
+  solveContext?: SolveContext,
 ): {
   results: FlowResults;
   edgeFlows: Record<string, number>;
@@ -207,6 +217,7 @@ function solveFlowsForPipeline(
     temperatureOverrides,
     undefined,
     globalSettings,
+    solveContext,
   );
   const firstPassResult = calculateFlows(initialGraph);
   const firstPass = {
@@ -224,6 +235,7 @@ function solveFlowsForPipeline(
     temperatureOverrides,
     firstPass.edgeFlows,
     globalSettings,
+    solveContext,
   );
   if (areGraphNodesEquivalent(initialGraph.nodes, correctedGraph.nodes)) {
     return { ...firstPass, graphNodes: initialGraph.nodes };
@@ -243,6 +255,7 @@ function solveTemperatureCoupledPass(
   temperatureOverrides: TemperatureOverrides | undefined,
   includesFlowDependentRecipes: boolean,
   globalSettings?: GlobalSettings,
+  solveContext?: SolveContext,
 ): TemperatureCoupledPassResult {
   const { results, edgeFlows, graphNodes } = solveFlowsForPipeline(
     nodes,
@@ -250,8 +263,9 @@ function solveTemperatureCoupledPass(
     temperatureOverrides,
     includesFlowDependentRecipes,
     globalSettings,
+    solveContext,
   );
-  const propagation = propagateTemperatures(nodes, edges, edgeFlows, globalSettings);
+  const propagation = propagateTemperatures(nodes, edges, edgeFlows, globalSettings, solveContext);
 
   return {
     results,
@@ -274,8 +288,9 @@ function resolveNodeRecipesForFlowState(
   resolvedProducts: Record<string, string>,
   globalSettings: GlobalSettings | undefined,
   results?: FlowResults,
+  solveContext?: SolveContext,
 ): Record<string, Recipe> {
-  const resolutionContext = createGraphResolutionContext(nodes, edges);
+  const resolutionContext = createGraphResolutionContext(nodes, edges, solveContext?.structure);
   const nodeRecipes: Record<string, Recipe> = {};
 
   for (const node of nodes) {
@@ -321,12 +336,18 @@ function resolveNodeRecipesForFlowState(
       },
     };
 
-    const recipe = resolveActiveRecipe(node.data.recipeId, node.data.settings, nodeId, helpers, {
-      temperatureInputOverrides: inputTemps[nodeId],
-      suppressStoreTemperatureOverrides: true,
-      globalSettings,
-      gameVersion: node.data.gameVersion,
-    });
+    const recipe = (solveContext?.resolveRecipe ?? resolveActiveRecipe)(
+      node.data.recipeId,
+      node.data.settings,
+      nodeId,
+      helpers,
+      {
+        temperatureInputOverrides: inputTemps[nodeId],
+        suppressStoreTemperatureOverrides: true,
+        globalSettings,
+        gameVersion: node.data.gameVersion,
+      },
+    );
 
     if (recipe) nodeRecipes[nodeId] = recipe;
   }
@@ -365,12 +386,20 @@ export function resolveTemperatureStateForCandidateFlows(
   SolverPipelineResult,
   'edgeTemps' | 'inputTemps' | 'resolvedProducts' | 'nodeRecipes' | 'temperatureDiagnostics'
 > {
+  const solveContext = createSolveContext(nodes, edges);
   const normalizedFlows = normalizeEdgeFlows(edgeFlows);
-  const propagation = propagateTemperatures(nodes, edges, normalizedFlows, globalSettings);
+  const propagation = propagateTemperatures(
+    nodes,
+    edges,
+    normalizedFlows,
+    globalSettings,
+    solveContext,
+  );
   const resolvedProducts = computeResolvedProducts(
-    new Map(nodes.map((node) => [node.id, node])),
+    solveContext.structure.nodesMap,
     edges,
     globalSettings,
+    solveContext.structure.edgeLookup,
   );
   const nodeRecipes = resolveNodeRecipesForFlowState(
     nodes,
@@ -379,6 +408,8 @@ export function resolveTemperatureStateForCandidateFlows(
     propagation.inputTemps,
     resolvedProducts,
     globalSettings,
+    undefined,
+    solveContext,
   );
 
   return {
@@ -415,7 +446,26 @@ export function solveFlowPipeline(
   edges: ReactFlowEdge[],
   globalSettings?: GlobalSettings,
 ): SolverPipelineResult {
-  const nodesById = new Map<string, ReactFlowNode>(nodes.map((node) => [node.id, node]));
+  return solveFlowPipelineInternal(nodes, edges, globalSettings, createSolveContext(nodes, edges));
+}
+
+export function solveFlowPipelineUncached(
+  nodes: ReactFlowNode[],
+  edges: ReactFlowEdge[],
+  globalSettings?: GlobalSettings,
+): SolverPipelineResult {
+  return solveFlowPipelineInternal(nodes, edges, globalSettings);
+}
+
+function solveFlowPipelineInternal(
+  nodes: ReactFlowNode[],
+  edges: ReactFlowEdge[],
+  globalSettings?: GlobalSettings,
+  solveContext?: SolveContext,
+): SolverPipelineResult {
+  const nodesById =
+    solveContext?.structure.nodesMap ??
+    new Map<string, ReactFlowNode>(nodes.map((node) => [node.id, node]));
   const includesFlowDependentRecipes = hasFlowDependentRecipes(nodes);
   let activeTemperatureOverrides: TemperatureOverrides | undefined;
   let finalResult: SolverPipelineResult = {
@@ -460,6 +510,7 @@ export function solveFlowPipeline(
       activeTemperatureOverrides,
       includesFlowDependentRecipes,
       globalSettings,
+      solveContext,
     );
     acceptPass(passResult);
     totalTemperatureIterationsRun += passResult.propagation.iterationsRun;
@@ -469,7 +520,6 @@ export function solveFlowPipeline(
       ? passResult.temperatureOverrides
       : undefined;
 
-    // Another pass is only useful if the new temperatures change some port rate or product.
     if (
       areOverridesEquivalent(activeTemperatureOverrides, nextOverrides) ||
       areGraphNodesEquivalent(
@@ -480,6 +530,7 @@ export function solveFlowPipeline(
           nextOverrides,
           includesFlowDependentRecipes ? passResult.edgeFlows : undefined,
           globalSettings,
+          solveContext,
         ).nodes,
       )
     ) {
@@ -487,12 +538,10 @@ export function solveFlowPipeline(
       break;
     }
 
-    // Returning to an earlier state means flows and temperatures are flip-flopping.
     const cycleStart = history.findIndex((entry) =>
       areOverridesEquivalent(entry.overrides, nextOverrides),
     );
     if (cycleStart >= 0) {
-      // Deterministically keep the state of the cycle that moves the most material.
       acceptPass(
         history
           .slice(cycleStart)
@@ -538,15 +587,20 @@ export function solveFlowPipeline(
     },
   };
 
-  finalResult.resolvedProducts = computeResolvedProducts(nodesById, edges, globalSettings);
-  finalResult.nodeRecipes = resolveNodeRecipesForFlowState(
-    nodes,
-    edges,
-    finalResult.edgeFlows,
-    finalResult.inputTemps,
-    finalResult.resolvedProducts,
-    globalSettings,
-    finalResult.results,
+  finalResult.resolvedProducts = measureSolveStage('resolvedProducts', () =>
+    computeResolvedProducts(nodesById, edges, globalSettings, solveContext?.structure.edgeLookup),
+  );
+  finalResult.nodeRecipes = measureSolveStage('finalNodeRecipes', () =>
+    resolveNodeRecipesForFlowState(
+      nodes,
+      edges,
+      finalResult.edgeFlows,
+      finalResult.inputTemps,
+      finalResult.resolvedProducts,
+      globalSettings,
+      finalResult.results,
+      solveContext,
+    ),
   );
   return finalResult;
 }

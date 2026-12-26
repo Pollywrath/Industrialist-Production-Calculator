@@ -1,0 +1,620 @@
+{
+  "id": "challenge-challenge-runaway-heating.json",
+  "name": "Challenge - twelve heating stages in a loop",
+  "timestamp": 1798252135435,
+  "data": {
+    "version": 5,
+    "nodes": [
+      {
+        "id": "part1-n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 1482,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part1-n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 931,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part2-n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 2633,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part2-n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 2082,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part3-n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 3784,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part3-n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 3233,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part4-n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 4935,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part4-n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 4384,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part5-n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 6086,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part5-n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 5535,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part6-n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 7237,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part6-n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 6686,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part7-n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 8388,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part7-n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 7837,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part8-n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 9539,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part8-n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 8988,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part9-n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 10690,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part9-n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 10139,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part10-n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 11841,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part10-n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 11290,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part11-n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 12992,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part11-n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 12441,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part12-n-my3sveyh-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 14143,
+          "y": 897
+        },
+        "settings": {}
+      },
+      {
+        "id": "part12-n-my3svgya-2",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 13592,
+          "y": 897
+        },
+        "settings": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "part1-e-my3svgya-1",
+        "source": "part1-n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "part1-n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "part1-e-my3svoea-3",
+        "source": "part1-n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "part2-n-my3svgya-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "part2-e-my3svgya-1",
+        "source": "part2-n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "part2-n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "part2-e-my3svoea-3",
+        "source": "part2-n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "part3-n-my3svgya-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "part3-e-my3svgya-1",
+        "source": "part3-n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "part3-n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "part3-e-my3svoea-3",
+        "source": "part3-n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "part4-n-my3svgya-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "part4-e-my3svgya-1",
+        "source": "part4-n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "part4-n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "part4-e-my3svoea-3",
+        "source": "part4-n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "part5-n-my3svgya-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "part5-e-my3svgya-1",
+        "source": "part5-n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "part5-n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "part5-e-my3svoea-3",
+        "source": "part5-n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "part6-n-my3svgya-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "part6-e-my3svgya-1",
+        "source": "part6-n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "part6-n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "part6-e-my3svoea-3",
+        "source": "part6-n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "part7-n-my3svgya-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "part7-e-my3svgya-1",
+        "source": "part7-n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "part7-n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "part7-e-my3svoea-3",
+        "source": "part7-n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "part8-n-my3svgya-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "part8-e-my3svgya-1",
+        "source": "part8-n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "part8-n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "part8-e-my3svoea-3",
+        "source": "part8-n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "part9-n-my3svgya-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "part9-e-my3svgya-1",
+        "source": "part9-n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "part9-n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "part9-e-my3svoea-3",
+        "source": "part9-n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "part10-n-my3svgya-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "part10-e-my3svgya-1",
+        "source": "part10-n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "part10-n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "part10-e-my3svoea-3",
+        "source": "part10-n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "part11-n-my3svgya-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "part11-e-my3svgya-1",
+        "source": "part11-n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "part11-n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "part11-e-my3svoea-3",
+        "source": "part11-n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "part12-n-my3svgya-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "part12-e-my3svgya-1",
+        "source": "part12-n-my3svgya-2",
+        "sourceIndex": 0,
+        "target": "part12-n-my3sveyh-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "part12-e-my3svoea-3",
+        "source": "part12-n-my3sveyh-1",
+        "sourceIndex": 0,
+        "target": "part1-n-my3svgya-2",
+        "targetIndex": 0
+      }
+    ],
+    "globalSettings": {
+      "gameVersion": "1.1",
+      "global_pollution": -45,
+      "current_month": "January",
+      "difficulty": "sandbox",
+      "oreNodesEnabled": false,
+      "showVariantLimited": false
+    }
+  }
+}

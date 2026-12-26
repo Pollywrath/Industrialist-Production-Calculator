@@ -86,13 +86,32 @@ function getMaximumCoolantTemperature(
 ): number | null {
   const steamFlow = getConfiguredSteamFlow(settings);
   const coolantFlow = getConfiguredCoolantFlow(settings);
+  const f = Number.isFinite(coolantFlow) ? clamp(coolantFlow, 0, MAX_COOLANT_FLOW) : 0;
+  const q = Number.isFinite(steamFlow) ? clamp(steamFlow, 0, MAX_STEAM_FLOW) : 0;
+  const threshold = steamTemp < 100 ? 100 : Math.min(100, steamTemp - 50);
+  const maxCondensate = Math.min(q / STEAM_PER_CONDENSATE, MAX_CONDENSATE_PER_COOLANT * f);
+  const heatLoad = HEAT_CAPACITY_COEFFICIENT * steamTemp + HEAT_LOAD_OFFSET;
+  const denominator = HEAT_CAPACITY_COEFFICIENT * (steamTemp - threshold) + HEAT_LOAD_OFFSET;
+  const canCondense = (coolantTemp: number): boolean => {
+    if (!(f > 0 && maxCondensate > 0 && coolantTemp < threshold)) return false;
+    const hypCondensate =
+      (heatLoad * maxCondensate + f * coolantTemp) /
+      (HEAT_CAPACITY_COEFFICIENT * maxCondensate + f);
+    const actualCondensate =
+      hypCondensate <= threshold
+        ? maxCondensate
+        : denominator > 0
+          ? clamp((f * (threshold - coolantTemp)) / denominator, 0, maxCondensate)
+          : 0;
+    return actualCondensate > 0;
+  };
   let low = -273.15;
   let high = 1_000_000;
-  if (!computeSteadyState(low, steamTemp, steamFlow, coolantFlow).isCondensing) return null;
+  if (!canCondense(low)) return null;
 
   for (let iteration = 0; iteration < 48; iteration += 1) {
     const midpoint = (low + high) / 2;
-    if (computeSteadyState(midpoint, steamTemp, steamFlow, coolantFlow).isCondensing) {
+    if (canCondense(midpoint)) {
       low = midpoint;
     } else {
       high = midpoint;

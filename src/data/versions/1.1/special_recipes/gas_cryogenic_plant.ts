@@ -51,7 +51,6 @@ interface ModelPoint {
   readonly inRange: boolean;
   readonly efficiency: number;
   readonly gasFlow: number;
-  readonly outputs: Recipe['outputs'];
   readonly power: number;
   readonly coolingLoad: number;
   readonly coolantFlow: number;
@@ -315,24 +314,14 @@ function calculatePoint(
 ): ModelPoint {
   const inRange = forceRange || isInRecipeRange(definition, temperature);
   const efficiency = inRange ? recipeEfficiency(definition, temperature) : 0;
-  const largestYield = Math.max(
-    0,
-    ...definition.outputs.map((entry) => entry.getYield(efficiency)),
-  );
+  let largestYield = 0;
+  for (const entry of definition.outputs) {
+    largestYield = Math.max(largestYield, entry.getYield(efficiency));
+  }
   const gasFlow =
     !stopProcessing && efficiency > 0 && largestYield > 0
       ? Math.min(context.requestedFlow, MAX_PRODUCT_FLOW / largestYield)
       : 0;
-  const outputs: Recipe['outputs'] = definition.outputs.map((entry) => ({
-    product_id: entry.productId,
-    quantity: gasFlow > 0 ? Math.min(MAX_PRODUCT_FLOW, gasFlow * entry.getYield(efficiency)) : 0,
-    allowZeroQuantity: true,
-    ...(entry.temperatureRule === 'warm'
-      ? { temperature: 0.9 * context.inlet + 0.1 * temperature }
-      : entry.temperatureRule === 'cold'
-        ? { temperature }
-        : { temperature: entry.temperatureRule }),
-  }));
   const offset = definition.activeOffset * efficiency + definition.idleOffset * (1 - efficiency);
   const latent = definition.latentHeat * efficiency;
   const lng = definition.lngFraction * efficiency;
@@ -357,7 +346,6 @@ function calculatePoint(
       inRange,
       efficiency,
       gasFlow,
-      outputs,
       power: basePower + Math.min(coolPower, capacity),
       coolingLoad,
       coolantFlow: 0,
@@ -397,7 +385,6 @@ function calculatePoint(
     inRange,
     efficiency,
     gasFlow,
-    outputs,
     power: basePower,
     coolingLoad: (100 * heatFlow) / MAX_COOLANT_FLOW,
     coolantFlow,
@@ -412,6 +399,26 @@ function calculatePoint(
     coolingSufficient:
       temperaturesValid && (need <= MAX_COOLANT_FLOW || areNearlyEqual(need, MAX_COOLANT_FLOW)),
   };
+}
+
+function materializeOutputs(
+  definition: CryogenicPlantRecipeDefinition,
+  point: ModelPoint,
+  context: CoolingContext,
+  running: boolean,
+): Recipe['outputs'] {
+  const { temperature, gasFlow, efficiency } = point;
+  return definition.outputs.map((entry) => ({
+    product_id: entry.productId,
+    quantity:
+      running && gasFlow > 0 ? Math.min(MAX_PRODUCT_FLOW, gasFlow * entry.getYield(efficiency)) : 0,
+    allowZeroQuantity: true,
+    ...(entry.temperatureRule === 'warm'
+      ? { temperature: 0.9 * context.inlet + 0.1 * temperature }
+      : entry.temperatureRule === 'cold'
+        ? { temperature }
+        : { temperature: entry.temperatureRule }),
+  }));
 }
 
 function isFluctuating(
@@ -496,9 +503,7 @@ function computeCryogenicPlant(
             '% Eff | ' +
             roundTo(point.coolingLoad, 1) +
             '% Load';
-  const outputs = running
-    ? display.outputs
-    : display.outputs.map((entry) => ({ ...entry, quantity: 0 }));
+  const outputs = materializeOutputs(definition, display, cooling, running);
   const coolant = cooling.coolantId;
   const coolantFlow = fluctuation !== null ? 0 : display.coolantFlow;
   return {

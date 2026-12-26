@@ -25,6 +25,16 @@ tools/*
 !tools/ratio-temperature-optimizer.test.mjs
 !tools/systemic-balancer.test.mjs
 !tools/thermal-loop.test.mjs
+!tools/solver-cache.test.mjs
+!tools/solver-memory-profile.mjs
+!tools/solver-memory-profile.test.mjs
+!tools/profile-solving.mjs
+!tools/generate-thermal-stress-saves.mjs
+!tools/generate-thermal-challenge-saves.mjs
+!tools/generate-recipe-benchmark-saves.mjs
+!tools/compare-solver-baseline.mjs
+!tools/temperature-performance-results.md
+!tools/profile-recipe-bounds.mjs
 !tools/synthetic-recipes.mjs
 !tools/optimization-config.test.mjs
 !tools/precision.test.mjs

@@ -113,12 +113,17 @@ function computeSelfHeatingSteadyState(waterSourceTemp: number) {
 }
 
 function getMinimumCoolantTemperature(coolantId: string, waterTemp: number): number {
+  const { heatCapacity, efficiency } = getCoolantProperties(coolantId);
+  const cpEff = heatCapacity * efficiency;
+  const M = (74 * cpEff) / BoilerCapacity;
   let low = -273.15;
   let high = 1000000;
 
   for (let iteration = 0; iteration < 48; iteration += 1) {
     const midpoint = (low + high) / 2;
-    if (computeStandardSteadyState(coolantId, midpoint, waterTemp).isBoiling) {
+    const Tb = (midpoint * M + waterTemp) / (1 + M);
+    const Tb1 = Tb * (1 - cpEff / BoilerCapacity) + midpoint * (cpEff / BoilerCapacity);
+    if (Tb1 > 100) {
       high = midpoint;
     } else {
       low = midpoint;

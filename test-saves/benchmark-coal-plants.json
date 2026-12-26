@@ -1,0 +1,151 @@
+{
+  "id": "benchmark-coal-plants.json",
+  "name": "Benchmark - coal plant recirculation",
+  "data": {
+    "version": 5,
+    "nodes": [
+      {
+        "id": "coal-0",
+        "type": "recipe",
+        "recipeId": "r_coal_power_plant_01",
+        "gameVersion": "1.0",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "settings": {
+          "coal_feed": 60,
+          "air": 92.5,
+          "exhaust": 20,
+          "distilled_water_temp": 18,
+          "silo_water": 200000
+        }
+      },
+      {
+        "id": "coal-1",
+        "type": "recipe",
+        "recipeId": "r_festive_coal_power_plant_01",
+        "gameVersion": "1.0",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 500,
+          "y": 0
+        },
+        "settings": {
+          "coal_feed": 75,
+          "air": 92.5,
+          "exhaust": 20,
+          "distilled_water_temp": 35,
+          "silo_water": 200000
+        }
+      },
+      {
+        "id": "coal-2",
+        "type": "recipe",
+        "recipeId": "r_coal_power_plant_01",
+        "gameVersion": "1.0",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 0,
+          "y": 400
+        },
+        "settings": {
+          "coal_feed": 35,
+          "air": 92.5,
+          "exhaust": 20,
+          "distilled_water_temp": 80,
+          "silo_water": 200000
+        }
+      },
+      {
+        "id": "coal-3",
+        "type": "recipe",
+        "recipeId": "r_festive_coal_power_plant_01",
+        "gameVersion": "1.0",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 500,
+          "y": 400
+        },
+        "settings": {
+          "coal_feed": 90,
+          "air": 92.5,
+          "exhaust": 20,
+          "distilled_water_temp": 120,
+          "silo_water": 200000
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "return-0",
+        "source": "coal-0",
+        "sourceIndex": 0,
+        "target": "coal-0",
+        "targetIndex": 1
+      },
+      {
+        "id": "return-1",
+        "source": "coal-1",
+        "sourceIndex": 0,
+        "target": "coal-1",
+        "targetIndex": 1
+      },
+      {
+        "id": "return-2",
+        "source": "coal-2",
+        "sourceIndex": 0,
+        "target": "coal-2",
+        "targetIndex": 1
+      },
+      {
+        "id": "return-3",
+        "source": "coal-3",
+        "sourceIndex": 0,
+        "target": "coal-3",
+        "targetIndex": 1
+      }
+    ],
+    "globalSettings": {
+      "gameVersion": "1.0",
+      "global_pollution": -45,
+      "current_month": "January",
+      "difficulty": "sandbox",
+      "oreNodesEnabled": false,
+      "showVariantLimited": false
+    }
+  }
+}

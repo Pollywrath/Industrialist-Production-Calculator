@@ -1,0 +1,168 @@
+{
+  "id": "benchmark-boilers-1.0.json",
+  "name": "Benchmark - boilers 1.0",
+  "data": {
+    "version": 5,
+    "nodes": [
+      {
+        "id": "boiler-a",
+        "type": "recipe",
+        "recipeId": "r_boiler_01",
+        "gameVersion": "1.0",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "settings": {
+          "enable_coolant": "yes",
+          "coolant_temp": 400,
+          "water_temp": 18
+        }
+      },
+      {
+        "id": "boiler-b",
+        "type": "recipe",
+        "recipeId": "r_boiler_01",
+        "gameVersion": "1.0",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 500,
+          "y": 0
+        },
+        "settings": {
+          "enable_coolant": "yes",
+          "coolant_temp": 160,
+          "water_temp": 90
+        }
+      },
+      {
+        "id": "boiler-self",
+        "type": "recipe",
+        "recipeId": "r_boiler_01",
+        "gameVersion": "1.0",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 0,
+          "y": 400
+        },
+        "settings": {
+          "enable_coolant": "no",
+          "water_temp": 180
+        }
+      },
+      {
+        "id": "condenser-0",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.0",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1000,
+          "y": 0
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 800,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-1",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.0",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1000,
+          "y": 400
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 3000
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "coolant-loop",
+        "source": "boiler-a",
+        "sourceIndex": 0,
+        "target": "boiler-b",
+        "targetIndex": 1
+      },
+      {
+        "id": "coolant-return",
+        "source": "boiler-b",
+        "sourceIndex": 0,
+        "target": "boiler-a",
+        "targetIndex": 1
+      },
+      {
+        "id": "condenser-loop-0",
+        "source": "condenser-0",
+        "sourceIndex": 0,
+        "target": "condenser-0",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-1",
+        "source": "condenser-1",
+        "sourceIndex": 0,
+        "target": "condenser-1",
+        "targetIndex": 0
+      }
+    ],
+    "globalSettings": {
+      "gameVersion": "1.0",
+      "global_pollution": -45,
+      "current_month": "January",
+      "difficulty": "sandbox",
+      "oreNodesEnabled": false,
+      "showVariantLimited": false
+    }
+  }
+}

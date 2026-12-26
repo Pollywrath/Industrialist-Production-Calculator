@@ -1,0 +1,928 @@
+{
+  "id": "save-my3k7hpe-1",
+  "name": "Actual Propagation Test",
+  "timestamp": 1798248204839,
+  "data": {
+    "version": 5,
+    "nodes": [
+      {
+        "id": "machine-oil-production",
+        "type": "recipe",
+        "recipeId": "r_filtration_plant_04",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 100,
+          "y": 100
+        },
+        "settings": {}
+      },
+      {
+        "id": "aggregate-production",
+        "type": "recipe",
+        "recipeId": "r_raw_mill_03",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 100,
+          "y": 420
+        },
+        "settings": {}
+      },
+      {
+        "id": "natural-gas-wells-oil-082",
+        "type": "recipe",
+        "recipeId": "r_natural_gas_well_12",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 600,
+          "y": 100
+        },
+        "settings": {
+          "fluid_booster": "p_machine_oil",
+          "fluid_input_per_second": 0.82,
+          "item_booster": "p_aggregate",
+          "item_input_per_second": 1
+        }
+      },
+      {
+        "id": "natural-gas-wells-oil-081",
+        "type": "recipe",
+        "recipeId": "r_natural_gas_well_12",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 600,
+          "y": 360
+        },
+        "settings": {
+          "fluid_booster": "p_machine_oil",
+          "fluid_input_per_second": 0.81,
+          "item_booster": "p_aggregate",
+          "item_input_per_second": 1
+        }
+      },
+      {
+        "id": "raw-gas-condensers",
+        "type": "recipe",
+        "recipeId": "r_gas_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 7,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "position": {
+          "x": 1100,
+          "y": 240
+        },
+        "settings": {}
+      },
+      {
+        "id": "cryo-1-wfg-to-methane",
+        "type": "recipe",
+        "recipeId": "r_gas_cryogenic_plant_02",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "position": {
+          "x": 1600,
+          "y": 170
+        },
+        "settings": {
+          "input_temperature": 18,
+          "cooling_method": "external",
+          "coolant_product": "p_hydrogen",
+          "coolant_inlet_temperature": -207.476872130275,
+          "target_coldbox_temperature": -95,
+          "target_gas_flow": 419.58041958041963
+        }
+      },
+      {
+        "id": "cryo-2-tailgas-to-methane",
+        "type": "recipe",
+        "recipeId": "r_gas_cryogenic_plant_04",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "position": {
+          "x": 2100,
+          "y": 430
+        },
+        "settings": {
+          "input_temperature": 6.7,
+          "cooling_method": "external",
+          "coolant_product": "p_hydrogen",
+          "coolant_inlet_temperature": -207.476872130275,
+          "target_coldbox_temperature": -115,
+          "target_gas_flow": 83.91608391608393
+        }
+      },
+      {
+        "id": "cryo-3-methane-to-lng",
+        "type": "recipe",
+        "recipeId": "r_gas_cryogenic_plant_07",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1,
+          2
+        ],
+        "position": {
+          "x": 2600,
+          "y": 170
+        },
+        "settings": {
+          "input_temperature": 6.3646153846153855,
+          "cooling_method": "external",
+          "coolant_product": "p_hydrogen",
+          "coolant_inlet_temperature": -207.476872130275,
+          "target_coldbox_temperature": -185,
+          "target_gas_flow": 90.90909090909092
+        },
+        "isTarget": true
+      },
+      {
+        "id": "n2-stage1-compressors",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 12,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 100,
+          "y": 850
+        },
+        "settings": {
+          "input_temp": 4.293847025100979
+        }
+      },
+      {
+        "id": "n2-stage1-aftercool-1",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 600,
+          "y": 850
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_water",
+          "stream_b_flow": 21.5311004784689,
+          "temperature_a": 18,
+          "temperature_b": 18
+        }
+      },
+      {
+        "id": "n2-stage1-aftercool-2",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1100,
+          "y": 850
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_water",
+          "stream_b_flow": 21.5311004784689,
+          "temperature_a": 18,
+          "temperature_b": 18
+        }
+      },
+      {
+        "id": "n2-stage1-expander",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 2100,
+          "y": 850
+        },
+        "settings": {}
+      },
+      {
+        "id": "n2-stage2-compressors",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 12,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 100,
+          "y": 1350
+        },
+        "settings": {
+          "input_temp": 10.246708641048151
+        }
+      },
+      {
+        "id": "n2-stage2-aftercool-1",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 600,
+          "y": 1350
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_water",
+          "stream_b_flow": 21.5311004784689,
+          "temperature_a": 18,
+          "temperature_b": 18
+        }
+      },
+      {
+        "id": "n2-stage2-aftercool-2",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1100,
+          "y": 1350
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_water",
+          "stream_b_flow": 21.5311004784689,
+          "temperature_a": 18,
+          "temperature_b": 18
+        }
+      },
+      {
+        "id": "n2-stage2-expander",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 2100,
+          "y": 1350
+        },
+        "settings": {}
+      },
+      {
+        "id": "n2-stage3-compressors",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 12,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 100,
+          "y": 1850
+        },
+        "settings": {
+          "input_temp": 11.495804880552932
+        }
+      },
+      {
+        "id": "n2-stage3-aftercool-1",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 600,
+          "y": 1850
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_water",
+          "stream_b_flow": 21.5311004784689,
+          "temperature_a": 18,
+          "temperature_b": 18
+        }
+      },
+      {
+        "id": "n2-stage3-aftercool-2",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1100,
+          "y": 1850
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_water",
+          "stream_b_flow": 21.5311004784689,
+          "temperature_a": 18,
+          "temperature_b": 18
+        }
+      },
+      {
+        "id": "n2-stage3-expander",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 2100,
+          "y": 1850
+        },
+        "settings": {}
+      },
+      {
+        "id": "h2-coolant-compressors",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_02",
+        "gameVersion": "1.1",
+        "machineCount": 12,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 100,
+          "y": 2350
+        },
+        "settings": {
+          "input_temp": -3.703440742516001
+        }
+      },
+      {
+        "id": "h2-coolant-aftercool-1",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 600,
+          "y": 2350
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_hydrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_water",
+          "stream_b_flow": 21.5311004784689,
+          "temperature_a": 18,
+          "temperature_b": 18
+        }
+      },
+      {
+        "id": "h2-coolant-aftercool-2",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1100,
+          "y": 2350
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_hydrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_water",
+          "stream_b_flow": 21.5311004784689,
+          "temperature_a": 18,
+          "temperature_b": 18
+        }
+      },
+      {
+        "id": "h2-coolant-expander",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_02",
+        "gameVersion": "1.1",
+        "machineCount": 3,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 2100,
+          "y": 2350
+        },
+        "settings": {},
+        "isTarget": true
+      },
+      {
+        "id": "n2-stage2-interstage-hx",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 6,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1600,
+          "y": 1350
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 6,
+          "stream_b_product": "p_nitrogen",
+          "stream_b_flow": 60,
+          "temperature_a": 18,
+          "temperature_b": 18
+        }
+      },
+      {
+        "id": "n2-stage3-interstage-hx",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 12,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1600,
+          "y": 1850
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 3,
+          "stream_b_product": "p_nitrogen",
+          "stream_b_flow": 30,
+          "temperature_a": 18,
+          "temperature_b": 18
+        }
+      },
+      {
+        "id": "h2-coolant-interstage-hx",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 18,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1600,
+          "y": 2350
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_hydrogen",
+          "stream_a_flow": 2,
+          "stream_b_product": "p_nitrogen",
+          "stream_b_flow": 20,
+          "temperature_a": 18,
+          "temperature_b": 18
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e-oil-to-natural-gas-wells-oil-082",
+        "source": "machine-oil-production",
+        "sourceIndex": 0,
+        "target": "natural-gas-wells-oil-082",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-aggregate-to-natural-gas-wells-oil-082",
+        "source": "aggregate-production",
+        "sourceIndex": 0,
+        "target": "natural-gas-wells-oil-082",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-oil-to-natural-gas-wells-oil-081",
+        "source": "machine-oil-production",
+        "sourceIndex": 0,
+        "target": "natural-gas-wells-oil-081",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-aggregate-to-natural-gas-wells-oil-081",
+        "source": "aggregate-production",
+        "sourceIndex": 0,
+        "target": "natural-gas-wells-oil-081",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-natural-gas-wells-oil-082-to-condensers",
+        "source": "natural-gas-wells-oil-082",
+        "sourceIndex": 0,
+        "target": "raw-gas-condensers",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-natural-gas-wells-oil-081-to-condensers",
+        "source": "natural-gas-wells-oil-081",
+        "sourceIndex": 0,
+        "target": "raw-gas-condensers",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-condensers-to-cryo1",
+        "source": "raw-gas-condensers",
+        "sourceIndex": 0,
+        "target": "cryo-1-wfg-to-methane",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-cryo1-tail-to-cryo2",
+        "source": "cryo-1-wfg-to-methane",
+        "sourceIndex": 2,
+        "target": "cryo-2-tailgas-to-methane",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-cryo1-methane-to-cryo3",
+        "source": "cryo-1-wfg-to-methane",
+        "sourceIndex": 0,
+        "target": "cryo-3-methane-to-lng",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-cryo2-methane-to-cryo3",
+        "source": "cryo-2-tailgas-to-methane",
+        "sourceIndex": 0,
+        "target": "cryo-3-methane-to-lng",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2-stage1-comp-ac1",
+        "source": "n2-stage1-compressors",
+        "sourceIndex": 0,
+        "target": "n2-stage1-aftercool-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2-stage1-ac1-ac2",
+        "source": "n2-stage1-aftercool-1",
+        "sourceIndex": 0,
+        "target": "n2-stage1-aftercool-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2-stage2-comp-ac1",
+        "source": "n2-stage2-compressors",
+        "sourceIndex": 0,
+        "target": "n2-stage2-aftercool-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2-stage2-ac1-ac2",
+        "source": "n2-stage2-aftercool-1",
+        "sourceIndex": 0,
+        "target": "n2-stage2-aftercool-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2-stage3-comp-ac1",
+        "source": "n2-stage3-compressors",
+        "sourceIndex": 0,
+        "target": "n2-stage3-aftercool-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2-stage3-ac1-ac2",
+        "source": "n2-stage3-aftercool-1",
+        "sourceIndex": 0,
+        "target": "n2-stage3-aftercool-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-h2-coolant-comp-ac1",
+        "source": "h2-coolant-compressors",
+        "sourceIndex": 0,
+        "target": "h2-coolant-aftercool-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-h2-coolant-ac1-ac2",
+        "source": "h2-coolant-aftercool-1",
+        "sourceIndex": 0,
+        "target": "h2-coolant-aftercool-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2s2-ac2-hx",
+        "source": "n2-stage2-aftercool-2",
+        "sourceIndex": 0,
+        "target": "n2-stage2-interstage-hx",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2s1-exp-hx",
+        "source": "n2-stage1-expander",
+        "sourceIndex": 0,
+        "target": "n2-stage2-interstage-hx",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-n2s2-hx-exp",
+        "source": "n2-stage2-interstage-hx",
+        "sourceIndex": 0,
+        "target": "n2-stage2-expander",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2s2-return-n2s1",
+        "source": "n2-stage2-interstage-hx",
+        "sourceIndex": 1,
+        "target": "n2-stage1-compressors",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2s3-ac2-hx",
+        "source": "n2-stage3-aftercool-2",
+        "sourceIndex": 0,
+        "target": "n2-stage3-interstage-hx",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2s2-exp-hx",
+        "source": "n2-stage2-expander",
+        "sourceIndex": 0,
+        "target": "n2-stage3-interstage-hx",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-n2s3-hx-exp",
+        "source": "n2-stage3-interstage-hx",
+        "sourceIndex": 0,
+        "target": "n2-stage3-expander",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2s3-return-n2s2",
+        "source": "n2-stage3-interstage-hx",
+        "sourceIndex": 1,
+        "target": "n2-stage2-compressors",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-h2-ac2-hx",
+        "source": "h2-coolant-aftercool-2",
+        "sourceIndex": 0,
+        "target": "h2-coolant-interstage-hx",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-n2s3-exp-h2hx",
+        "source": "n2-stage3-expander",
+        "sourceIndex": 0,
+        "target": "h2-coolant-interstage-hx",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-h2hx-exp",
+        "source": "h2-coolant-interstage-hx",
+        "sourceIndex": 0,
+        "target": "h2-coolant-expander",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-h2hx-return-n2s3",
+        "source": "h2-coolant-interstage-hx",
+        "sourceIndex": 1,
+        "target": "n2-stage3-compressors",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-h2-to-c1",
+        "source": "h2-coolant-expander",
+        "sourceIndex": 0,
+        "target": "cryo-1-wfg-to-methane",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-c1-return-to-h2",
+        "source": "cryo-1-wfg-to-methane",
+        "sourceIndex": 3,
+        "target": "h2-coolant-compressors",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-h2-to-c2",
+        "source": "h2-coolant-expander",
+        "sourceIndex": 0,
+        "target": "cryo-2-tailgas-to-methane",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-c2-return-to-h2",
+        "source": "cryo-2-tailgas-to-methane",
+        "sourceIndex": 3,
+        "target": "h2-coolant-compressors",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-h2-to-c3",
+        "source": "h2-coolant-expander",
+        "sourceIndex": 0,
+        "target": "cryo-3-methane-to-lng",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-c3-return-to-h2",
+        "source": "cryo-3-methane-to-lng",
+        "sourceIndex": 2,
+        "target": "h2-coolant-compressors",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-h2-cold-bypass-to-compressor",
+        "source": "h2-coolant-expander",
+        "sourceIndex": 0,
+        "target": "h2-coolant-compressors",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-my3qjcht-0",
+        "source": "n2-stage1-aftercool-2",
+        "sourceIndex": 0,
+        "target": "n2-stage1-expander",
+        "targetIndex": 0
+      }
+    ],
+    "globalSettings": {
+      "gameVersion": "1.1",
+      "global_pollution": -45,
+      "current_month": "January",
+      "difficulty": "sandbox",
+      "oreNodesEnabled": false,
+      "showVariantLimited": false
+    }
+  }
+}

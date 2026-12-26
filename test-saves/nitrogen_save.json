@@ -1,0 +1,385 @@
+{
+  "id": "save-mxplrkeu-0",
+  "name": "nitrogen",
+  "timestamp": 1797393639702,
+  "data": {
+    "version": 5,
+    "nodes": [
+      {
+        "id": "n-mxpl1kos-0",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 380,
+          "y": 819
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_nitrogen",
+          "stream_b_flow": 120
+        }
+      },
+      {
+        "id": "n-mxpl2ovy-1",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1178,
+          "y": 819
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_nitrogen",
+          "stream_b_flow": 120
+        }
+      },
+      {
+        "id": "n-mxpl3036-2",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1577,
+          "y": 819
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_nitrogen",
+          "stream_b_flow": 120
+        }
+      },
+      {
+        "id": "n-mxpl37dv-3",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 779,
+          "y": 819
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_nitrogen",
+          "stream_b_flow": 120
+        }
+      },
+      {
+        "id": "n-mxpl3sva-4",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 1976,
+          "y": 858
+        },
+        "settings": {}
+      },
+      {
+        "id": "n-mxpl9f2j-5",
+        "type": "recipe",
+        "recipeId": "r_gas_compressor_01",
+        "gameVersion": "1.1",
+        "machineCount": 4,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": -95,
+          "y": 871
+        },
+        "settings": {}
+      },
+      {
+        "id": "n-mxpla4zu-6",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 380,
+          "y": 1157
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12
+        }
+      },
+      {
+        "id": "n-mxplabmc-7",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 779,
+          "y": 1157
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12
+        }
+      },
+      {
+        "id": "n-mxplawj4-8",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1178,
+          "y": 1157
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12
+        }
+      },
+      {
+        "id": "n-mxplc6ky-a",
+        "type": "recipe",
+        "recipeId": "r_water_pump2_01",
+        "gameVersion": "1.1",
+        "machineCount": 3.5883333333333334,
+        "inputOrder": [],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 380,
+          "y": 1430
+        },
+        "settings": {}
+      },
+      {
+        "id": "n-mxplcj8z-b",
+        "type": "recipe",
+        "recipeId": "r_water_pump2_01",
+        "gameVersion": "1.1",
+        "machineCount": 3.5883333333333334,
+        "inputOrder": [],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": -19,
+          "y": 1430
+        },
+        "settings": {}
+      },
+      {
+        "id": "n-mxplcw40-c",
+        "type": "recipe",
+        "recipeId": "r_water_pump2_01",
+        "gameVersion": "1.1",
+        "machineCount": 3.5883333333333334,
+        "inputOrder": [],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 779,
+          "y": 1430
+        },
+        "settings": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "e-mxpl400p-0",
+        "source": "n-mxpl3036-2",
+        "sourceIndex": 0,
+        "target": "n-mxpl3sva-4",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-mxpl65z8-1",
+        "source": "n-mxpl3sva-4",
+        "sourceIndex": 0,
+        "target": "n-mxpl3036-2",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-mxpl6q2v-2",
+        "source": "n-mxpl3036-2",
+        "sourceIndex": 1,
+        "target": "n-mxpl2ovy-1",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-mxpl7fbn-3",
+        "source": "n-mxpl2ovy-1",
+        "sourceIndex": 1,
+        "target": "n-mxpl37dv-3",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-mxpl8xjk-4",
+        "source": "n-mxpl37dv-3",
+        "sourceIndex": 1,
+        "target": "n-mxpl1kos-0",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-mxpl9r3f-5",
+        "source": "n-mxpl1kos-0",
+        "sourceIndex": 1,
+        "target": "n-mxpl9f2j-5",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-mxplafkf-6",
+        "source": "n-mxpl9f2j-5",
+        "sourceIndex": 0,
+        "target": "n-mxpla4zu-6",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-mxplakcn-7",
+        "source": "n-mxpla4zu-6",
+        "sourceIndex": 0,
+        "target": "n-mxplabmc-7",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-mxplb0rg-8",
+        "source": "n-mxplabmc-7",
+        "sourceIndex": 0,
+        "target": "n-mxplawj4-8",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-mxplc6kz-a",
+        "source": "n-mxplc6ky-a",
+        "sourceIndex": 0,
+        "target": "n-mxplabmc-7",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-mxplcj8z-b",
+        "source": "n-mxplcj8z-b",
+        "sourceIndex": 0,
+        "target": "n-mxpla4zu-6",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-mxplcw40-c",
+        "source": "n-mxplcw40-c",
+        "sourceIndex": 0,
+        "target": "n-mxplawj4-8",
+        "targetIndex": 1
+      },
+      {
+        "id": "e-mxplkf43-d",
+        "source": "n-mxplawj4-8",
+        "sourceIndex": 0,
+        "target": "n-mxpl1kos-0",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-mxplkwzm-e",
+        "source": "n-mxpl1kos-0",
+        "sourceIndex": 0,
+        "target": "n-mxpl37dv-3",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-mxplle7j-f",
+        "source": "n-mxpl37dv-3",
+        "sourceIndex": 0,
+        "target": "n-mxpl2ovy-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "e-mxpllmxw-g",
+        "source": "n-mxpl2ovy-1",
+        "sourceIndex": 0,
+        "target": "n-mxpl3036-2",
+        "targetIndex": 0
+      }
+    ],
+    "globalSettings": {
+      "gameVersion": "1.1",
+      "global_pollution": -45,
+      "current_month": "January",
+      "difficulty": "sandbox",
+      "oreNodesEnabled": false,
+      "showVariantLimited": false
+    }
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "id": "challenge-challenge-temperature-threshold.json",
+  "name": "Challenge - outlet limit boundary",
+  "timestamp": 1797393639702,
+  "data": {
+    "version": 5,
+    "nodes": [
+      {
+        "id": "threshold-exchanger-0",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_nitrogen",
+          "stream_b_flow": 120,
+          "temperature_a": -140.7596747849339,
+          "temperature_b": -140.7596747849339
+        }
+      },
+      {
+        "id": "threshold-expander-0",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 350,
+          "y": 0
+        },
+        "settings": {}
+      },
+      {
+        "id": "threshold-exchanger-1",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 900,
+          "y": 0
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_nitrogen",
+          "stream_b_flow": 120,
+          "temperature_a": -140.74967478493392,
+          "temperature_b": -140.74967478493392
+        }
+      },
+      {
+        "id": "threshold-expander-1",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 1250,
+          "y": 0
+        },
+        "settings": {}
+      },
+      {
+        "id": "threshold-exchanger-2",
+        "type": "recipe",
+        "recipeId": "r_boiler_02",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1800,
+          "y": 0
+        },
+        "settings": {
+          "stream_a_product": "p_pressurized_nitrogen",
+          "stream_a_flow": 12,
+          "stream_b_product": "p_nitrogen",
+          "stream_b_flow": 120,
+          "temperature_a": -140.73967478493392,
+          "temperature_b": -140.73967478493392
+        }
+      },
+      {
+        "id": "threshold-expander-2",
+        "type": "recipe",
+        "recipeId": "r_turbo_expander_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0
+        ],
+        "outputOrder": [
+          0
+        ],
+        "position": {
+          "x": 2150,
+          "y": 0
+        },
+        "settings": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "threshold-edge-0",
+        "source": "threshold-exchanger-0",
+        "sourceIndex": 0,
+        "target": "threshold-expander-0",
+        "targetIndex": 0
+      },
+      {
+        "id": "threshold-edge-1",
+        "source": "threshold-exchanger-1",
+        "sourceIndex": 0,
+        "target": "threshold-expander-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "threshold-edge-2",
+        "source": "threshold-exchanger-2",
+        "sourceIndex": 0,
+        "target": "threshold-expander-2",
+        "targetIndex": 0
+      }
+    ],
+    "globalSettings": {
+      "gameVersion": "1.1",
+      "global_pollution": -45,
+      "current_month": "January",
+      "difficulty": "sandbox",
+      "oreNodesEnabled": false,
+      "showVariantLimited": false
+    }
+  }
+}

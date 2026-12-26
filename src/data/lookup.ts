@@ -1,4 +1,5 @@
 import type { Recipe, Machine, Product, ProductType, Research } from '../types/data';
+import { isSolveProfilingEnabled, measureSolveStage } from '../utils/solveProfiling';
 import type { GlobalSettings } from '../types/globalSettings';
 import type {
   RecipeComputeHelpers,
@@ -197,22 +198,50 @@ function getSpecialPotentialProducts(
   return Array.from(new Set([...explicitProductIds, ...typeProductIds]));
 }
 
+interface SpecialRecipeMetadata {
+  settings: [string, SettingDefinition][];
+  inlets: [number, string][];
+  defaults: Readonly<Record<string, unknown>>;
+}
+
+let specialRecipeMetadata = new WeakMap<SpecialRecipe, SpecialRecipeMetadata>();
+
+function getSpecialRecipeMetadata(recipe: SpecialRecipe): SpecialRecipeMetadata {
+  let metadata = specialRecipeMetadata.get(recipe);
+  if (!metadata) {
+    const settings = Object.entries(recipe.settings);
+    const defaults: Record<string, unknown> = {};
+    for (const [key, definition] of settings) defaults[key] = definition.default;
+    metadata = {
+      settings,
+      inlets: Object.entries(recipe.thermal?.inlets ?? {}).map(([index, key]) => [
+        Number(index),
+        key,
+      ]),
+      defaults: Object.freeze(defaults),
+    };
+    specialRecipeMetadata.set(recipe, metadata);
+  }
+  return metadata;
+}
+
 function normalizeSettings(
   settings: Record<string, unknown>,
-  schema: Record<string, SettingDefinition>,
+  schema: [string, SettingDefinition][],
   productMap: Map<string, Product>,
   globalSettings?: GlobalSettings,
   context: { temperatures?: Record<number, number>; helpers?: RecipeComputeHelpers } = {},
 ): Record<string, unknown> {
-  const normalized: Record<string, unknown> = { ...settings };
+  let normalized = settings;
   let hasChanges = false;
 
-  for (const [key, def] of Object.entries(schema)) {
+  for (const [key, def] of schema) {
     const value = settings[key];
     const defaultValue = def.default;
 
     if (value === null || value === undefined) {
       if (value !== defaultValue) {
+        if (normalized === settings) normalized = { ...settings };
         normalized[key] = defaultValue;
         hasChanges = true;
         if (import.meta.env.DEV) {
@@ -227,6 +256,7 @@ function normalizeSettings(
     if (def.type === 'number') {
       const numValue = typeof value === 'string' ? parseFloat(value) : (value as number);
       if (!Number.isFinite(numValue)) {
+        if (normalized === settings) normalized = { ...settings };
         normalized[key] = defaultValue;
         hasChanges = true;
         if (import.meta.env.DEV) {
@@ -236,6 +266,7 @@ function normalizeSettings(
         }
       } else {
         let clampedValue = numValue;
+        if (def.getMax && normalized === settings) normalized = { ...settings };
         const configuredMax = def.getMax?.(normalized, globalSettings, {
           temperatures: context.temperatures ?? {},
           helpers: context.helpers ?? {
@@ -264,10 +295,12 @@ function normalizeSettings(
           }
         }
         if (clampedValue !== value) {
+          if (normalized === settings) normalized = { ...settings };
           normalized[key] = clampedValue;
         }
       }
     } else if (def.type === 'select') {
+      if (def.getOptions && normalized === settings) normalized = { ...settings };
       const options = def.getOptions?.(normalized, globalSettings) ?? def.options;
       const normalizedDefault = options.some((opt) => opt.value === defaultValue)
         ? defaultValue
@@ -280,6 +313,7 @@ function normalizeSettings(
       });
 
       if (!isValidOption) {
+        if (normalized === settings) normalized = { ...settings };
         normalized[key] = normalizedDefault;
         hasChanges = true;
         if (import.meta.env.DEV) {
@@ -293,6 +327,7 @@ function normalizeSettings(
       ) {
         const numValue = parseFloat(value);
         if (!isNaN(numValue) && options.some((opt) => opt.value === numValue)) {
+          if (normalized === settings) normalized = { ...settings };
           normalized[key] = numValue;
           hasChanges = true;
         }
@@ -302,6 +337,7 @@ function normalizeSettings(
       const product = productMap.get(productId);
       const expectedProductType = def.productType ?? 'Fluid';
       if (!product || product.type !== expectedProductType) {
+        if (normalized === settings) normalized = { ...settings };
         normalized[key] = defaultValue;
         hasChanges = true;
         if (import.meta.env.DEV) {
@@ -328,6 +364,48 @@ function normalizeOverrideRows(
   });
 }
 
+function constructSpecialRecipeResult(
+  specialRecipe: SpecialRecipe,
+  overrides: ReturnType<NonNullable<SpecialRecipe['compute']>> | undefined,
+  version: GameVersion,
+  sourceProducts: Product[],
+  resolvedMetadata?: Pick<Recipe, 'potential_inputs' | 'potential_outputs'>,
+): Recipe {
+  const data = { ...specialRecipe.base, ...overrides };
+  return {
+    ...data,
+    inputs: data.inputs.map((input) => ({
+      ...input,
+      ...(input.port_ids ? { port_ids: [...input.port_ids] } : {}),
+      ...(input.flowDependencies
+        ? { flowDependencies: input.flowDependencies.map((dependency) => ({ ...dependency })) }
+        : {}),
+    })),
+    outputs: data.outputs.map((output) => ({
+      ...output,
+      ...(output.port_ids ? { port_ids: [...output.port_ids] } : {}),
+    })),
+    ...(data.powerEffects
+      ? { powerEffects: data.powerEffects.map((effect) => ({ ...effect })) }
+      : {}),
+    ...(data.powerAccountingEffects
+      ? { powerAccountingEffects: data.powerAccountingEffects.map((effect) => ({ ...effect })) }
+      : {}),
+    ...(data.runtime ? { runtime: { ...data.runtime } } : {}),
+    id: specialRecipe.base.id,
+    machine_id: specialRecipe.base.machine_id,
+    name: overrides?.name || specialRecipe.base.name,
+    version: specialRecipe.version ?? version,
+    potential_outputs: resolvedMetadata
+      ? resolvedMetadata.potential_outputs?.slice()
+      : getSpecialPotentialProducts(specialRecipe, 'output', sourceProducts),
+    potential_inputs: resolvedMetadata
+      ? resolvedMetadata.potential_inputs?.slice()
+      : getSpecialPotentialProducts(specialRecipe, 'input', sourceProducts),
+    isSellTrash: !!specialRecipe.isSellTrash,
+  };
+}
+
 function resolveSpecialRecipeData(
   specialRecipe: SpecialRecipe,
   settings: Record<string, unknown>,
@@ -341,10 +419,10 @@ function resolveSpecialRecipeData(
   const previousContext = currentVersionContext;
   currentVersionContext = version;
   try {
+    const metadata = getSpecialRecipeMetadata(specialRecipe);
     const getTemperatures = (values: Record<string, unknown>) => {
       const result: Record<number, number> = {};
-      for (const [indexText, key] of Object.entries(specialRecipe.thermal?.inlets ?? {})) {
-        const index = Number(indexText);
+      for (const [index, key] of metadata.inlets) {
         const connected = helpers.hasConnection('input', index)
           ? inputTemperatures?.[index]
           : undefined;
@@ -355,57 +433,52 @@ function resolveSpecialRecipeData(
       return result;
     };
     const temperaturesBeforeNormalization = getTemperatures(settings);
-    const resolvedSettings = normalizeSettings(
-      settings,
-      specialRecipe.settings,
-      productMap,
-      helpers.globalSettings,
-      {
-        temperatures: temperaturesBeforeNormalization,
-        helpers,
-      },
-    );
+    const normalizationContext = { temperatures: temperaturesBeforeNormalization, helpers };
+    const resolvedSettings = isSolveProfilingEnabled()
+      ? measureSolveStage('specialNormalization', () =>
+          normalizeSettings(
+            settings,
+            metadata.settings,
+            productMap,
+            helpers.globalSettings,
+            normalizationContext,
+          ),
+        )
+      : normalizeSettings(
+          settings,
+          metadata.settings,
+          productMap,
+          helpers.globalSettings,
+          normalizationContext,
+        );
     const temperatures =
       resolvedSettings === settings
         ? temperaturesBeforeNormalization
         : getTemperatures(resolvedSettings);
-    const overrides = specialRecipe.compute?.(
-      { settings: resolvedSettings, temperatures, helpers },
-      specialRecipe.base,
-    );
-    const data = { ...specialRecipe.base, ...overrides };
-    return {
-      ...data,
-      inputs: data.inputs.map((input) => ({
-        ...input,
-        ...(input.port_ids ? { port_ids: [...input.port_ids] } : {}),
-        ...(input.flowDependencies
-          ? { flowDependencies: input.flowDependencies.map((dependency) => ({ ...dependency })) }
-          : {}),
-      })),
-      outputs: data.outputs.map((output) => ({
-        ...output,
-        ...(output.port_ids ? { port_ids: [...output.port_ids] } : {}),
-      })),
-      ...(data.powerEffects
-        ? { powerEffects: data.powerEffects.map((effect) => ({ ...effect })) }
-        : {}),
-      ...(data.powerAccountingEffects
-        ? { powerAccountingEffects: data.powerAccountingEffects.map((effect) => ({ ...effect })) }
-        : {}),
-      ...(data.runtime ? { runtime: { ...data.runtime } } : {}),
-      id: specialRecipe.base.id,
-      machine_id: specialRecipe.base.machine_id,
-      name: overrides?.name || specialRecipe.base.name,
-      version: specialRecipe.version ?? version,
-      potential_outputs: resolvedMetadata
-        ? resolvedMetadata.potential_outputs?.slice()
-        : getSpecialPotentialProducts(specialRecipe, 'output', sourceProducts),
-      potential_inputs: resolvedMetadata
-        ? resolvedMetadata.potential_inputs?.slice()
-        : getSpecialPotentialProducts(specialRecipe, 'input', sourceProducts),
-      isSellTrash: !!specialRecipe.isSellTrash,
-    };
+    const computeContext = { settings: resolvedSettings, temperatures, helpers };
+    const overrides =
+      specialRecipe.compute && isSolveProfilingEnabled()
+        ? measureSolveStage('specialCompute:' + version + ':' + specialRecipe.base.id, () =>
+            specialRecipe.compute?.(computeContext, specialRecipe.base),
+          )
+        : specialRecipe.compute?.(computeContext, specialRecipe.base);
+    return isSolveProfilingEnabled()
+      ? measureSolveStage('specialResultConstruction', () =>
+          constructSpecialRecipeResult(
+            specialRecipe,
+            overrides,
+            version,
+            sourceProducts,
+            resolvedMetadata,
+          ),
+        )
+      : constructSpecialRecipeResult(
+          specialRecipe,
+          overrides,
+          version,
+          sourceProducts,
+          resolvedMetadata,
+        );
   } finally {
     currentVersionContext = previousContext;
   }
@@ -760,6 +833,7 @@ export function rebuildActiveDatabase(
   const overrides = normalizeOverrideRows(rawOverrides);
   currentOverrideRows = overrides;
   setSpecialRecipeOverrides(overrides);
+  specialRecipeMetadata = new WeakMap();
   versionDatabases.clear();
   for (const version of GAME_VERSIONS) {
     const previousContext = currentVersionContext;
@@ -905,6 +979,13 @@ export function getRecipe(
   return getVersionDatabase(version).recipeMap.get(id);
 }
 export function resolveActiveRecipe(
+  ...args: Parameters<typeof resolveActiveRecipeUnprofiled>
+): ReturnType<typeof resolveActiveRecipeUnprofiled> {
+  if (!isSolveProfilingEnabled()) return resolveActiveRecipeUnprofiled(...args);
+  return measureSolveStage('recipeResolution', () => resolveActiveRecipeUnprofiled(...args));
+}
+
+function resolveActiveRecipeUnprofiled(
   recipeId: string,
   nodeSettings?: Record<string, unknown>,
   nodeId?: string,
@@ -932,13 +1013,7 @@ export function resolveActiveRecipe(
       ...(options?.globalSettings ?? useGlobalSettingsStore.getState().settings),
       gameVersion: version,
     };
-    const defaultSettings = Object.entries(sr.settings).reduce(
-      (acc, [key, def]) => {
-        acc[key] = def.default;
-        return acc;
-      },
-      {} as Record<string, unknown>,
-    );
+    const defaultSettings = getSpecialRecipeMetadata(sr).defaults;
     nodeSettings = {
       ...defaultSettings,
       ...(nodeSettings || {}),

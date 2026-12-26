@@ -1,0 +1,787 @@
+{
+  "id": "benchmark-condensers-1.1.json",
+  "name": "Benchmark - condensers 1.1",
+  "data": {
+    "version": 5,
+    "nodes": [
+      {
+        "id": "condenser-0",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 800,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-1",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 500,
+          "y": 0
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 3000
+        }
+      },
+      {
+        "id": "condenser-2",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1000,
+          "y": 0
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 800,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-3",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1500,
+          "y": 0
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 3000
+        }
+      },
+      {
+        "id": "condenser-4",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 2000,
+          "y": 0
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 800,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-5",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 2500,
+          "y": 0
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 3000
+        }
+      },
+      {
+        "id": "condenser-6",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 0,
+          "y": 400
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 0,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-7",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 500,
+          "y": 400
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 0
+        }
+      },
+      {
+        "id": "condenser-8",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1000,
+          "y": 400
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 800,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-9",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1500,
+          "y": 400
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 3000
+        }
+      },
+      {
+        "id": "condenser-10",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 2000,
+          "y": 400
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 800,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-11",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 2500,
+          "y": 400
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 3000
+        }
+      },
+      {
+        "id": "condenser-12",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 0,
+          "y": 800
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 800,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-13",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 500,
+          "y": 800
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 3000
+        }
+      },
+      {
+        "id": "condenser-14",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1000,
+          "y": 800
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 0,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-15",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1500,
+          "y": 800
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 0
+        }
+      },
+      {
+        "id": "condenser-16",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 2000,
+          "y": 800
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 800,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-17",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 2500,
+          "y": 800
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 3000
+        }
+      },
+      {
+        "id": "condenser-18",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 0,
+          "y": 1200
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 800,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-19",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 500,
+          "y": 1200
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 3000
+        }
+      },
+      {
+        "id": "condenser-20",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1000,
+          "y": 1200
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 800,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-21",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 1500,
+          "y": 1200
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 3000
+        }
+      },
+      {
+        "id": "condenser-22",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 2000,
+          "y": 1200
+        },
+        "settings": {
+          "coolant_temp": 21,
+          "steam_temp": 198,
+          "coolant_flow": 0,
+          "steam_flow": 24000
+        }
+      },
+      {
+        "id": "condenser-23",
+        "type": "recipe",
+        "recipeId": "r_steam_condenser_01",
+        "gameVersion": "1.1",
+        "machineCount": 1,
+        "inputOrder": [
+          0,
+          1
+        ],
+        "outputOrder": [
+          0,
+          1
+        ],
+        "position": {
+          "x": 2500,
+          "y": 1200
+        },
+        "settings": {
+          "coolant_temp": 95,
+          "steam_temp": 110,
+          "coolant_flow": 200,
+          "steam_flow": 0
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "condenser-loop-0",
+        "source": "condenser-0",
+        "sourceIndex": 0,
+        "target": "condenser-1",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-1",
+        "source": "condenser-1",
+        "sourceIndex": 0,
+        "target": "condenser-0",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-2",
+        "source": "condenser-2",
+        "sourceIndex": 0,
+        "target": "condenser-2",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-3",
+        "source": "condenser-3",
+        "sourceIndex": 0,
+        "target": "condenser-3",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-4",
+        "source": "condenser-4",
+        "sourceIndex": 0,
+        "target": "condenser-5",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-5",
+        "source": "condenser-5",
+        "sourceIndex": 0,
+        "target": "condenser-4",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-6",
+        "source": "condenser-6",
+        "sourceIndex": 0,
+        "target": "condenser-6",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-7",
+        "source": "condenser-7",
+        "sourceIndex": 0,
+        "target": "condenser-7",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-8",
+        "source": "condenser-8",
+        "sourceIndex": 0,
+        "target": "condenser-9",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-9",
+        "source": "condenser-9",
+        "sourceIndex": 0,
+        "target": "condenser-8",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-10",
+        "source": "condenser-10",
+        "sourceIndex": 0,
+        "target": "condenser-10",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-11",
+        "source": "condenser-11",
+        "sourceIndex": 0,
+        "target": "condenser-11",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-12",
+        "source": "condenser-12",
+        "sourceIndex": 0,
+        "target": "condenser-13",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-13",
+        "source": "condenser-13",
+        "sourceIndex": 0,
+        "target": "condenser-12",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-14",
+        "source": "condenser-14",
+        "sourceIndex": 0,
+        "target": "condenser-14",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-15",
+        "source": "condenser-15",
+        "sourceIndex": 0,
+        "target": "condenser-15",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-16",
+        "source": "condenser-16",
+        "sourceIndex": 0,
+        "target": "condenser-17",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-17",
+        "source": "condenser-17",
+        "sourceIndex": 0,
+        "target": "condenser-16",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-18",
+        "source": "condenser-18",
+        "sourceIndex": 0,
+        "target": "condenser-18",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-19",
+        "source": "condenser-19",
+        "sourceIndex": 0,
+        "target": "condenser-19",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-20",
+        "source": "condenser-20",
+        "sourceIndex": 0,
+        "target": "condenser-21",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-21",
+        "source": "condenser-21",
+        "sourceIndex": 0,
+        "target": "condenser-20",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-22",
+        "source": "condenser-22",
+        "sourceIndex": 0,
+        "target": "condenser-22",
+        "targetIndex": 0
+      },
+      {
+        "id": "condenser-loop-23",
+        "source": "condenser-23",
+        "sourceIndex": 0,
+        "target": "condenser-23",
+        "targetIndex": 0
+      }
+    ],
+    "globalSettings": {
+      "gameVersion": "1.1",
+      "global_pollution": -45,
+      "current_month": "January",
+      "difficulty": "sandbox",
+      "oreNodesEnabled": false,
+      "showVariantLimited": false
+    }
+  }
+}

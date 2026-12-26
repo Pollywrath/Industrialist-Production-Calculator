@@ -5,6 +5,7 @@ import { getRateMultiplier } from '../utils/recipeComputation';
 import { parseHandleId, buildHandleId } from '../utils/idGenerator';
 import { createGraphResolutionContext } from '../utils/graphResolutionContext';
 import { sumConnectedEdgeFlows } from './flowAggregation';
+import type { SolveContext } from './solveContext';
 
 export function buildSolverGraph(
   nodes: ReactFlowNode[],
@@ -12,10 +13,14 @@ export function buildSolverGraph(
   temperatureOverrides?: Record<string, Record<number, number>>,
   resolvedEdgeFlows?: Record<string, number>,
   globalSettings?: GlobalSettings,
+  solveContext?: SolveContext,
 ): SolverGraph {
   const graph: SolverGraph = { nodes: {}, products: {} };
-  const resolutionContext = createGraphResolutionContext(nodes, edges);
+  const resolutionContext = createGraphResolutionContext(nodes, edges, solveContext?.structure);
   const { nodesMap, edgeLookup } = resolutionContext;
+  const resolveRecipe = solveContext?.resolveRecipe ?? resolveActiveRecipe;
+  const parseEdgeHandle = (handle: string) =>
+    solveContext ? solveContext.structure.parsedHandles.get(handle) : parseHandleId(handle);
   const activeFlowRateLookups = new Set<string>();
 
   const makeHelpers = (nodeId: string) => {
@@ -33,10 +38,10 @@ export function buildSolverGraph(
           if (s === 'input') {
             const sourceNode = nodesMap.get(edge.source);
             if (!sourceNode || !edge.sourceHandle) continue;
-            const sourceParsed = parseHandleId(edge.sourceHandle);
+            const sourceParsed = parseEdgeHandle(edge.sourceHandle);
             if (!sourceParsed) continue;
             const sourceHelpers = makeHelpers(sourceNode.id);
-            const sourceRecipe = resolveActiveRecipe(
+            const sourceRecipe = resolveRecipe(
               sourceNode.data.recipeId,
               sourceNode.data.settings,
               sourceNode.id,
@@ -58,10 +63,10 @@ export function buildSolverGraph(
           } else {
             const targetNode = nodesMap.get(edge.target);
             if (!targetNode || !edge.targetHandle) continue;
-            const targetParsed = parseHandleId(edge.targetHandle);
+            const targetParsed = parseEdgeHandle(edge.targetHandle);
             if (!targetParsed) continue;
             const targetHelpers = makeHelpers(targetNode.id);
-            const targetRecipe = resolveActiveRecipe(
+            const targetRecipe = resolveRecipe(
               targetNode.data.recipeId,
               targetNode.data.settings,
               targetNode.id,
@@ -107,7 +112,7 @@ export function buildSolverGraph(
   for (const node of nodes) {
     const data = node.data;
     const helpers = makeHelpers(node.id);
-    const recipe = resolveActiveRecipe(data.recipeId, data.settings, node.id, helpers, {
+    const recipe = resolveRecipe(data.recipeId, data.settings, node.id, helpers, {
       temperatureInputOverrides: temperatureOverrides?.[node.id],
       suppressStoreTemperatureOverrides: true,
       globalSettings,
@@ -198,8 +203,8 @@ export function buildSolverGraph(
   for (const edge of edges) {
     if (!edge.sourceHandle || !edge.targetHandle) continue;
 
-    const sourceParsed = parseHandleId(edge.sourceHandle);
-    const targetParsed = parseHandleId(edge.targetHandle);
+    const sourceParsed = parseEdgeHandle(edge.sourceHandle);
+    const targetParsed = parseEdgeHandle(edge.targetHandle);
     if (!sourceParsed || !targetParsed) continue;
 
     const sourceOutputIndex = sourceParsed.index;

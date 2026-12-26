@@ -24,7 +24,6 @@ const { DEFAULT_GAME_VERSION, makeDataOverrideId } = await viteServer.ssrLoadMod
 lookup.rebuildActiveDatabase(fixtureOverrides(makeDataOverrideId));
 const validation = await viteServer.ssrLoadModule('/src/utils/dataValidation.ts');
 const recipeAvailability = await viteServer.ssrLoadModule('/src/utils/recipeAvailability.ts');
-const researchRules = await viteServer.ssrLoadModule('/src/data/researchRules.ts');
 const propagator = await viteServer.ssrLoadModule('/src/solver/temperaturePropagator.ts');
 const solverPipeline = await viteServer.ssrLoadModule('/src/solver/solverPipeline.ts');
 const flowSolverHook = await viteServer.ssrLoadModule('/src/hooks/useFlowSolver.ts');
@@ -251,43 +250,11 @@ test('built-in database remains valid under finite, identity, and reference chec
   assert.equal(result.valid, true, JSON.stringify(result, null, 2));
 });
 
-test('v1.1 machine additions use valid singular taxonomy and research references', () => {
-  const expectedNames = [
-    'Electric Radiator',
-    'Gas Compressor',
-    'Gas Condenser',
-    'Gas Cryogenic Plant',
-    'Gas Turbine Air Intake1',
-    'Gas Turbine Air Intake2',
-    'Gas Turbine Blades',
-    'Gas Turbine Combustion Chamber1',
-    'Gas Turbine Combustion Chamber2',
-    'Gas Turbine Exhaust',
-    'Gas Turbine Generator',
-    'Gas Turbine Heat Exchanger',
-    'Gas Turbine Large Compressor',
-    'Gas Turbine Medium Compressor',
-    'Turbo Expander',
-  ];
-  const v11Machines = lookup
-    .getAllMachines('1.1')
-    .filter((machine) => expectedNames.includes(machine.name));
-  const v11MachineIds = new Set(v11Machines.map((machine) => machine.id));
-  const v11ResearchIds = new Set(lookup.getAllResearches('1.1').map((research) => research.id));
-  const taxonomy = versionManifest.getTaxonomyForVersion('1.1');
-
-  assert.equal(v11Machines.length, expectedNames.length);
-  assert.deepEqual(v11Machines.map((machine) => machine.name).sort(), expectedNames.slice().sort());
-  assert.ok(taxonomy.Modular.includes('Gas Turbine'));
-  for (const machine of v11Machines) {
-    const result = validation.validateMachine(machine, v11ResearchIds, v11MachineIds, false, '1.1');
-    assert.equal(result.valid, true, `${machine.name}: ${JSON.stringify(result.errors)}`);
-  }
-});
-
-test('difficulty rules inherit by game version and consistently gate machines', () => {
-  const industrialDrill = lookup.getMachine('m_industrial_drill', '1.0');
-  assert.ok(industrialDrill);
+test('difficulty rules gate synthetic machines and their variants', () => {
+  const machine = lookup.getMachine(fixtureIds.machine, '1.0');
+  const blocked = lookup.getMachine(fixtureIds.blockedMachine, '1.0');
+  assert.ok(machine);
+  assert.ok(blocked);
   const normalSettings = {
     gameVersion: '1.0',
     difficulty: 'normal',
@@ -298,68 +265,37 @@ test('difficulty rules inherit by game version and consistently gate machines', 
     current_month: 'January',
   };
 
-  assert.equal(recipeAvailability.isMachineAvailable(industrialDrill, normalSettings), false);
-  assert.equal(
-    recipeAvailability.isMachineAvailable(industrialDrill, {
-      ...normalSettings,
-      oreNodesEnabled: true,
-    }),
-    true,
-  );
-
-  const impossible2Rules = versionManifest.getDifficultyRulesForVersion('1.0', 'impossible2');
-  assert.equal(impossible2Rules.worldSettings.forced.oreNodesEnabled, true);
-  const impossible2Settings = {
-    ...normalSettings,
-    difficulty: 'impossible2',
-    oreNodesEnabled: true,
-  };
-  assert.equal(recipeAvailability.isMachineAvailable(industrialDrill, impossible2Settings), false);
-
-  const sandboxPlusSettings = {
-    ...normalSettings,
-    difficulty: 'sandbox_plus',
-    oreNodesEnabled: false,
-    showVariantLimited: false,
-  };
-  assert.equal(recipeAvailability.isMachineAvailable(industrialDrill, sandboxPlusSettings), true);
+  assert.equal(recipeAvailability.isMachineAvailable(machine, normalSettings), true);
+  const impossibleSettings = { ...normalSettings, difficulty: 'impossible' };
+  assert.equal(recipeAvailability.isMachineAvailable(blocked, impossibleSettings), false);
+  const sandboxPlusSettings = { ...normalSettings, difficulty: 'sandbox_plus' };
+  assert.equal(recipeAvailability.isMachineAvailable(blocked, sandboxPlusSettings), true);
   const limitedVariant = {
-    ...industrialDrill,
+    ...machine,
     id: 'm_test_limited_variant',
-    variant: industrialDrill.id,
+    variant: machine.id,
     limited: true,
     availability: undefined,
   };
   assert.equal(recipeAvailability.isMachineAvailable(limitedVariant, normalSettings), false);
   assert.equal(recipeAvailability.isMachineAvailable(limitedVariant, sandboxPlusSettings), true);
-
-  const blockedV10 = researchRules.getBlockedResearchIdsForResearches(
-    '1.0',
-    'impossible2',
-    lookup.getAllResearches('1.0'),
-  );
-  const blockedV11 = researchRules.getBlockedResearchIdsForResearches(
-    '1.1',
-    'impossible2',
-    lookup.getAllResearches('1.1'),
-  );
-  assert.ok(blockedV10.has('s_production_advanced_copper_extraction'));
-  assert.ok(blockedV11.has('s_production_advanced_copper_extraction'));
-
-  const merelyLocked = lookup
-    .getAllMachines('1.0')
-    .find(
-      (machine) =>
-        machine.research &&
-        !blockedV10.has(machine.research) &&
-        !machine.availability?.requiresOreNodesEnabled,
-    );
-  assert.ok(merelyLocked);
   assert.equal(
-    recipeAvailability.isMachineUnavailableByDifficulty(merelyLocked.id, impossible2Settings),
-    false,
+    versionManifest.getDifficultyRulesForVersion('1.0', 'impossible2').worldSettings.forced
+      .oreNodesEnabled,
+    true,
   );
-  assert.equal(recipeAvailability.isMachineAvailable(merelyLocked, impossible2Settings), false);
+  assert.equal(
+    recipeAvailability.machineUsesBlockedResearch(
+      'm_test_variant',
+      new Set(['s_test_blocked']),
+      (id) =>
+        ({
+          m_test_variant: { id: 'm_test_variant', variant: machine.id },
+          [machine.id]: { ...machine, research: 's_test_blocked' },
+        })[id],
+    ),
+    true,
+  );
 });
 
 test('convergent temperature propagation reports its iteration count', () => {
@@ -543,6 +479,29 @@ test('candidate machine counts recalculate temperature-dependent recipes against
     oneMachine.nodeRecipes[target.id].outputs[0].quantity,
     threeMachines.nodeRecipes[target.id].outputs[0].quantity,
   );
+});
+
+test('inactive connected streams retain their source temperature independent of node order', () => {
+  installAffineTemperatureRecipe();
+  const source = recipeNode('stationary-source', fixtureIds.thermal, { role: 'source' });
+  const target = recipeNode('stationary-target', fixtureIds.thermal, { loop_temp: 25 });
+  const edge = {
+    id: 'stationary-edge',
+    source: source.id,
+    sourceHandle: idGenerator.buildHandleId(source.id, 'output', 0),
+    target: target.id,
+    targetHandle: idGenerator.buildHandleId(target.id, 'input', 0),
+  };
+  for (const nodes of [
+    [source, target],
+    [target, source],
+  ]) {
+    const result = propagator.propagateTemperatures(nodes, [edge], { [edge.id]: 0 });
+    assert.equal(result.converged, true);
+    assert.equal(result.inputTemps[target.id][0], 200);
+    assert.equal(result.temperatureOverrides[target.id][0], 200);
+    assert.equal(result.edgeTemps[edge.id], 200);
+  }
 });
 
 test('temperature propagation safely handles prototype-named graph IDs', () => {

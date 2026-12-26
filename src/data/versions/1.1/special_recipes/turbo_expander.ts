@@ -44,8 +44,6 @@ function calculateGasProcess(
   heatCapacityRatio: number,
   ratedPower: number,
 ): { temperature: number; power: number; inputFlow: number; outputFlow: number } {
-  // Connected temperatures remain visible as supplied. The gas warms to the
-  // minimum operating temperature before expansion.
   if (!Number.isFinite(inputTemperature)) {
     return { temperature: gas.minimumTemperature, power: 0, inputFlow: 0, outputFlow: 0 };
   }
@@ -54,7 +52,6 @@ function calculateGasProcess(
   const maxDrop =
     (MAX_GENERATED_POWER * referenceChange) / (Math.abs(ratedPower) * heatCapacityRatio);
   const coolingFraction = 1 - getExpansionTemperature(1, gas);
-  // The outlet floor can limit the drop before the power limit is reached.
   const maxInputKelvin = Math.max(
     gas.minimumTemperature + KELVIN_OFFSET + maxDrop,
     maxDrop / coolingFraction,
@@ -158,7 +155,6 @@ function createRecipe(id: string, gasName: string): SpecialRecipe {
         min: -KELVIN_OFFSET,
       },
     },
-    // Colder connected gas is assumed to warm up before it is processed.
     thermal: { inlets: thermalInlets, requirements: { 0: { min: -KELVIN_OFFSET } } },
     compute: ({ temperatures }, original) => {
       const result = calculateGasProcess(

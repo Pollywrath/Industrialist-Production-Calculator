@@ -1,4 +1,3 @@
-// Test-only data. These IDs never appear in the shipped database.
 export const fixtureIds = {
   machine: 'm_test_fixture',
   blockedMachine: 'm_test_fixture_blocked',

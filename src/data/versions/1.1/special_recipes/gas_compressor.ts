@@ -40,7 +40,6 @@ function calculateGasProcess(
   heatCapacityRatio: number,
 ): { temperature: number; power: number; inputFlow: number; outputFlow: number } {
   const referenceKelvin = 18 + KELVIN_OFFSET;
-  // Power is proportional to inlet Kelvin temperature at the fixed pressure ratio.
   const maxInputKelvin =
     referenceKelvin * (MAX_POWER_PER_MACHINE / (gas.referencePower * heatCapacityRatio));
   const inputKelvin = Math.min(Math.max(0, inputTemperature + KELVIN_OFFSET), maxInputKelvin);
@@ -152,7 +151,6 @@ function createRecipe(id: string, gasName: string): SpecialRecipe {
         min: -KELVIN_OFFSET,
       },
     },
-    // Hot connected gas is assumed to cool to the power limit before processing.
     thermal: {
       inlets: thermalInlets,
       requirements: { 0: { min: -KELVIN_OFFSET, max: Number.MAX_VALUE } },

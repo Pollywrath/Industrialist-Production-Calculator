@@ -69,12 +69,63 @@ function isFiniteState(state: CppState): boolean {
   );
 }
 
-function sanitizeState(state: CppState): CppState {
+function sanitizeValues(
+  temp: number,
+  air: number,
+  exhaust: number,
+  fireboxPressure: number,
+  target?: CppState,
+): CppState {
+  const result = target ?? { temp: 0, air: 0, exhaust: 0, fireboxPressure: 0 };
+  result.temp = clamp(temp, AMBIENT_TEMP, 2000);
+  result.air = clamp(air, 1e-9, 1e8);
+  result.exhaust = clamp(exhaust, 1e-9, 1e8);
+  result.fireboxPressure = clamp(fireboxPressure, 0, 1000);
+  return result;
+}
+
+function sanitizeState(state: CppState, target?: CppState): CppState {
+  return sanitizeValues(state.temp, state.air, state.exhaust, state.fireboxPressure, target);
+}
+
+interface CppWorkspace {
+  sanitized: CppState;
+  evaluation: CppEval;
+  baseResidual: number[];
+  steppedResidual: number[];
+  normResidual: number[];
+  delta: number[];
+  values: number[];
+  augmented: number[][];
+  stepped: CppState;
+  candidate: CppState;
+  relaxedBest: CppState;
+}
+
+function createWorkspace(): CppWorkspace {
+  const state = (): CppState => ({ temp: 0, air: 0, exhaust: 0, fireboxPressure: 0 });
   return {
-    temp: clamp(state.temp, AMBIENT_TEMP, 2000),
-    air: clamp(state.air, 1e-9, 1e8),
-    exhaust: clamp(state.exhaust, 1e-9, 1e8),
-    fireboxPressure: clamp(state.fireboxPressure, 0, 1000),
+    sanitized: state(),
+    evaluation: {
+      next: state(),
+      coalBurn: 0,
+      burnCapacity: 0,
+      exhaustOutput: 0,
+      cppPowerUse: 0,
+      outputTemp: 0,
+      systemPressure: 0,
+      steamPressureLevel: 0,
+      finite: false,
+    },
+    baseResidual: [0, 0, 0, 0],
+    steppedResidual: [0, 0, 0, 0],
+    normResidual: [0, 0, 0, 0],
+    delta: [0, 0, 0, 0],
+    values: [0, 0, 0, 0],
+    augmented: Array.from({ length: 4 }, () => [0, 0, 0, 0, 0]),
+    stepped: state(),
+    candidate: state(),
+    relaxedBest: state(),
   };
 }
 
@@ -99,8 +150,13 @@ function criticalWaterPressure(temp: number): number {
   return Math.max(0, safeTemp ** 0.75 * 0.4 - 12.6413) + 0.1013;
 }
 
-function evaluateCpp(rawState: CppState, controls: Controls, inputWaterTemp: number): CppEval {
-  const state = sanitizeState(rawState);
+function evaluateCpp(
+  rawState: CppState,
+  controls: Controls,
+  inputWaterTemp: number,
+  workspace?: CppWorkspace,
+): CppEval {
+  const state = sanitizeState(rawState, workspace?.sanitized);
   const feed = coalFeed(controls);
   const air = airControl(controls);
   const exhaust = exhaustControl(controls);
@@ -156,12 +212,13 @@ function evaluateCpp(rawState: CppState, controls: Controls, inputWaterTemp: num
     Infinity,
   );
 
-  const next = sanitizeState({
-    temp: nextTemp,
-    air: airAfterBurn,
-    exhaust: exhaustAfterBurn,
-    fireboxPressure: nextFireboxPressure,
-  });
+  const next = sanitizeValues(
+    nextTemp,
+    airAfterBurn,
+    exhaustAfterBurn,
+    nextFireboxPressure,
+    workspace?.evaluation.next,
+  );
 
   const pressureDelta = Math.abs(OUTPUT_PRESSURE - criticalWaterPressure(inputWaterTemp));
   const cppPowerUse =
@@ -172,6 +229,26 @@ function evaluateCpp(rawState: CppState, controls: Controls, inputWaterTemp: num
     pressureDelta ** 1.1 * WATER_FLOW * 500 +
     WATER_FLOW * 1000;
 
+  const finite =
+    isFiniteState(next) &&
+    isFiniteValue(actualBurn) &&
+    isFiniteValue(exhaustOut) &&
+    isFiniteValue(cppPowerUse) &&
+    isFiniteValue(outputTemp) &&
+    isFiniteValue(combinedPressure) &&
+    isFiniteValue(steamPressureLevel);
+  if (workspace) {
+    const result = workspace.evaluation;
+    result.coalBurn = actualBurn;
+    result.burnCapacity = burnCapacity;
+    result.exhaustOutput = exhaustOut;
+    result.cppPowerUse = cppPowerUse;
+    result.outputTemp = outputTemp;
+    result.systemPressure = combinedPressure;
+    result.steamPressureLevel = steamPressureLevel;
+    result.finite = finite;
+    return result;
+  }
   return {
     next,
     coalBurn: actualBurn,
@@ -181,33 +258,36 @@ function evaluateCpp(rawState: CppState, controls: Controls, inputWaterTemp: num
     outputTemp,
     systemPressure: combinedPressure,
     steamPressureLevel,
-    finite:
-      isFiniteState(next) &&
-      isFiniteValue(actualBurn) &&
-      isFiniteValue(exhaustOut) &&
-      isFiniteValue(cppPowerUse) &&
-      isFiniteValue(outputTemp) &&
-      isFiniteValue(combinedPressure) &&
-      isFiniteValue(steamPressureLevel),
+    finite,
   };
 }
 
-function residual(state: CppState, controls: Controls, inputWaterTemp: number): number[] {
-  const evalResult = evaluateCpp(state, controls, inputWaterTemp);
-  return [
-    evalResult.next.temp - state.temp,
-    evalResult.next.air - state.air,
-    evalResult.next.exhaust - state.exhaust,
-    evalResult.next.fireboxPressure - state.fireboxPressure,
-  ];
+function residual(
+  state: CppState,
+  controls: Controls,
+  inputWaterTemp: number,
+  workspace: CppWorkspace,
+  result: number[],
+): number[] {
+  const next = evaluateCpp(state, controls, inputWaterTemp, workspace).next;
+  result[0] = next.temp - state.temp;
+  result[1] = next.air - state.air;
+  result[2] = next.exhaust - state.exhaust;
+  result[3] = next.fireboxPressure - state.fireboxPressure;
+  return result;
 }
 
-function residualNorm(state: CppState, controls: Controls, inputWaterTemp: number): number {
-  const r = residual(state, controls, inputWaterTemp);
+function residualNorm(
+  state: CppState,
+  controls: Controls,
+  inputWaterTemp: number,
+  workspace: CppWorkspace,
+): number {
+  const r = residual(state, controls, inputWaterTemp, workspace, workspace.normResidual);
   return Math.sqrt(sqr(r[0] / 1) + sqr(r[1] / 50) + sqr(r[2] / 50) + sqr(r[3] / 0.01));
 }
 
-function solveLinear4(matrix: number[][]): number[] | null {
+function solveLinear4(matrix: number[][], result: number[]): number[] | null {
   for (let col = 0; col < 4; col++) {
     let pivot = col;
     for (let row = col + 1; row < 4; row++) {
@@ -235,21 +315,28 @@ function solveLinear4(matrix: number[][]): number[] | null {
     }
   }
 
-  return [matrix[0][4], matrix[1][4], matrix[2][4], matrix[3][4]];
+  for (let row = 0; row < 4; row++) result[row] = matrix[row][4];
+  return result;
 }
 
-function addDelta(state: CppState, delta: number[], scale: number): CppState {
-  return sanitizeState({
-    temp: state.temp + delta[0] * scale,
-    air: state.air + delta[1] * scale,
-    exhaust: state.exhaust + delta[2] * scale,
-    fireboxPressure: state.fireboxPressure + delta[3] * scale,
-  });
+function addDelta(state: CppState, delta: number[], scale: number, target?: CppState): CppState {
+  return sanitizeValues(
+    state.temp + delta[0] * scale,
+    state.air + delta[1] * scale,
+    state.exhaust + delta[2] * scale,
+    state.fireboxPressure + delta[3] * scale,
+    target,
+  );
 }
 
-function newtonSolve(seed: CppState, controls: Controls, inputWaterTemp: number): CppState | null {
-  let state = sanitizeState(seed);
-  let norm = residualNorm(state, controls, inputWaterTemp);
+function newtonSolve(
+  seed: CppState,
+  controls: Controls,
+  inputWaterTemp: number,
+  workspace: CppWorkspace,
+): CppState | null {
+  const state = sanitizeState(seed);
+  let norm = residualNorm(state, controls, inputWaterTemp, workspace);
 
   for (let iter = 0; iter < 80; iter++) {
     if (!isFiniteState(state) || !Number.isFinite(norm)) {
@@ -259,14 +346,27 @@ function newtonSolve(seed: CppState, controls: Controls, inputWaterTemp: number)
       return state;
     }
 
-    const baseResidual = residual(state, controls, inputWaterTemp);
-    const values = [state.temp, state.air, state.exhaust, state.fireboxPressure];
-    const minSteps = [1e-3, 1e-2, 1e-2, 1e-5];
-    const augmented = Array.from({ length: 4 }, () => Array.from({ length: 5 }, () => 0));
+    const baseResidual = residual(
+      state,
+      controls,
+      inputWaterTemp,
+      workspace,
+      workspace.baseResidual,
+    );
+    const values = workspace.values;
+    values[0] = state.temp;
+    values[1] = state.air;
+    values[2] = state.exhaust;
+    values[3] = state.fireboxPressure;
+    const augmented = workspace.augmented;
 
     for (let variable = 0; variable < 4; variable++) {
-      const h = Math.max(Math.abs(values[variable]) * 1e-5, minSteps[variable]);
-      let stepped = { ...state };
+      const h = Math.max(
+        Math.abs(values[variable]) * 1e-5,
+        variable === 0 ? 1e-3 : variable === 3 ? 1e-5 : 1e-2,
+      );
+      let stepped = workspace.stepped;
+      sanitizeState(state, stepped);
       if (variable === 0) {
         stepped.temp += h;
       } else if (variable === 1) {
@@ -276,8 +376,14 @@ function newtonSolve(seed: CppState, controls: Controls, inputWaterTemp: number)
       } else {
         stepped.fireboxPressure += h;
       }
-      stepped = sanitizeState(stepped);
-      const steppedResidual = residual(stepped, controls, inputWaterTemp);
+      stepped = sanitizeState(stepped, stepped);
+      const steppedResidual = residual(
+        stepped,
+        controls,
+        inputWaterTemp,
+        workspace,
+        workspace.steppedResidual,
+      );
       for (let row = 0; row < 4; row++) {
         augmented[row][variable] = (steppedResidual[row] - baseResidual[row]) / h;
       }
@@ -286,17 +392,17 @@ function newtonSolve(seed: CppState, controls: Controls, inputWaterTemp: number)
       augmented[row][4] = -baseResidual[row];
     }
 
-    let delta = solveLinear4(augmented);
+    let delta = solveLinear4(augmented, workspace.delta);
     if (delta === null) {
       delta = baseResidual;
     }
 
     let accepted = false;
     for (let scale = 1; scale >= 1 / 1024; scale *= 0.5) {
-      const candidate = addDelta(state, delta, scale);
-      const candidateNorm = residualNorm(candidate, controls, inputWaterTemp);
+      const candidate = addDelta(state, delta, scale, workspace.candidate);
+      const candidateNorm = residualNorm(candidate, controls, inputWaterTemp, workspace);
       if (Number.isFinite(candidateNorm) && candidateNorm < norm) {
-        state = candidate;
+        sanitizeState(candidate, state);
         norm = candidateNorm;
         accepted = true;
         break;
@@ -304,50 +410,53 @@ function newtonSolve(seed: CppState, controls: Controls, inputWaterTemp: number)
     }
 
     if (!accepted) {
-      const evalResult = evaluateCpp(state, controls, inputWaterTemp);
-      const fixedPointDelta = [
-        evalResult.next.temp - state.temp,
-        evalResult.next.air - state.air,
-        evalResult.next.exhaust - state.exhaust,
-        evalResult.next.fireboxPressure - state.fireboxPressure,
-      ];
-      state = addDelta(state, fixedPointDelta, 0.15);
-      norm = residualNorm(state, controls, inputWaterTemp);
+      const evalResult = evaluateCpp(state, controls, inputWaterTemp, workspace);
+      const fixedPointDelta = workspace.delta;
+      fixedPointDelta[0] = evalResult.next.temp - state.temp;
+      fixedPointDelta[1] = evalResult.next.air - state.air;
+      fixedPointDelta[2] = evalResult.next.exhaust - state.exhaust;
+      fixedPointDelta[3] = evalResult.next.fireboxPressure - state.fireboxPressure;
+      addDelta(state, fixedPointDelta, 0.15, state);
+      norm = residualNorm(state, controls, inputWaterTemp, workspace);
     }
   }
 
   return norm < 1e-5 ? state : null;
 }
 
-function relaxedSolve(seed: CppState, controls: Controls, inputWaterTemp: number): CppState | null {
-  let state = sanitizeState(seed);
+function relaxedSolve(
+  seed: CppState,
+  controls: Controls,
+  inputWaterTemp: number,
+  workspace: CppWorkspace,
+): CppState | null {
+  const state = sanitizeState(seed);
   let alpha = 0.12;
-  let bestNorm = residualNorm(state, controls, inputWaterTemp);
-  let best = state;
+  let bestNorm = residualNorm(state, controls, inputWaterTemp, workspace);
+  const best = sanitizeState(state, workspace.relaxedBest);
   let iterationsSinceImprovement = 0;
 
   for (let iter = 0; iter < RELAXED_SOLVE_MAX_ITERATIONS; iter++) {
-    const evalResult = evaluateCpp(state, controls, inputWaterTemp);
+    const evalResult = evaluateCpp(state, controls, inputWaterTemp, workspace);
     if (!evalResult.finite) {
       return null;
     }
-    const delta = [
-      evalResult.next.temp - state.temp,
-      evalResult.next.air - state.air,
-      evalResult.next.exhaust - state.exhaust,
-      evalResult.next.fireboxPressure - state.fireboxPressure,
-    ];
-    state = addDelta(state, delta, alpha);
-    const norm = residualNorm(state, controls, inputWaterTemp);
+    const delta = workspace.delta;
+    delta[0] = evalResult.next.temp - state.temp;
+    delta[1] = evalResult.next.air - state.air;
+    delta[2] = evalResult.next.exhaust - state.exhaust;
+    delta[3] = evalResult.next.fireboxPressure - state.fireboxPressure;
+    addDelta(state, delta, alpha, state);
+    const norm = residualNorm(state, controls, inputWaterTemp, workspace);
     if (Number.isFinite(norm) && norm < bestNorm - RELAXED_SOLVE_MIN_IMPROVEMENT) {
       bestNorm = norm;
-      best = state;
+      sanitizeState(state, best);
       iterationsSinceImprovement = 0;
     } else {
       iterationsSinceImprovement++;
     }
     if (bestNorm < 1e-5) {
-      return best;
+      return sanitizeState(best);
     }
     if (iterationsSinceImprovement >= RELAXED_SOLVE_STAGNATION_WINDOW) {
       break;
@@ -357,7 +466,10 @@ function relaxedSolve(seed: CppState, controls: Controls, inputWaterTemp: number
     }
   }
 
-  return newtonSolve(best, controls, inputWaterTemp) ?? (bestNorm < 1e-4 ? best : null);
+  return (
+    newtonSolve(best, controls, inputWaterTemp, workspace) ??
+    (bestNorm < 1e-4 ? sanitizeState(best) : null)
+  );
 }
 
 function initialSeeds(inputWaterTemp: number, warmStart?: CppState): CppState[] {
@@ -377,15 +489,16 @@ function solveSteadyState(
   inputWaterTemp: number,
   warmStart?: CppState,
 ): CppState | null {
+  const workspace = createWorkspace();
   const seeds = initialSeeds(inputWaterTemp, warmStart);
   let best: CppState | null = null;
   let bestNorm = Infinity;
 
   for (const seed of seeds) {
-    const solved = newtonSolve(seed, controls, inputWaterTemp);
+    const solved = newtonSolve(seed, controls, inputWaterTemp, workspace);
     if (solved === null) continue;
 
-    const norm = residualNorm(solved, controls, inputWaterTemp);
+    const norm = residualNorm(solved, controls, inputWaterTemp, workspace);
     if (Number.isFinite(norm) && norm < 1e-7) {
       return solved;
     }
@@ -400,10 +513,10 @@ function solveSteadyState(
   }
 
   for (let i = 0; i < Math.min(seeds.length, 2); i++) {
-    const solved = relaxedSolve(seeds[i], controls, inputWaterTemp);
+    const solved = relaxedSolve(seeds[i], controls, inputWaterTemp, workspace);
     if (solved === null) continue;
 
-    const norm = residualNorm(solved, controls, inputWaterTemp);
+    const norm = residualNorm(solved, controls, inputWaterTemp, workspace);
     if (Number.isFinite(norm) && norm < bestNorm) {
       bestNorm = norm;
       best = solved;

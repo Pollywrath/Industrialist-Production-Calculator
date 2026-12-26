@@ -37,6 +37,13 @@ export function buildEdgeLookupMap(edges: ReactFlowEdge[]): EdgeLookupMap {
   if (edges === lastEdges && lastLookup) {
     return lastLookup;
   }
+  const map = createEdgeLookupMap(edges);
+  lastEdges = edges;
+  lastLookup = map;
+  return map;
+}
+
+export function createEdgeLookupMap(edges: ReactFlowEdge[]): EdgeLookupMap {
   const map = new Map<string, ReactFlowEdge[]>();
   const edgeOrders = new Map<string, number>();
   for (let i = 0; i < edges.length; i++) {
@@ -59,8 +66,6 @@ export function buildEdgeLookupMap(edges: ReactFlowEdge[]): EdgeLookupMap {
       list.push(edge);
     }
   }
-  lastEdges = edges;
-  lastLookup = map;
   edgeOrderLookups.set(map, edgeOrders);
   return map;
 }
@@ -457,8 +462,8 @@ export function computeResolvedProducts(
   nodesMap: Map<string, ReactFlowNode>,
   edges: ReactFlowEdge[],
   globalSettings?: GlobalSettings,
+  edgeLookup: EdgeLookupMap = buildEdgeLookupMap(edges),
 ): Record<string, string> {
-  const edgeLookup = buildEdgeLookupMap(edges);
   const resolved: Record<string, string> = {};
   const cache = new Map<string, string>();
 
