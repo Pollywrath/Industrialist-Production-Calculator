@@ -887,7 +887,9 @@ export function initializeDatabase(): Promise<void> {
       );
       if (!validation.valid) {
         console.error(
-          `[Data Validator] Active ${activeGameVersion()} database contains schema violations! [Combined Checksum: ${checksums.combined}]`,
+          '[Data Validator] Active %s database contains schema violations! [Combined Checksum: %s]',
+          activeGameVersion(),
+          checksums.combined,
           validation,
         );
       }

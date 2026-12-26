@@ -528,7 +528,7 @@ export async function clearCategoryDataOverrides(
     await tx.done;
     return true;
   } catch (err) {
-    console.warn(`Failed to clear category overrides for ${category} in IndexedDB:`, err);
+    console.warn('Failed to clear category overrides for %s in IndexedDB:', category, err);
     return false;
   }
 }
