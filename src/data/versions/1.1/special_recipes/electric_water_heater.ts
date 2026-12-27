@@ -13,10 +13,9 @@ const HEATER_MODES: Record<
   number,
   { targetTemperature: number; maximumPower: number; powerType: PowerType }
 > = {
-  // TODO: Verify the 350C mode max power
   200: { targetTemperature: 200, maximumPower: 6_000_000, powerType: 'MV' },
   300: { targetTemperature: 300, maximumPower: 6_000_000, powerType: 'MV' },
-  350: { targetTemperature: 350, maximumPower: 12_000_000, powerType: 'HV' },
+  350: { targetTemperature: 350, maximumPower: 10_000_000, powerType: 'HV' },
 };
 
 function computeHeatedWaterRecipe(

@@ -373,13 +373,14 @@ function calculatePoint(
     : Infinity;
   const need = temperaturesValid
     ? Math.max(
+        0,
         heatFlow,
         gasFlow > 0
           ? coreLoad / (context.coolantShc * (temperature - 2 - context.coolantInlet))
           : 0,
       )
     : Infinity;
-  const coolantFlow = temperaturesValid ? Math.min(need, MAX_COOLANT_FLOW) : 0;
+  const coolantFlow = temperaturesValid ? Math.max(0, Math.min(need, MAX_COOLANT_FLOW)) : 0;
   return {
     temperature,
     inRange,
@@ -392,7 +393,7 @@ function calculatePoint(
       coolantFlow > 0
         ? Math.max(
             MIN_BOX_TEMPERATURE,
-            context.coolantInlet + heatLoad / (coolantFlow * context.coolantShc),
+            context.coolantInlet + Math.max(0, heatLoad) / (coolantFlow * context.coolantShc),
           )
         : context.coolantInlet,
     coolantTemperaturesValid: temperaturesValid,

@@ -29,17 +29,21 @@ const aliasesByVersion: Partial<Record<GameVersion, Record<string, RecipeAlias[]
       {
         id: 'r_quarry_04',
         name: 'Soil/Clay Extraction w/ Water',
-        defaultSettings: { water_flow: 12 },
+        defaultSettings: { use_water: 'yes', water_flow: 12 },
       },
     ],
     r_quarry_02: [
-      { id: 'r_quarry_05', name: 'Sand Extraction w/ Water', defaultSettings: { water_flow: 12 } },
+      {
+        id: 'r_quarry_05',
+        name: 'Sand Extraction w/ Water',
+        defaultSettings: { use_water: 'yes', water_flow: 12 },
+      },
     ],
     r_quarry_03: [
       {
         id: 'r_quarry_06',
         name: 'Limestone Extraction w/ Water',
-        defaultSettings: { water_flow: 12 },
+        defaultSettings: { use_water: 'yes', water_flow: 12 },
       },
     ],
   },

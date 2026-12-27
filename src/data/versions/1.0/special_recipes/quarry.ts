@@ -1,24 +1,16 @@
-import type { SpecialRecipe, SpecialRecipeComputeContext } from '../../../../types/specialRecipes';
+import type { SpecialRecipe } from '../../../../types/specialRecipes';
 
 const CYCLE_TIME = 20;
 const WATER_FLOW_PER_MACHINE = 12;
 const BASE_OUTPUT_PER_CYCLE = 60;
 
 function getRequestedWaterFlow(settings: Record<string, unknown>): number {
+  if (settings.use_water !== 'yes') return 0;
+
   const configured = settings.water_flow;
   return typeof configured === 'number' && Number.isFinite(configured)
     ? Math.min(WATER_FLOW_PER_MACHINE, Math.max(0, configured))
     : 0;
-}
-
-function getWaterFlow(context: SpecialRecipeComputeContext, requested: number): number {
-  const { helpers } = context;
-  if (!helpers.flowRatesResolved) return requested;
-  if (!helpers.hasConnection('input', 0)) return 0;
-  if (!helpers.getFlowRate) return requested;
-  const machineCount = helpers.machineCount ?? 1;
-  if (machineCount <= 0) return 0;
-  return Math.min(requested, Math.max(0, helpers.getFlowRate('input', 0) / machineCount));
 }
 
 const definitions = [
@@ -51,14 +43,7 @@ const quarryRecipes: SpecialRecipe[] = definitions.map((definition) => {
     power_use: 50000,
     power_type: 'MV',
     pollution: 0.504,
-    inputs: [
-      {
-        product_id: 'p_water',
-        quantity: 0,
-        allowZeroQuantity: true,
-        port_ids: ['m_quarry_port_2'],
-      },
-    ],
+    inputs: [],
     outputs: definition.outputs.map((output) => ({
       ...output,
       quantity: BASE_OUTPUT_PER_CYCLE,
@@ -69,24 +54,44 @@ const quarryRecipes: SpecialRecipe[] = definitions.map((definition) => {
 
   return {
     base,
-    description: 'Water increases extraction output in proportion to the flow per machine.',
+    description:
+      'Enable water use to request up to 12 L/s per machine. Output increases in proportion to the configured flow; 12 L/s per machine doubles extraction.',
+    potentialInputs: ['p_water'],
     settings: {
+      use_water: {
+        type: 'select',
+        label: 'Enable Water',
+        default: 'no',
+        options: [
+          { label: 'Yes', value: 'yes' },
+          { label: 'No', value: 'no' },
+        ],
+      },
       water_flow: {
         type: 'number',
-        label: 'Water Flow (L/s per machine)',
-        default: 0,
+        label: 'Water Flow Rate (L/s per machine)',
+        visibleWhen: (settings) => settings.use_water === 'yes',
+        default: WATER_FLOW_PER_MACHINE,
         min: 0,
         max: WATER_FLOW_PER_MACHINE,
         step: 0.01,
       },
     },
-    flowDependentInputs: true,
     compute: (context) => {
+      const waterEnabled = context.settings.use_water === 'yes';
       const requested = getRequestedWaterFlow(context.settings);
-      const waterFlow = getWaterFlow(context, requested);
-      const outputMultiplier = 1 + waterFlow / WATER_FLOW_PER_MACHINE;
+      const outputMultiplier = 1 + requested / WATER_FLOW_PER_MACHINE;
       return {
-        inputs: [{ ...base.inputs[0], quantity: requested * CYCLE_TIME }],
+        inputs: waterEnabled
+          ? [
+              {
+                product_id: 'p_water',
+                quantity: requested * CYCLE_TIME,
+                allowZeroQuantity: true,
+                port_ids: ['m_quarry_port_2'],
+              },
+            ]
+          : [],
         outputs: base.outputs.map((output) => ({
           ...output,
           quantity: output.quantity * outputMultiplier,
