@@ -214,6 +214,11 @@ function calculateBoilerHeatExchanger(
   };
 }
 
+function getBoilerHeatExchangerOutputTemperature(fluidId: string, temperature: number): number {
+  const roundedTemperature = roundTo(temperature, 2);
+  return fluidId === 'p_water' ? Math.max(0, roundedTemperature) : roundedTemperature;
+}
+
 const boilerHeatExchangerInputTemperatureSettings = {
   0: 'temperature_a',
   1: 'temperature_b',
@@ -613,14 +618,14 @@ const r_boiler_02: SpecialRecipe = {
         {
           product_id: fluidA,
           quantity: flowA,
-          temperature: roundTo(exchange.outputTemperatureA, 2),
+          temperature: getBoilerHeatExchangerOutputTemperature(fluidA, exchange.outputTemperatureA),
           product_link_id: 'heat_exchanger_stream_a',
           port_ids: ['m_boiler_port_1'],
         },
         {
           product_id: fluidB,
           quantity: flowB,
-          temperature: roundTo(exchange.outputTemperatureB, 2),
+          temperature: getBoilerHeatExchangerOutputTemperature(fluidB, exchange.outputTemperatureB),
           product_link_id: 'heat_exchanger_stream_b',
           port_ids: ['m_boiler_port_3'],
         },

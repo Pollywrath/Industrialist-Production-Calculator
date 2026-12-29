@@ -1,9 +1,9 @@
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
-import { clamp } from '../../../../utils/precision';
+import { clamp, roundTo } from '../../../../utils/precision';
 
 const RECIPE_NAME = 'Heat Exchanger';
 const DESCRIPTION =
-  'Estimates outlet temperatures with an empirical effectiveness-NTU model. Distilled feed water converts to high pressure steam at a 1:30 flow ratio.';
+  'Uses the community empirical counter-flow effectiveness-NTU fit. High pressure steam output is limited by the lower hot-side or feed-water flow at a 1:30 output-to-feed ratio.';
 const MAX_COOLANT_FLOW = 400;
 const MAX_HPS_FLOW = 12000;
 
@@ -17,7 +17,7 @@ const settings: SpecialRecipe['settings'] = {
   },
   hps_flow: {
     type: 'number',
-    label: 'HPS Output Flow Rate (L/s)',
+    label: 'Target HPS Output Flow Rate (L/s)',
     default: 12000,
     min: 0,
     max: MAX_HPS_FLOW,
@@ -57,14 +57,13 @@ function calculateOutputTemperatures(
   hpsFlow: number,
   waterTemp: number,
   coolantTemp: number,
-): { waterOutput: number; coolantOutput: number } {
+): { waterOutput: number; coolantOutput: number; hpsOutputFlow: number } {
   const coldFlow = hpsFlow / 30;
-  const coldFlowEffective = Math.min(coldFlow, coolantFlow);
-  const flowMin = Math.min(coolantFlow, coldFlowEffective);
-  const flowMax = Math.max(coolantFlow, coldFlowEffective);
+  const flowMin = Math.min(coolantFlow, coldFlow);
+  const flowMax = Math.max(coolantFlow, coldFlow);
 
   if (flowMin === 0 || flowMax === 0) {
-    return { waterOutput: waterTemp, coolantOutput: coolantTemp };
+    return { waterOutput: waterTemp, coolantOutput: coolantTemp, hpsOutputFlow: 0 };
   }
 
   const ua = 13.4 * coolantFlow ** 0.8;
@@ -78,10 +77,17 @@ function calculateOutputTemperatures(
   const temperatureDifference = coolantTemp - waterTemp;
 
   return {
-    waterOutput: waterTemp + effectiveness * (flowMin / coldFlowEffective) * temperatureDifference,
+    waterOutput: waterTemp + effectiveness * (flowMin / coldFlow) * temperatureDifference,
     coolantOutput:
-      coolantTemp - effectiveness * (flowMin / coolantFlow) * temperatureDifference - 40,
+      0.9 * coolantTemp - effectiveness * (flowMin / coolantFlow) * temperatureDifference,
+    hpsOutputFlow: flowMin * 30,
   };
+}
+
+function calculateInternalTemperature(waterTemp: number, coolantTemp: number): number {
+  const k = 2 / 15;
+  const predictedTemperature = (2.2 * (1 - k) * coolantTemp + waterTemp) / (3.2 - 2.2 * k);
+  return roundTo(Math.max(18, predictedTemperature), 1);
 }
 
 const r_vertical_heat_exchanger_01Base: SpecialRecipe['base'] = {
@@ -112,7 +118,7 @@ const r_vertical_heat_exchanger_01Base: SpecialRecipe['base'] = {
       product_id: 'p_distilled_water',
       quantity: 400,
       allowZeroQuantity: true,
-      temperature: 39.86918533726947,
+      temperature: 46.86918533726947,
       product_link_id: 'coolant',
       port_ids: ['m_vertical_heat_exchanger_port_1'],
     },
@@ -154,7 +160,7 @@ const r_vertical_heat_exchanger_02Base: SpecialRecipe['base'] = {
       product_id: 'p_contaminated_water',
       quantity: 400,
       allowZeroQuantity: true,
-      temperature: 39.86918533726947,
+      temperature: 46.86918533726947,
       product_link_id: 'coolant',
       port_ids: ['m_vertical_heat_exchanger_port_1'],
     },
@@ -190,7 +196,7 @@ const r_vertical_heat_exchanger_01: SpecialRecipe = {
     const hpsFlow = getConfiguredFlow(settings, 'hps_flow', MAX_HPS_FLOW);
     const waterTemp = temperatures[0] as number;
     const coolantTemp = temperatures[1] as number;
-    const { waterOutput, coolantOutput } = calculateOutputTemperatures(
+    const { waterOutput, coolantOutput, hpsOutputFlow } = calculateOutputTemperatures(
       coolantFlow,
       hpsFlow,
       waterTemp,
@@ -226,12 +232,13 @@ const r_vertical_heat_exchanger_01: SpecialRecipe = {
         },
         {
           product_id: 'p_high_pressure_steam',
-          quantity: hpsFlow,
+          quantity: hpsOutputFlow,
           allowZeroQuantity: true,
           temperature: waterOutput,
           port_ids: ['m_vertical_heat_exchanger_port_2'],
         },
       ],
+      runtime: { hxTemp: calculateInternalTemperature(waterTemp, coolantTemp) },
     };
 
     return recipe;
@@ -256,7 +263,7 @@ const r_vertical_heat_exchanger_02: SpecialRecipe = {
     const hpsFlow = getConfiguredFlow(settings, 'hps_flow', MAX_HPS_FLOW);
     const waterTemp = temperatures[0] as number;
     const coolantTemp = temperatures[1] as number;
-    const { waterOutput, coolantOutput } = calculateOutputTemperatures(
+    const { waterOutput, coolantOutput, hpsOutputFlow } = calculateOutputTemperatures(
       coolantFlow,
       hpsFlow,
       waterTemp,
@@ -292,12 +299,13 @@ const r_vertical_heat_exchanger_02: SpecialRecipe = {
         },
         {
           product_id: 'p_high_pressure_steam',
-          quantity: hpsFlow,
+          quantity: hpsOutputFlow,
           allowZeroQuantity: true,
           temperature: waterOutput,
           port_ids: ['m_vertical_heat_exchanger_port_2'],
         },
       ],
+      runtime: { hxTemp: calculateInternalTemperature(waterTemp, coolantTemp) },
     };
 
     return recipe;

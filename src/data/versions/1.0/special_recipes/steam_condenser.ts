@@ -1,5 +1,5 @@
 import type { SpecialRecipe } from '../../../../types/specialRecipes';
-import { clamp } from '../../../../utils/precision';
+import { clamp, roundTo } from '../../../../utils/precision';
 import { formatTemperature } from '../../../../utils/unitFormatting';
 
 const MAX_COOLANT_FLOW = 800;
@@ -7,9 +7,8 @@ const MAX_STEAM_FLOW = 24000;
 const DEFAULT_COOLANT_FLOW = MAX_COOLANT_FLOW;
 const DEFAULT_STEAM_FLOW = MAX_STEAM_FLOW;
 const STEAM_PER_CONDENSATE = 30;
-const MAX_CONDENSATE_PER_COOLANT = 2;
-const HEAT_CAPACITY_COEFFICIENT = 0.233316;
-const HEAT_LOAD_OFFSET = 2.98487;
+const MAX_CONDENSATE_FLOW = 800;
+const STEAM_HEAT_COEFFICIENT = 15 / 56;
 
 export interface CondenserSteadyStateResult {
   coolantFlow: number;
@@ -33,18 +32,17 @@ function computeSteadyState(
   const f = Number.isFinite(coolantFlow) ? clamp(coolantFlow, 0, MAX_COOLANT_FLOW) : 0;
   const q = Number.isFinite(steamFlow) ? clamp(steamFlow, 0, MAX_STEAM_FLOW) : 0;
 
-  const threshold = steamTemp < 100 ? 100 : Math.min(100, steamTemp - 50);
-  const maxCondensate = Math.min(q / STEAM_PER_CONDENSATE, MAX_CONDENSATE_PER_COOLANT * f);
-  const heatLoad = HEAT_CAPACITY_COEFFICIENT * steamTemp + HEAT_LOAD_OFFSET;
+  const threshold = Math.min(100, steamTemp / 2);
+  const maxCondensate = Math.min(q / STEAM_PER_CONDENSATE, MAX_CONDENSATE_FLOW);
+  const heatLoad = STEAM_HEAT_COEFFICIENT * steamTemp;
   const hypCondensate =
     f > 0 && maxCondensate > 0
-      ? (heatLoad * maxCondensate + f * coolantTemp) /
-        (HEAT_CAPACITY_COEFFICIENT * maxCondensate + f)
+      ? (heatLoad * maxCondensate + f * coolantTemp) / (STEAM_HEAT_COEFFICIENT * maxCondensate + f)
       : coolantTemp;
 
   let actualCondensate = 0;
   if (f > 0 && maxCondensate > 0 && coolantTemp < threshold) {
-    const denominator = HEAT_CAPACITY_COEFFICIENT * (steamTemp - threshold) + HEAT_LOAD_OFFSET;
+    const denominator = STEAM_HEAT_COEFFICIENT * (steamTemp - threshold);
     actualCondensate =
       hypCondensate <= threshold
         ? maxCondensate
@@ -55,7 +53,7 @@ function computeSteadyState(
   const isCondensing = actualCondensate > 0;
   const tCoolantOutput = isCondensing
     ? (heatLoad * actualCondensate + f * coolantTemp) /
-      (HEAT_CAPACITY_COEFFICIENT * actualCondensate + f)
+      (STEAM_HEAT_COEFFICIENT * actualCondensate + f)
     : coolantTemp;
 
   return {
@@ -88,15 +86,14 @@ function getMaximumCoolantTemperature(
   const coolantFlow = getConfiguredCoolantFlow(settings);
   const f = Number.isFinite(coolantFlow) ? clamp(coolantFlow, 0, MAX_COOLANT_FLOW) : 0;
   const q = Number.isFinite(steamFlow) ? clamp(steamFlow, 0, MAX_STEAM_FLOW) : 0;
-  const threshold = steamTemp < 100 ? 100 : Math.min(100, steamTemp - 50);
-  const maxCondensate = Math.min(q / STEAM_PER_CONDENSATE, MAX_CONDENSATE_PER_COOLANT * f);
-  const heatLoad = HEAT_CAPACITY_COEFFICIENT * steamTemp + HEAT_LOAD_OFFSET;
-  const denominator = HEAT_CAPACITY_COEFFICIENT * (steamTemp - threshold) + HEAT_LOAD_OFFSET;
+  const threshold = Math.min(100, steamTemp / 2);
+  const maxCondensate = Math.min(q / STEAM_PER_CONDENSATE, MAX_CONDENSATE_FLOW);
+  const heatLoad = STEAM_HEAT_COEFFICIENT * steamTemp;
+  const denominator = STEAM_HEAT_COEFFICIENT * (steamTemp - threshold);
   const canCondense = (coolantTemp: number): boolean => {
     if (!(f > 0 && maxCondensate > 0 && coolantTemp < threshold)) return false;
     const hypCondensate =
-      (heatLoad * maxCondensate + f * coolantTemp) /
-      (HEAT_CAPACITY_COEFFICIENT * maxCondensate + f);
+      (heatLoad * maxCondensate + f * coolantTemp) / (STEAM_HEAT_COEFFICIENT * maxCondensate + f);
     const actualCondensate =
       hypCondensate <= threshold
         ? maxCondensate
@@ -260,6 +257,9 @@ const r_steam_condenser_01: SpecialRecipe = {
           port_ids: ['m_steam_condenser_port_5'],
         },
       ],
+      runtime: {
+        hxTemp: roundTo(result.tCondensate, 1),
+      },
     };
 
     return recipe;

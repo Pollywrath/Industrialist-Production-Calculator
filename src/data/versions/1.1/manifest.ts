@@ -7,11 +7,7 @@ export const manifest: VersionManifest = {
   parent: '1.0',
   capabilities: { productSpecificHeatCapacity: true },
   deletedSpecialRecipeIds: [],
-  structuralRecipeChanges: [
-    'r_coal_power_plant_01',
-    'r_festive_coal_power_plant_01',
-    'r_modular_turbine_01',
-  ],
+  structuralRecipeChanges: ['r_coal_power_plant_01', 'r_festive_coal_power_plant_01'],
   taxonomy: {
     categories: {
       added: {},
