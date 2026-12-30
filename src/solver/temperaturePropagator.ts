@@ -11,6 +11,10 @@ import type {
   SpecialRecipeThermalBound,
   SpecialRecipeThermalRequirementContext,
 } from '../types/specialRecipes';
+import {
+  getThermalInletManualTemperature,
+  getThermalInletSettingDefinition,
+} from '../types/specialRecipes';
 import { resolveActiveRecipe } from '../data/lookup';
 import { getSpecialRecipe } from '../data/registry';
 import { buildHandleId } from '../utils/idGenerator';
@@ -70,10 +74,15 @@ function getTemperatureInputLimitViolations(
       ]),
     );
     const temperatures: Record<number, number> = {};
-    for (const [inputIndexText, settingKey] of Object.entries(specialRecipe.thermal.inlets)) {
+    for (const [inputIndexText, inlet] of Object.entries(specialRecipe.thermal.inlets)) {
       const inputIndex = Number(inputIndexText);
       const temperature = inputTemps[node.id]?.[inputIndex];
-      const manualTemperature = settings[settingKey];
+      const manualTemperature = getThermalInletManualTemperature(
+        inlet,
+        inputIndex,
+        settings,
+        specialRecipe.settings,
+      );
       if (temperature !== undefined) temperatures[inputIndex] = temperature;
       else if (typeof manualTemperature === 'number') temperatures[inputIndex] = manualTemperature;
     }
@@ -83,10 +92,10 @@ function getTemperatureInputLimitViolations(
       hasConnection: () => false,
       globalSettings,
     };
-    for (const [inputIndexString, settingKey] of Object.entries(specialRecipe.thermal.inlets)) {
+    for (const [inputIndexString, inlet] of Object.entries(specialRecipe.thermal.inlets)) {
       const inputIndex = Number(inputIndexString);
       const temperature = temperatures[inputIndex];
-      const definition = specialRecipe.settings?.[settingKey];
+      const definition = getThermalInletSettingDefinition(inlet, specialRecipe.settings);
       if (temperature === undefined) continue;
       const productId = baseRecipes?.[node.id]?.inputs[inputIndex]?.product_id ?? '';
       const context: SpecialRecipeThermalRequirementContext = {
@@ -216,12 +225,15 @@ export function propagateTemperatures(
 
   const resolveConfiguredInputTemp = (node: ReactFlowNode, inputIndex: number): number => {
     const specialRecipe = getSpecialRecipe(node.data.recipeId, node.data.gameVersion);
-    const settingKey = specialRecipe?.thermal?.inlets[inputIndex];
-    if (!settingKey) return 18;
-    const settingValue = node.data.settings?.[settingKey];
-    if (typeof settingValue === 'number') return settingValue;
-    const defaultValue = specialRecipe.settings?.[settingKey]?.default;
-    return typeof defaultValue === 'number' ? defaultValue : 18;
+    const inlet = specialRecipe?.thermal?.inlets[inputIndex];
+    if (!inlet) return 18;
+    const settingValue = getThermalInletManualTemperature(
+      inlet,
+      inputIndex,
+      node.data.settings ?? {},
+      specialRecipe.settings,
+    );
+    return settingValue ?? 18;
   };
 
   const getSourceTemperature = (

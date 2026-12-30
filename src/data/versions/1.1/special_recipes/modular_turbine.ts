@@ -328,8 +328,12 @@ function calculateLpsOutletTemperature(
   return (1 - bypassFraction) * lpsTemperature + bypassFraction * (0.7 * inputTemperature);
 }
 
-const description =
-  'Based on Milza’s Turbine Calc, with a small high-temperature correction from modular turbine tests. Enter steam flow, inlet temperature, turbine counts, bypass, and generator engagement for an estimated output. This is an empirical fit, not the game’s internal turbine code.';
+const description = {
+  before: 'Based on ',
+  linkText: "Milza's Turbine Calc",
+  href: 'https://milza1000.github.io/Gas-Turbine-Calculator/',
+  after: ', with a small adjustment.',
+};
 
 const r_modular_turbine_01Base: SpecialRecipe['base'] = {
   id: 'r_modular_turbine_01',

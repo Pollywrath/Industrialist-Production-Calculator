@@ -12,6 +12,7 @@ import type {
   SpecialRecipeAutocompleteSizingResult,
   SpecialRecipeThermalRequirementContext,
 } from '../types/specialRecipes';
+import { getThermalInletManualTemperature } from '../types/specialRecipes';
 import { buildHandleId, nextEdgeId, nextNodeId, parseHandleId } from '../utils/idGenerator';
 import { resolveOptimizationSettings } from '../utils/optimizationMetrics';
 import {
@@ -717,11 +718,15 @@ function getManualInputTemperatures(
   settings: Record<string, unknown>,
 ): Record<number, number> {
   return Object.fromEntries(
-    Object.entries(specialRecipe.thermal?.inlets ?? {}).flatMap(([indexText, settingKey]) => {
-      const value = settings[settingKey] ?? specialRecipe.settings[settingKey]?.default;
-      return typeof value === 'number' && Number.isFinite(value)
-        ? [[Number(indexText), value]]
-        : [];
+    Object.entries(specialRecipe.thermal?.inlets ?? {}).flatMap(([indexText, inlet]) => {
+      const inputIndex = Number(indexText);
+      const value = getThermalInletManualTemperature(
+        inlet,
+        inputIndex,
+        settings,
+        specialRecipe.settings,
+      );
+      return typeof value === 'number' && Number.isFinite(value) ? [[inputIndex, value]] : [];
     }),
   );
 }
@@ -2039,7 +2044,7 @@ function isDynamicOutputTemperatureCompatible(
   if (!temperatureSettings || Object.keys(temperatureSettings).length === 0) return false;
 
   const possibleInputTemperatures = Object.entries(temperatureSettings).map(
-    ([indexText, settingKey]) => {
+    ([indexText, inlet]) => {
       const inputIndex = Number(indexText);
       const input = recipe.inputs[inputIndex];
       const temperatures = candidates
@@ -2055,7 +2060,12 @@ function isDynamicOutputTemperatureCompatible(
             output.product_id === input?.product_id ? [output.temperature ?? 18] : [],
           ),
         );
-      const configuredTemperature = settings[settingKey];
+      const configuredTemperature = getThermalInletManualTemperature(
+        inlet,
+        inputIndex,
+        settings,
+        specialRecipe.settings,
+      );
       const fallbackTemperature =
         typeof configuredTemperature === 'number' && Number.isFinite(configuredTemperature)
           ? configuredTemperature

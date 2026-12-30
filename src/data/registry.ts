@@ -68,6 +68,13 @@ function createCompatibilityAliases(
             ...definition,
             default: typeof defaultValue === 'string' ? defaultValue : definition.default,
           };
+        } else if (definition.type === 'list') {
+          settings[key] = {
+            ...definition,
+            default: Array.isArray(defaultValue)
+              ? (defaultValue as Record<string, unknown>[])
+              : definition.default,
+          };
         } else {
           settings[key] = { ...definition, default: defaultValue };
         }

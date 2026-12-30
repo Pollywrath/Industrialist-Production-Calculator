@@ -117,6 +117,14 @@
   line-height: 1.4;
 }
 
+.node-editor-description a {
+  color: var(--theme-color-primary);
+}
+
+.node-editor-description a:hover {
+  color: var(--theme-color-primary-hover);
+}
+
 .node-editor-group {
   display: flex;
   flex-direction: column;
@@ -420,4 +428,75 @@ select.node-editor-input:disabled option {
   cursor: not-allowed;
   background: var(--theme-color-secondary);
   border: 1px solid var(--theme-color-border-light);
+}
+
+.setting-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setting-list-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: var(--theme-color-secondary);
+  border: 1px solid var(--theme-color-border-light);
+  border-radius: 6px;
+}
+
+.setting-list-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--theme-color-text-secondary);
+}
+
+.setting-list-item-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.setting-list-item-fields-row {
+  grid-template-columns: minmax(64px, 0.8fr) minmax(0, 1.7fr) minmax(78px, 0.9fr);
+  gap: 6px;
+}
+
+.setting-list-item-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.setting-list-item-field label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--theme-color-text-dim);
+}
+
+.setting-list-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--theme-color-text-secondary);
+  cursor: pointer;
+  background: var(--theme-color-bg-tertiary);
+  border: 1px dashed var(--theme-color-border-light);
+  border-radius: 6px;
+}
+
+.setting-list-add:disabled {
+  color: var(--theme-color-text-dim);
+  cursor: not-allowed;
 }

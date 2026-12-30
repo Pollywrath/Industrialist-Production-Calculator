@@ -26,6 +26,7 @@ import {
 } from '../utils/precision';
 import { sumConnectedEdgeFlows } from './flowAggregation';
 import { createSolveContext, type SolveContext } from './solveContext';
+import { getThermalInletManualTemperature } from '../types/specialRecipes';
 
 const MAX_TEMPERATURE_COUPLED_PASSES = 8;
 
@@ -132,10 +133,14 @@ function hasMeaningfulOverrides(
     const overrideKeys = Object.keys(nodeOverrides);
     for (let j = 0; j < overrideKeys.length; j++) {
       const inputIndex = Number(overrideKeys[j]);
-      const settingKey = specialRecipe?.thermal?.inlets[inputIndex];
-      if (!settingKey) continue;
-      const definition = specialRecipe.settings[settingKey];
-      const manualValue = node.data.settings?.[settingKey] ?? definition?.default;
+      const inlet = specialRecipe?.thermal?.inlets[inputIndex];
+      if (!inlet || !specialRecipe) continue;
+      const manualValue = getThermalInletManualTemperature(
+        inlet,
+        inputIndex,
+        node.data.settings ?? {},
+        specialRecipe.settings,
+      );
       if (!areTemperaturesEquivalent(manualValue, nodeOverrides[inputIndex])) {
         return true;
       }

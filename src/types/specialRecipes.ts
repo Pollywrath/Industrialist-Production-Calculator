@@ -3,7 +3,7 @@ import type { GameVersion } from '../data/gameVersions';
 import type { GlobalSettings } from './globalSettings';
 import type { ResearchInfrastructureStats } from '../utils/researchInfrastructure';
 
-export type SettingType = 'number' | 'select' | 'product';
+export type SettingType = 'number' | 'select' | 'product' | 'list';
 
 export interface BaseSettingDefinition {
   type: SettingType;
@@ -47,12 +47,30 @@ export interface ProductSettingDefinition extends BaseSettingDefinition {
   type: 'product';
   default: string;
   productType?: ProductType;
+  productIds?: readonly string[];
+  allowNone?: boolean;
+}
+
+export type ListItemSettingDefinition =
+  | NumberSettingDefinition
+  | SelectSettingDefinition
+  | ProductSettingDefinition;
+
+export interface ListSettingDefinition extends BaseSettingDefinition {
+  type: 'list';
+  default: Record<string, unknown>[];
+  itemLabel: string;
+  itemFields: Record<string, ListItemSettingDefinition>;
+  itemLayout?: 'row';
+  maxItems?: number;
+  minItems?: number;
 }
 
 export type SettingDefinition =
   | NumberSettingDefinition
   | SelectSettingDefinition
-  | ProductSettingDefinition;
+  | ProductSettingDefinition
+  | ListSettingDefinition;
 
 export interface SpecialRecipeAutocompleteContext {
   globalSettings?: GlobalSettings;
@@ -116,12 +134,63 @@ export type SpecialRecipeThermalBound =
   | number
   | ((context: SpecialRecipeThermalRequirementContext) => number | undefined);
 
+export interface SpecialRecipeThermalListInlet {
+  settingKey: string;
+  itemFieldKey: string;
+}
+
+export type SpecialRecipeThermalInletSetting = string | SpecialRecipeThermalListInlet;
+
 export interface SpecialRecipeThermal {
-  inlets: Record<number, string>;
+  inlets: Record<number, SpecialRecipeThermalInletSetting>;
   requirements?: Record<
     number,
     { min?: SpecialRecipeThermalBound; max?: SpecialRecipeThermalBound }
   >;
+}
+
+export function getThermalInletSettingKey(inlet: SpecialRecipeThermalInletSetting): string {
+  return typeof inlet === 'string' ? inlet : inlet.settingKey;
+}
+
+export function getThermalInletSettingDefinition(
+  inlet: SpecialRecipeThermalInletSetting,
+  definitions: Record<string, SettingDefinition>,
+): NumberSettingDefinition | ListItemSettingDefinition | undefined {
+  if (typeof inlet === 'string') {
+    const definition = definitions[inlet];
+    return definition?.type === 'number' ? definition : undefined;
+  }
+  const definition = definitions[inlet.settingKey];
+  return definition?.type === 'list' && definition.itemFields[inlet.itemFieldKey]?.type === 'number'
+    ? (definition.itemFields[inlet.itemFieldKey] as NumberSettingDefinition)
+    : undefined;
+}
+
+export function getThermalInletManualTemperature(
+  inlet: SpecialRecipeThermalInletSetting,
+  inputIndex: number,
+  settings: Record<string, unknown>,
+  definitions: Record<string, SettingDefinition>,
+): number | undefined {
+  if (typeof inlet === 'string') {
+    const definition = definitions[inlet];
+    const value = settings[inlet] ?? definition?.default;
+    return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  }
+
+  const definition = definitions[inlet.settingKey];
+  if (definition?.type !== 'list') return undefined;
+  const rawItems = settings[inlet.settingKey] ?? definition.default;
+  const item = Array.isArray(rawItems) ? rawItems[inputIndex] : undefined;
+  const fieldDefinition = definition.itemFields[inlet.itemFieldKey];
+  if (fieldDefinition?.type !== 'number') return undefined;
+  const itemSettings =
+    item !== null && typeof item === 'object' && !Array.isArray(item)
+      ? (item as Record<string, unknown>)
+      : undefined;
+  const value = itemSettings?.[inlet.itemFieldKey] ?? fieldDefinition.default;
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
 export type SpecialRecipeBase = Omit<
@@ -130,6 +199,15 @@ export type SpecialRecipeBase = Omit<
 >;
 
 export type SpecialRecipeOverrides = Partial<Omit<SpecialRecipeBase, 'id' | 'machine_id'>>;
+
+export interface SpecialRecipeLinkedDescription {
+  before?: string;
+  linkText: string;
+  href: string;
+  after?: string;
+}
+
+export type SpecialRecipeDescription = string | SpecialRecipeLinkedDescription;
 
 export interface SpecialRecipe {
   base: SpecialRecipeBase;
@@ -141,7 +219,7 @@ export interface SpecialRecipe {
   }[];
   isSellTrash?: boolean;
   autocompleteDisposalPriority?: 'primary' | 'secondary' | 'last-resort';
-  description?: string;
+  description?: SpecialRecipeDescription;
   settings: Record<string, SettingDefinition>;
   thermal?: SpecialRecipeThermal;
   potentialInputs?: string[];

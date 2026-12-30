@@ -252,7 +252,23 @@ export function RecipeForm({ selectedRecipeId, onSelectRecipe }: RecipeFormProps
       {isSpecial && specialRecipeDef?.description && (
         <div className={styles['recipe-formula-desc']}>
           <span className={crudStyles['form-label']}>Formula Description</span>
-          <p className={styles['formula-text']}>{specialRecipeDef.description}</p>
+          <p className={styles['formula-text']}>
+            {typeof specialRecipeDef.description === 'string' ? (
+              specialRecipeDef.description
+            ) : (
+              <>
+                {specialRecipeDef.description.before}
+                <a
+                  href={specialRecipeDef.description.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {specialRecipeDef.description.linkText}
+                </a>
+                {specialRecipeDef.description.after}
+              </>
+            )}
+          </p>
         </div>
       )}
 
@@ -365,7 +381,12 @@ export function RecipeForm({ selectedRecipeId, onSelectRecipe }: RecipeFormProps
               <div key={key} className={styles['variable-card']}>
                 <div className={styles['variable-label']}>{def.label}</div>
                 <div className={styles['variable-meta']}>
-                  Type: <code>{def.type}</code> | Default: <code>{String(def.default)}</code>
+                  Type: <code>{def.type}</code> | Default:{' '}
+                  <code>
+                    {def.type === 'list'
+                      ? `${def.default.length} ${def.itemLabel.toLowerCase()}${def.default.length === 1 ? '' : 's'}`
+                      : String(def.default)}
+                  </code>
                 </div>
               </div>
             ))}

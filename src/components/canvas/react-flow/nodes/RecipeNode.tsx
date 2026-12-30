@@ -87,6 +87,8 @@ export function RecipeNode({ id, data, height }: NodeProps<RecipeNodeType>) {
     receivedTemp = recipe.runtime.boilerTemp;
   } else if (recipe && typeof recipe.runtime?.hxTemp === 'number') {
     receivedTemp = recipe.runtime.hxTemp;
+  } else if (recipe && typeof recipe.runtime?.turbineTemp === 'number') {
+    receivedTemp = recipe.runtime.turbineTemp;
   } else {
     const sr = recipe ? getSpecialRecipe(recipe.id, data.gameVersion) : null;
     if (recipe && sr?.thermal?.inlets) {

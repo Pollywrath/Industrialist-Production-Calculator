@@ -70,8 +70,11 @@ export function validateModularConsistency(machines: Machine[]): {
 }
 
 export function buildVirtualModularMachines(machines: Machine[], version?: GameVersion): Machine[] {
-  const modularSubcategories = ['Modular Diesel Engine', 'Modular Turbine', 'Tree Farm'];
   const modularComponents = machines.filter((m) => m.category === 'Modular');
+  const modularSubcategories = ['Modular Diesel Engine', 'Modular Turbine', 'Tree Farm'];
+  if (modularComponents.some((machine) => machine.subcategory === 'Gas Turbine')) {
+    modularSubcategories.push('Gas Turbine');
+  }
 
   return modularSubcategories.map((subcategory) => {
     const componentMachines = modularComponents.filter((m) => m.subcategory === subcategory);

@@ -5,7 +5,9 @@ import type {
   RecipeComputeHelpers,
   SettingDefinition,
   SpecialRecipe,
+  SpecialRecipeThermalInletSetting,
 } from '../types/specialRecipes';
+import { getThermalInletManualTemperature } from '../types/specialRecipes';
 import {
   getAllSpecialRecipes,
   getAllSpecialRecipeCompatibilityAliases,
@@ -200,7 +202,7 @@ function getSpecialPotentialProducts(
 
 interface SpecialRecipeMetadata {
   settings: [string, SettingDefinition][];
-  inlets: [number, string][];
+  inlets: [number, SpecialRecipeThermalInletSetting][];
   defaults: Readonly<Record<string, unknown>>;
 }
 
@@ -336,7 +338,11 @@ function normalizeSettings(
       const productId = value as string;
       const product = productMap.get(productId);
       const expectedProductType = def.productType ?? 'Fluid';
-      if (!product || product.type !== expectedProductType) {
+      const isAllowedProduct = !def.productIds || def.productIds.includes(productId);
+      if (
+        !(def.allowNone && productId === '') &&
+        (!product || product.type !== expectedProductType || !isAllowedProduct)
+      ) {
         if (normalized === settings) normalized = { ...settings };
         normalized[key] = defaultValue;
         hasChanges = true;
@@ -344,6 +350,26 @@ function normalizeSettings(
           console.warn(
             `[Setting Normalization] Setting "${key}" has invalid ${expectedProductType} product ID: ${productId}, using default: ${defaultValue}`,
           );
+        }
+      }
+    } else if (def.type === 'list') {
+      if (!Array.isArray(value)) {
+        if (normalized === settings) normalized = { ...settings };
+        normalized[key] = defaultValue;
+        hasChanges = true;
+      } else {
+        const itemSchema = Object.entries(def.itemFields);
+        const normalizedItems = value.map((item) => {
+          const itemSettings =
+            item && typeof item === 'object' && !Array.isArray(item)
+              ? (item as Record<string, unknown>)
+              : {};
+          return normalizeSettings(itemSettings, itemSchema, productMap, globalSettings, context);
+        });
+        if (normalizedItems.some((item, index) => item !== value[index])) {
+          if (normalized === settings) normalized = { ...settings };
+          normalized[key] = normalizedItems;
+          hasChanges = true;
         }
       }
     }
@@ -422,11 +448,13 @@ function resolveSpecialRecipeData(
     const metadata = getSpecialRecipeMetadata(specialRecipe);
     const getTemperatures = (values: Record<string, unknown>) => {
       const result: Record<number, number> = {};
-      for (const [index, key] of metadata.inlets) {
+      for (const [index, inlet] of metadata.inlets) {
         const connected = helpers.hasConnection('input', index)
           ? inputTemperatures?.[index]
           : undefined;
-        const temperature = connected ?? values[key];
+        const temperature =
+          connected ??
+          getThermalInletManualTemperature(inlet, index, values, specialRecipe.settings);
         if (typeof temperature === 'number' && Number.isFinite(temperature))
           result[index] = temperature;
       }

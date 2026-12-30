@@ -159,6 +159,14 @@
   margin: 0;
 }
 
+.formula-text a {
+  color: var(--theme-color-primary);
+}
+
+.formula-text a:hover {
+  color: var(--theme-color-primary-hover);
+}
+
 .special-settings-list {
   display: flex;
   flex-direction: column;

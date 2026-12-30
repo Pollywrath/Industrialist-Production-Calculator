@@ -107,6 +107,7 @@ export interface RecipeOutput {
 export interface RecipeRuntimeState {
   boilerTemp?: number;
   hxTemp?: number;
+  turbineTemp?: number;
 }
 
 export interface Recipe {

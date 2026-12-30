@@ -208,9 +208,11 @@ export function createPixiRecipePresentation({
       ? recipe.runtime.boilerTemp
       : typeof recipe.runtime?.hxTemp === 'number'
         ? recipe.runtime.hxTemp
-        : temperatureInputIndex === undefined
-          ? undefined
-          : inputTemperatures?.[temperatureInputIndex];
+        : typeof recipe.runtime?.turbineTemp === 'number'
+          ? recipe.runtime.turbineTemp
+          : temperatureInputIndex === undefined
+            ? undefined
+            : inputTemperatures?.[temperatureInputIndex];
   return {
     machineName: getMachineName(recipe.machine_id, node.data.gameVersion),
     ...(machineTierColor ? { machineTierColor } : {}),

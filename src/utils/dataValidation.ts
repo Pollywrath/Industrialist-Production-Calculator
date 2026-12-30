@@ -379,9 +379,11 @@ export function validateRecipe(
     });
   } else if (validMachineIds && !validMachineIds.has(r.machine_id)) {
     const modularSubcategories = ['Modular Diesel Engine', 'Modular Turbine', 'Tree Farm'];
-    const isVirtualModular = modularSubcategories.some(
-      (sub) => r.machine_id === `m_${sub.toLowerCase().replace(/\s+/g, '_')}`,
-    );
+    const isVirtualModular =
+      modularSubcategories.some(
+        (sub) => r.machine_id === `m_${sub.toLowerCase().replace(/\s+/g, '_')}`,
+      ) ||
+      (r.machine_id === 'm_gas_turbine' && validMachineIds.has('m_gas_turbine_blades'));
 
     if (!isVirtualModular) {
       errors.push({
