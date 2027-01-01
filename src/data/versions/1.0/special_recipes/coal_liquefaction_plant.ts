@@ -21,17 +21,17 @@ const r_coal_liquefaction_plant_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_coal',
       quantity: 40,
-      port_ids: ['m_coal_liquefaction_plant_port_3'],
+      port_ids: ['m_coal_liquefaction_plant_port_2'],
     },
     {
       product_id: 'p_crude_oil',
       quantity: 10,
-      port_ids: ['m_coal_liquefaction_plant_port_2'],
+      port_ids: ['m_coal_liquefaction_plant_port_1'],
     },
     {
       product_id: 'p_steam',
       quantity: 200,
-      port_ids: ['m_coal_liquefaction_plant_port_4'],
+      port_ids: ['m_coal_liquefaction_plant_port_3'],
     },
   ],
   outputs: [
@@ -39,19 +39,19 @@ const r_coal_liquefaction_plant_01Base: SpecialRecipe['base'] = {
       product_id: 'p_residue',
       quantity: 10,
       temperature: 18,
-      port_ids: ['m_coal_liquefaction_plant_port_5'],
+      port_ids: ['m_coal_liquefaction_plant_port_4'],
     },
     {
       product_id: 'p_heavy_oil',
       quantity: 40,
       temperature: 18,
-      port_ids: ['m_coal_liquefaction_plant_port_6'],
+      port_ids: ['m_coal_liquefaction_plant_port_5'],
     },
     {
       product_id: 'p_light_oil',
       quantity: 30,
       temperature: 18,
-      port_ids: ['m_coal_liquefaction_plant_port_7'],
+      port_ids: ['m_coal_liquefaction_plant_port_6'],
     },
   ],
 };

@@ -243,7 +243,7 @@ const r_tree_farm_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_water',
       quantity: 23.759999999999998,
-      port_ids: ['m_tree_farm_water_input_port_1'],
+      port_ids: ['m_tree_farm_water_tank_port_1'],
     },
   ],
   outputs: [
@@ -388,7 +388,7 @@ const r_tree_farm_01: SpecialRecipe = {
         {
           product_id: 'p_water',
           quantity: waterConsumption,
-          port_ids: ['m_tree_farm_water_input_port_1'],
+          port_ids: ['m_tree_farm_water_tank_port_1'],
         },
       ],
       outputs: [

@@ -53,13 +53,13 @@ const r_vertical_heat_exchanger_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_distilled_water',
       quantity: 400,
-      port_ids: ['m_vertical_heat_exchanger_port_4'],
+      port_ids: ['m_vertical_heat_exchanger_port_2'],
     },
     {
       product_id: 'p_distilled_water',
       quantity: 400,
       product_link_id: 'coolant',
-      port_ids: ['m_vertical_heat_exchanger_port_3'],
+      port_ids: ['m_vertical_heat_exchanger_port_1'],
     },
   ],
   outputs: [
@@ -68,13 +68,13 @@ const r_vertical_heat_exchanger_01Base: SpecialRecipe['base'] = {
       quantity: 400,
       temperature: 29.32,
       product_link_id: 'coolant',
-      port_ids: ['m_vertical_heat_exchanger_port_1'],
+      port_ids: ['m_vertical_heat_exchanger_port_3'],
     },
     {
       product_id: 'p_high_pressure_steam',
       quantity: 12000,
       temperature: 253.15,
-      port_ids: ['m_vertical_heat_exchanger_port_2'],
+      port_ids: ['m_vertical_heat_exchanger_port_4'],
     },
   ],
   runtime: {
@@ -94,13 +94,13 @@ const r_vertical_heat_exchanger_02Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_distilled_water',
       quantity: 400,
-      port_ids: ['m_vertical_heat_exchanger_port_4'],
+      port_ids: ['m_vertical_heat_exchanger_port_2'],
     },
     {
       product_id: 'p_contaminated_water',
       quantity: 400,
       product_link_id: 'coolant',
-      port_ids: ['m_vertical_heat_exchanger_port_3'],
+      port_ids: ['m_vertical_heat_exchanger_port_1'],
     },
   ],
   outputs: [
@@ -109,13 +109,13 @@ const r_vertical_heat_exchanger_02Base: SpecialRecipe['base'] = {
       quantity: 400,
       temperature: 29.32,
       product_link_id: 'coolant',
-      port_ids: ['m_vertical_heat_exchanger_port_1'],
+      port_ids: ['m_vertical_heat_exchanger_port_3'],
     },
     {
       product_id: 'p_high_pressure_steam',
       quantity: 12000,
       temperature: 253.15,
-      port_ids: ['m_vertical_heat_exchanger_port_2'],
+      port_ids: ['m_vertical_heat_exchanger_port_4'],
     },
   ],
   runtime: {
@@ -183,13 +183,13 @@ const r_vertical_heat_exchanger_01: SpecialRecipe = {
           quantity: 400,
           temperature: Math.max(18, roundTo(coolantOut - heatLoss, 2)),
           product_link_id: 'coolant',
-          port_ids: ['m_vertical_heat_exchanger_port_1'],
+          port_ids: ['m_vertical_heat_exchanger_port_3'],
         },
         {
           product_id: 'p_high_pressure_steam',
           quantity: steamQty,
           temperature: Math.max(18, roundTo(steam - heatLoss, 2)),
-          port_ids: ['m_vertical_heat_exchanger_port_2'],
+          port_ids: ['m_vertical_heat_exchanger_port_4'],
         },
       ],
       runtime: {
@@ -262,13 +262,13 @@ const r_vertical_heat_exchanger_02: SpecialRecipe = {
           quantity: 400,
           temperature: Math.max(18, roundTo(coolantOut - heatLoss, 2)),
           product_link_id: 'coolant',
-          port_ids: ['m_vertical_heat_exchanger_port_1'],
+          port_ids: ['m_vertical_heat_exchanger_port_3'],
         },
         {
           product_id: 'p_high_pressure_steam',
           quantity: steamQty,
           temperature: Math.max(18, roundTo(steam - heatLoss, 2)),
-          port_ids: ['m_vertical_heat_exchanger_port_2'],
+          port_ids: ['m_vertical_heat_exchanger_port_4'],
         },
       ],
       runtime: {

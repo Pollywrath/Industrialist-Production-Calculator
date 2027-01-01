@@ -24,7 +24,7 @@ const r_fort_tech_heavy_cannon_mk2_01Base: SpecialRecipe['base'] = {
       product_id: 'p_water',
       quantity: 2,
       temperature: -22,
-      port_ids: ['m_fort_tech_heavy_cannon_mk2_port_3'],
+      port_ids: ['m_fort_tech_heavy_cannon_mk2_port_2'],
     },
   ],
 };
@@ -77,7 +77,7 @@ const r_fort_tech_heavy_cannon_mk2_01: SpecialRecipe = {
           product_id: 'p_water',
           quantity: outputQty,
           temperature: outputTemp,
-          port_ids: ['m_fort_tech_heavy_cannon_mk2_port_3'],
+          port_ids: ['m_fort_tech_heavy_cannon_mk2_port_2'],
         },
       ],
     };

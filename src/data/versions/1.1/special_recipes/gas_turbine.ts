@@ -57,6 +57,7 @@ type FuelParameters = readonly [
 ];
 
 interface FuelStage {
+  side: 1 | 2;
   fuelProduct: string;
   flow: number;
 }
@@ -315,6 +316,7 @@ function getChamberSide(entry: Record<string, unknown>): 1 | 2 {
 
 function getFuelStages(settings: Record<string, unknown>): FuelStage[] {
   return getList(settings.chambers).map((entry) => ({
+    side: getChamberSide(entry),
     fuelProduct: typeof entry.fuel_product === 'string' ? entry.fuel_product : '',
     flow: clampNumber(entry.fuel_flow, 0, MAX_FUEL_FLOW, 0),
   }));
@@ -745,6 +747,7 @@ function computeGasTurbine(
   const heatExchangerInputs = heatExchangers.map((heatExchanger, index) => ({
     product_id: 'p_distilled_water',
     quantity: heatExchanger.flow,
+    port_ids: ['m_gas_turbine_heat_exchanger_port_1', 'm_gas_turbine_heat_exchanger_port_2'],
     allowZeroQuantity: true,
     product_link_id: `gas_turbine_heat_exchanger_${index + 1}`,
   }));
@@ -753,6 +756,7 @@ function computeGasTurbine(
         {
           product_id: 'p_machine_oil',
           quantity: turbine.machineOilUse,
+          port_ids: ['m_gas_turbine_generator_port_1'],
           allowZeroQuantity: true,
         },
       ]
@@ -763,6 +767,7 @@ function computeGasTurbine(
       {
         product_id: stage.fuelProduct,
         quantity: stage.flow,
+        port_ids: [`m_gas_turbine_combustion_chamber_${stage.side}_port_1`],
         allowZeroQuantity: true,
       },
     ];
@@ -785,6 +790,7 @@ function computeGasTurbine(
     outputs: heatExchangers.map((heatExchanger, index) => ({
       product_id: 'p_distilled_water',
       quantity: heatExchanger.flow,
+      port_ids: ['m_gas_turbine_heat_exchanger_port_3', 'm_gas_turbine_heat_exchanger_port_4'],
       temperature: heatExchangerTemperatures[index] ?? heatExchanger.inletTemperature,
       allowZeroQuantity: true,
       product_link_id: `gas_turbine_heat_exchanger_${index + 1}`,

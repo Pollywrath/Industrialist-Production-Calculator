@@ -88,12 +88,15 @@ const compressorBases: Record<string, SpecialRecipe['base']> = {
     power_use: 940000,
     power_type: 'MV',
     pollution: 0,
-    inputs: [{ product_id: 'p_nitrogen', quantity: INPUT_FLOW }],
+    inputs: [
+      { product_id: 'p_nitrogen', quantity: INPUT_FLOW, port_ids: ['m_gas_compressor_port_1'] },
+    ],
     outputs: [
       {
         product_id: 'p_pressurized_nitrogen',
         quantity: OUTPUT_FLOW,
         temperature: 319.08071529373126,
+        port_ids: ['m_gas_compressor_port_2'],
       },
     ],
   },
@@ -105,12 +108,15 @@ const compressorBases: Record<string, SpecialRecipe['base']> = {
     power_use: 980000,
     power_type: 'MV',
     pollution: 0,
-    inputs: [{ product_id: 'p_hydrogen', quantity: INPUT_FLOW }],
+    inputs: [
+      { product_id: 'p_hydrogen', quantity: INPUT_FLOW, port_ids: ['m_gas_compressor_port_1'] },
+    ],
     outputs: [
       {
         product_id: 'p_pressurized_hydrogen',
         quantity: OUTPUT_FLOW,
         temperature: 339.96735889243257,
+        port_ids: ['m_gas_compressor_port_2'],
       },
     ],
   },
@@ -122,12 +128,15 @@ const compressorBases: Record<string, SpecialRecipe['base']> = {
     power_use: 1100000,
     power_type: 'MV',
     pollution: 0,
-    inputs: [{ product_id: 'p_helium', quantity: INPUT_FLOW }],
+    inputs: [
+      { product_id: 'p_helium', quantity: INPUT_FLOW, port_ids: ['m_gas_compressor_port_1'] },
+    ],
     outputs: [
       {
         product_id: 'p_pressurized_helium',
         quantity: OUTPUT_FLOW,
         temperature: 507.09526059334905,
+        port_ids: ['m_gas_compressor_port_2'],
       },
     ],
   },

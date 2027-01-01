@@ -130,12 +130,12 @@ const r_steam_condenser_01Base: SpecialRecipe['base'] = {
       product_id: 'p_distilled_water',
       quantity: 800,
       product_link_id: 'coolant',
-      port_ids: ['m_steam_condenser_port_2', 'm_steam_condenser_port_1'],
+      port_ids: ['m_steam_condenser_port_3', 'm_steam_condenser_port_4'],
     },
     {
       product_id: 'p_low_pressure_steam',
       quantity: 24000,
-      port_ids: ['m_steam_condenser_port_4', 'm_steam_condenser_port_3'],
+      port_ids: ['m_steam_condenser_port_2', 'm_steam_condenser_port_1'],
     },
   ],
   outputs: [
@@ -234,12 +234,12 @@ const r_steam_condenser_01: SpecialRecipe = {
           product_id: 'p_distilled_water',
           quantity: result.coolantFlow,
           product_link_id: 'coolant',
-          port_ids: ['m_steam_condenser_port_2', 'm_steam_condenser_port_1'],
+          port_ids: ['m_steam_condenser_port_3', 'm_steam_condenser_port_4'],
         },
         {
           product_id: 'p_low_pressure_steam',
           quantity: result.actualSteamFlow,
-          port_ids: ['m_steam_condenser_port_4', 'm_steam_condenser_port_3'],
+          port_ids: ['m_steam_condenser_port_2', 'm_steam_condenser_port_1'],
         },
       ],
       outputs: [

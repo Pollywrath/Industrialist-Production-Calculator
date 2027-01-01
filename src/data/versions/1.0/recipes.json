@@ -135,9 +135,9 @@
           "quantity": 30,
           "temperature": 18,
           "port_ids": [
+            "m_natural_gas_well_port_1",
             "m_natural_gas_well_port_2",
-            "m_natural_gas_well_port_3",
-            "m_natural_gas_well_port_4"
+            "m_natural_gas_well_port_3"
           ]
         }
       ]
@@ -154,17 +154,17 @@
         {
           "product_id": "p_sand",
           "quantity": 16,
-          "port_ids": ["m_oil_fracking_tower_port_5"]
+          "port_ids": ["m_oil_fracking_tower_port_4"]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 7.5,
-          "port_ids": ["m_oil_fracking_tower_port_4"]
+          "port_ids": ["m_oil_fracking_tower_port_3"]
         },
         {
           "product_id": "p_water",
           "quantity": 40,
-          "port_ids": ["m_oil_fracking_tower_port_3"]
+          "port_ids": ["m_oil_fracking_tower_port_1"]
         },
         {
           "product_id": "p_steam",
@@ -178,7 +178,7 @@
           "quantity": 100,
           "temperature": 18,
           "voidable": true,
-          "port_ids": ["m_oil_fracking_tower_port_6"]
+          "port_ids": ["m_oil_fracking_tower_port_5"]
         }
       ]
     },
@@ -194,17 +194,17 @@
         {
           "product_id": "p_sand",
           "quantity": 16,
-          "port_ids": ["m_oil_fracking_tower_port_5"]
+          "port_ids": ["m_oil_fracking_tower_port_4"]
         },
         {
           "product_id": "p_acetic_acid",
           "quantity": 16,
-          "port_ids": ["m_oil_fracking_tower_port_4"]
+          "port_ids": ["m_oil_fracking_tower_port_3"]
         },
         {
           "product_id": "p_water",
           "quantity": 40,
-          "port_ids": ["m_oil_fracking_tower_port_3"]
+          "port_ids": ["m_oil_fracking_tower_port_1"]
         },
         {
           "product_id": "p_steam",
@@ -218,7 +218,7 @@
           "quantity": 100,
           "temperature": 18,
           "voidable": true,
-          "port_ids": ["m_oil_fracking_tower_port_6"]
+          "port_ids": ["m_oil_fracking_tower_port_5"]
         }
       ]
     },
@@ -254,7 +254,7 @@
           "product_id": "p_water",
           "quantity": 1.35,
           "temperature": 18,
-          "port_ids": ["m_water_pump_port_2", "m_water_pump_port_3"]
+          "port_ids": ["m_water_pump_port_1", "m_water_pump_port_2"]
         }
       ]
     },
@@ -272,7 +272,7 @@
           "product_id": "p_water",
           "quantity": 36,
           "temperature": 18,
-          "port_ids": ["m_water_pump2_port_2"]
+          "port_ids": ["m_water_pump2_port_1"]
         }
       ]
     },
@@ -290,7 +290,7 @@
           "product_id": "p_water",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_hand_pump_port_2"]
+          "port_ids": ["m_hand_pump_port_1"]
         }
       ]
     },
@@ -308,7 +308,7 @@
           "product_id": "p_coal",
           "quantity": 3,
           "temperature": 18,
-          "port_ids": ["m_advanced_coal_drill_port_3"]
+          "port_ids": ["m_advanced_coal_drill_port_1"]
         }
       ]
     },
@@ -326,7 +326,7 @@
           "product_id": "p_raw_copper",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_advanced_copper_drill_port_3"]
+          "port_ids": ["m_advanced_copper_drill_port_1"]
         }
       ]
     },
@@ -362,7 +362,7 @@
           "product_id": "p_raw_copper",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_copper_drill_port_6"]
+          "port_ids": ["m_copper_drill_port_1"]
         }
       ]
     },
@@ -380,7 +380,7 @@
           "product_id": "p_raw_iron",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_iron_drill_port_3"]
+          "port_ids": ["m_iron_drill_port_1"]
         }
       ]
     },
@@ -421,20 +421,20 @@
           "product_id": "p_planks",
           "quantity": 12,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_nails",
           "quantity": 20,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -443,7 +443,7 @@
           "product_id": "p_chair",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -460,20 +460,20 @@
           "product_id": "p_tire_rim",
           "quantity": 1,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_rubber",
           "quantity": 4,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -482,7 +482,7 @@
           "product_id": "p_tire",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -499,20 +499,20 @@
           "product_id": "p_aluminium_ingot",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_steel_ingot",
           "quantity": 4,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -521,7 +521,7 @@
           "product_id": "p_tire_rim",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -538,20 +538,20 @@
           "product_id": "p_rubber",
           "quantity": 4,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_copper_wire",
           "quantity": 8,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -560,7 +560,7 @@
           "product_id": "p_insulated_wire",
           "quantity": 8,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -577,20 +577,20 @@
           "product_id": "p_steel_rod",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_gear",
           "quantity": 4,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -599,7 +599,7 @@
           "product_id": "p_crankshaft",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -616,20 +616,20 @@
           "product_id": "p_plastic_casing",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_crankshaft",
           "quantity": 1,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -638,7 +638,7 @@
           "product_id": "p_gearbox",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -655,30 +655,30 @@
           "product_id": "p_plastic_casing",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_steel_rod",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_gear",
           "quantity": 4,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -687,7 +687,7 @@
           "product_id": "p_gearbox",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -704,30 +704,30 @@
           "product_id": "p_hardened_plastic_casing",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_steel_rod",
           "quantity": 4,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_gear",
           "quantity": 8,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -736,7 +736,7 @@
           "product_id": "p_gearbox",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -753,20 +753,20 @@
           "product_id": "p_black_dye",
           "quantity": 6,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_planks",
           "quantity": 3,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -775,7 +775,7 @@
           "product_id": "p_toy",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -792,30 +792,30 @@
           "product_id": "p_graphite-iron_electrode",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_plastic_pellets",
           "quantity": 10,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_lithium_carbonate",
           "quantity": 4,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -824,7 +824,7 @@
           "product_id": "p_uncharged_lithium-ion_battery",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -841,30 +841,30 @@
           "product_id": "p_graphite-zinc_electrode",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_plastic_pellets",
           "quantity": 10,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_lithium_carbonate",
           "quantity": 4,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -873,7 +873,7 @@
           "product_id": "p_uncharged_lithium-ion_battery",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -890,30 +890,30 @@
           "product_id": "p_charged_lithium-ion_battery",
           "quantity": 8,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_rubber",
           "quantity": 8,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_copper_plate",
           "quantity": 12,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -922,7 +922,7 @@
           "product_id": "p_lithium_battery_pack",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -939,40 +939,40 @@
           "product_id": "p_coal",
           "quantity": 5,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_iron_coil",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_paper",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_sand",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -981,7 +981,7 @@
           "product_id": "p_filter",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -998,40 +998,40 @@
           "product_id": "p_coal",
           "quantity": 5,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_iron_coil",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_paper",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_gravel",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -1040,7 +1040,7 @@
           "product_id": "p_filter",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -1057,20 +1057,20 @@
           "product_id": "p_insulated_wire",
           "quantity": 40,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_steel_rod",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -1079,7 +1079,7 @@
           "product_id": "p_electromagnet",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -1096,20 +1096,20 @@
           "product_id": "p_gunpowder",
           "quantity": 6,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_paper",
           "quantity": 6,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -1118,7 +1118,7 @@
           "product_id": "p_dynamite",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -1135,46 +1135,46 @@
           "product_id": "p_electromagnet",
           "quantity": 4,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_ferroaluminium_magnet",
           "quantity": 0.2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_steel_rod",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_steel_plate",
           "quantity": 4,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 2,
-          "port_ids": ["m_advanced_assembler_port_7"]
+          "port_ids": ["m_advanced_assembler_port_5"]
         }
       ],
       "outputs": [
@@ -1182,7 +1182,7 @@
           "product_id": "p_electric_motor",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -1199,36 +1199,36 @@
           "product_id": "p_electromagnet",
           "quantity": 6,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_steel_rod",
           "quantity": 2,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_steel_plate",
           "quantity": 4,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 2,
-          "port_ids": ["m_advanced_assembler_port_7"]
+          "port_ids": ["m_advanced_assembler_port_5"]
         }
       ],
       "outputs": [
@@ -1236,7 +1236,7 @@
           "product_id": "p_electric_motor",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -1253,20 +1253,20 @@
           "product_id": "p_black_dye",
           "quantity": 9,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         },
         {
           "product_id": "p_paper",
           "quantity": 6,
           "port_ids": [
+            "m_advanced_assembler_port_1",
+            "m_advanced_assembler_port_2",
             "m_advanced_assembler_port_3",
-            "m_advanced_assembler_port_4",
-            "m_advanced_assembler_port_5",
-            "m_advanced_assembler_port_6"
+            "m_advanced_assembler_port_4"
           ]
         }
       ],
@@ -1275,7 +1275,7 @@
           "product_id": "p_present_box",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_advanced_assembler_port_2"]
+          "port_ids": ["m_advanced_assembler_port_6"]
         }
       ]
     },
@@ -1291,7 +1291,7 @@
         {
           "product_id": "p_planks",
           "quantity": 12,
-          "port_ids": ["m_craft_assembler_port_4"]
+          "port_ids": ["m_craft_assembler_port_1"]
         },
         {
           "product_id": "p_nails",
@@ -1320,7 +1320,7 @@
         {
           "product_id": "p_tire_rim",
           "quantity": 1,
-          "port_ids": ["m_craft_assembler_port_4"]
+          "port_ids": ["m_craft_assembler_port_1"]
         },
         {
           "product_id": "p_rubber",
@@ -1349,7 +1349,7 @@
         {
           "product_id": "p_aluminium_ingot",
           "quantity": 2,
-          "port_ids": ["m_craft_assembler_port_4"]
+          "port_ids": ["m_craft_assembler_port_1"]
         },
         {
           "product_id": "p_steel_ingot",
@@ -1378,7 +1378,7 @@
         {
           "product_id": "p_rubber",
           "quantity": 20,
-          "port_ids": ["m_craft_assembler_port_4"]
+          "port_ids": ["m_craft_assembler_port_1"]
         },
         {
           "product_id": "p_copper_wire",
@@ -1407,7 +1407,7 @@
         {
           "product_id": "p_steel_rod",
           "quantity": 2,
-          "port_ids": ["m_craft_assembler_port_4"]
+          "port_ids": ["m_craft_assembler_port_1"]
         },
         {
           "product_id": "p_gear",
@@ -1436,7 +1436,7 @@
         {
           "product_id": "p_plastic_casing",
           "quantity": 2,
-          "port_ids": ["m_craft_assembler_port_4"]
+          "port_ids": ["m_craft_assembler_port_1"]
         },
         {
           "product_id": "p_crankshaft",
@@ -1465,7 +1465,7 @@
         {
           "product_id": "p_black_dye",
           "quantity": 6,
-          "port_ids": ["m_craft_assembler_port_4"]
+          "port_ids": ["m_craft_assembler_port_1"]
         },
         {
           "product_id": "p_planks",
@@ -1494,7 +1494,7 @@
         {
           "product_id": "p_black_dye",
           "quantity": 9,
-          "port_ids": ["m_craft_assembler_port_4"]
+          "port_ids": ["m_craft_assembler_port_1"]
         },
         {
           "product_id": "p_paper",
@@ -1523,17 +1523,17 @@
         {
           "product_id": "p_silicon",
           "quantity": 4,
-          "port_ids": ["m_precision_assembler_port_2"]
+          "port_ids": ["m_precision_assembler_port_1"]
         },
         {
           "product_id": "p_plastic_pellets",
           "quantity": 10,
-          "port_ids": ["m_precision_assembler_port_3"]
+          "port_ids": ["m_precision_assembler_port_2"]
         },
         {
           "product_id": "p_copper_plate",
           "quantity": 2,
-          "port_ids": ["m_precision_assembler_port_4"]
+          "port_ids": ["m_precision_assembler_port_3"]
         }
       ],
       "outputs": [
@@ -1557,12 +1557,12 @@
         {
           "product_id": "p_silicon",
           "quantity": 4,
-          "port_ids": ["m_precision_assembler_port_2"]
+          "port_ids": ["m_precision_assembler_port_1"]
         },
         {
           "product_id": "p_aluminium_ingot",
           "quantity": 1,
-          "port_ids": ["m_precision_assembler_port_3"]
+          "port_ids": ["m_precision_assembler_port_2"]
         }
       ],
       "outputs": [
@@ -1586,22 +1586,22 @@
         {
           "product_id": "p_logic_plate",
           "quantity": 6,
-          "port_ids": ["m_precision_assembler_port_2"]
+          "port_ids": ["m_precision_assembler_port_1"]
         },
         {
           "product_id": "p_copper_wire",
           "quantity": 16,
-          "port_ids": ["m_precision_assembler_port_3"]
+          "port_ids": ["m_precision_assembler_port_2"]
         },
         {
           "product_id": "p_semiconductor",
           "quantity": 5,
-          "port_ids": ["m_precision_assembler_port_4"]
+          "port_ids": ["m_precision_assembler_port_3"]
         },
         {
           "product_id": "p_gold_wire",
           "quantity": 10,
-          "port_ids": ["m_precision_assembler_port_5"]
+          "port_ids": ["m_precision_assembler_port_4"]
         }
       ],
       "outputs": [
@@ -1625,12 +1625,12 @@
         {
           "product_id": "p_coal",
           "quantity": 5,
-          "port_ids": ["m_precision_assembler_port_2"]
+          "port_ids": ["m_precision_assembler_port_1"]
         },
         {
           "product_id": "p_iron_ingot",
           "quantity": 14,
-          "port_ids": ["m_precision_assembler_port_3"]
+          "port_ids": ["m_precision_assembler_port_2"]
         }
       ],
       "outputs": [
@@ -1654,12 +1654,12 @@
         {
           "product_id": "p_coal",
           "quantity": 5,
-          "port_ids": ["m_precision_assembler_port_2"]
+          "port_ids": ["m_precision_assembler_port_1"]
         },
         {
           "product_id": "p_zinc",
           "quantity": 14,
-          "port_ids": ["m_precision_assembler_port_3"]
+          "port_ids": ["m_precision_assembler_port_2"]
         }
       ],
       "outputs": [
@@ -1683,12 +1683,12 @@
         {
           "product_id": "p_zirconium_rod",
           "quantity": 1,
-          "port_ids": ["m_precision_assembler_port_2"]
+          "port_ids": ["m_precision_assembler_port_1"]
         },
         {
           "product_id": "p_enriched_uo2_pellets",
           "quantity": 20,
-          "port_ids": ["m_precision_assembler_port_3"]
+          "port_ids": ["m_precision_assembler_port_2"]
         }
       ],
       "outputs": [
@@ -1712,12 +1712,12 @@
         {
           "product_id": "p_zirconium_rod",
           "quantity": 1,
-          "port_ids": ["m_precision_assembler_port_2"]
+          "port_ids": ["m_precision_assembler_port_1"]
         },
         {
           "product_id": "p_boron",
           "quantity": 40,
-          "port_ids": ["m_precision_assembler_port_3"]
+          "port_ids": ["m_precision_assembler_port_2"]
         }
       ],
       "outputs": [
@@ -1741,17 +1741,17 @@
         {
           "product_id": "p_zirconium_rod",
           "quantity": 1,
-          "port_ids": ["m_precision_assembler_port_2"]
+          "port_ids": ["m_precision_assembler_port_1"]
         },
         {
           "product_id": "p_plutonium_oxide_pellets",
           "quantity": 20,
-          "port_ids": ["m_precision_assembler_port_3"]
+          "port_ids": ["m_precision_assembler_port_2"]
         },
         {
           "product_id": "p_yellowcake",
           "quantity": 10,
-          "port_ids": ["m_precision_assembler_port_4"]
+          "port_ids": ["m_precision_assembler_port_3"]
         }
       ],
       "outputs": [
@@ -1775,12 +1775,12 @@
         {
           "product_id": "p_zirconium_rod",
           "quantity": 1,
-          "port_ids": ["m_precision_assembler_port_2"]
+          "port_ids": ["m_precision_assembler_port_1"]
         },
         {
           "product_id": "p_yellowcake",
           "quantity": 30,
-          "port_ids": ["m_precision_assembler_port_4"]
+          "port_ids": ["m_precision_assembler_port_3"]
         }
       ],
       "outputs": [
@@ -1804,17 +1804,17 @@
         {
           "product_id": "p_lithium_carbonate",
           "quantity": 40,
-          "port_ids": ["m_precision_assembler_port_2"]
+          "port_ids": ["m_precision_assembler_port_1"]
         },
         {
           "product_id": "p_graphite-iron_electrode",
           "quantity": 16,
-          "port_ids": ["m_precision_assembler_port_3"]
+          "port_ids": ["m_precision_assembler_port_2"]
         },
         {
           "product_id": "p_hardened_plastic_casing",
           "quantity": 1,
-          "port_ids": ["m_precision_assembler_port_4"]
+          "port_ids": ["m_precision_assembler_port_3"]
         }
       ],
       "outputs": [
@@ -1838,17 +1838,17 @@
         {
           "product_id": "p_lithium_carbonate",
           "quantity": 40,
-          "port_ids": ["m_precision_assembler_port_2"]
+          "port_ids": ["m_precision_assembler_port_1"]
         },
         {
           "product_id": "p_graphite-zinc_electrode",
           "quantity": 16,
-          "port_ids": ["m_precision_assembler_port_3"]
+          "port_ids": ["m_precision_assembler_port_2"]
         },
         {
           "product_id": "p_hardened_plastic_casing",
           "quantity": 1,
-          "port_ids": ["m_precision_assembler_port_4"]
+          "port_ids": ["m_precision_assembler_port_3"]
         }
       ],
       "outputs": [
@@ -2278,7 +2278,7 @@
         {
           "product_id": "p_coal",
           "quantity": 300,
-          "port_ids": ["m_blast_furnace_mk2_port_3"]
+          "port_ids": ["m_blast_furnace_mk2_port_1"]
         },
         {
           "product_id": "p_iron_ingot",
@@ -2291,7 +2291,7 @@
           "product_id": "p_steel_ingot",
           "quantity": 200,
           "temperature": 18,
-          "port_ids": ["m_blast_furnace_mk2_port_1"]
+          "port_ids": ["m_blast_furnace_mk2_port_3"]
         }
       ]
     },
@@ -2307,7 +2307,7 @@
         {
           "product_id": "p_coal",
           "quantity": 200,
-          "port_ids": ["m_blast_furnace_mk2_port_3"]
+          "port_ids": ["m_blast_furnace_mk2_port_1"]
         },
         {
           "product_id": "p_oak_log",
@@ -2320,7 +2320,7 @@
           "product_id": "p_coke_fuel",
           "quantity": 300,
           "temperature": 18,
-          "port_ids": ["m_blast_furnace_mk2_port_1"]
+          "port_ids": ["m_blast_furnace_mk2_port_3"]
         }
       ]
     },
@@ -2336,7 +2336,7 @@
         {
           "product_id": "p_coke_fuel",
           "quantity": 200,
-          "port_ids": ["m_blast_furnace_mk2_port_3"]
+          "port_ids": ["m_blast_furnace_mk2_port_1"]
         },
         {
           "product_id": "p_oak_log",
@@ -2349,7 +2349,7 @@
           "product_id": "p_coke_fuel",
           "quantity": 300,
           "temperature": 18,
-          "port_ids": ["m_blast_furnace_mk2_port_1"]
+          "port_ids": ["m_blast_furnace_mk2_port_3"]
         }
       ]
     },
@@ -2365,7 +2365,7 @@
         {
           "product_id": "p_coke_fuel",
           "quantity": 50,
-          "port_ids": ["m_blast_furnace_mk2_port_3"]
+          "port_ids": ["m_blast_furnace_mk2_port_1"]
         },
         {
           "product_id": "p_iron_ingot",
@@ -2378,7 +2378,7 @@
           "product_id": "p_steel_ingot",
           "quantity": 300,
           "temperature": 18,
-          "port_ids": ["m_blast_furnace_mk2_port_1"]
+          "port_ids": ["m_blast_furnace_mk2_port_3"]
         }
       ]
     },
@@ -2394,7 +2394,7 @@
         {
           "product_id": "p_raw_copper",
           "quantity": 1,
-          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_4"]
+          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_2"]
         }
       ],
       "outputs": [
@@ -2402,7 +2402,7 @@
           "product_id": "p_liquid_copper",
           "quantity": 1,
           "temperature": 1800,
-          "port_ids": ["m_electric_furnace_port_5", "m_electric_furnace_port_3"]
+          "port_ids": ["m_electric_furnace_port_3", "m_electric_furnace_port_4"]
         }
       ]
     },
@@ -2418,7 +2418,7 @@
         {
           "product_id": "p_raw_iron",
           "quantity": 1,
-          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_4"]
+          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_2"]
         }
       ],
       "outputs": [
@@ -2426,7 +2426,7 @@
           "product_id": "p_liquid_iron",
           "quantity": 1,
           "temperature": 1800,
-          "port_ids": ["m_electric_furnace_port_5", "m_electric_furnace_port_3"]
+          "port_ids": ["m_electric_furnace_port_3", "m_electric_furnace_port_4"]
         }
       ]
     },
@@ -2442,7 +2442,7 @@
         {
           "product_id": "p_iron_ingot",
           "quantity": 1,
-          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_4"]
+          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_2"]
         }
       ],
       "outputs": [
@@ -2450,7 +2450,7 @@
           "product_id": "p_liquid_iron",
           "quantity": 1.8,
           "temperature": 1800,
-          "port_ids": ["m_electric_furnace_port_5", "m_electric_furnace_port_3"]
+          "port_ids": ["m_electric_furnace_port_3", "m_electric_furnace_port_4"]
         }
       ]
     },
@@ -2466,7 +2466,7 @@
         {
           "product_id": "p_copper_ingot",
           "quantity": 1,
-          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_4"]
+          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_2"]
         }
       ],
       "outputs": [
@@ -2474,7 +2474,7 @@
           "product_id": "p_liquid_copper",
           "quantity": 1.8,
           "temperature": 1800,
-          "port_ids": ["m_electric_furnace_port_5", "m_electric_furnace_port_3"]
+          "port_ids": ["m_electric_furnace_port_3", "m_electric_furnace_port_4"]
         }
       ]
     },
@@ -2490,7 +2490,7 @@
         {
           "product_id": "p_copper_mix",
           "quantity": 2.67,
-          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_4"]
+          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_2"]
         }
       ],
       "outputs": [
@@ -2498,7 +2498,7 @@
           "product_id": "p_liquid_copper",
           "quantity": 5.2,
           "temperature": 1800,
-          "port_ids": ["m_electric_furnace_port_5", "m_electric_furnace_port_3"]
+          "port_ids": ["m_electric_furnace_port_3", "m_electric_furnace_port_4"]
         }
       ]
     },
@@ -2514,7 +2514,7 @@
         {
           "product_id": "p_iron_mix",
           "quantity": 3.2,
-          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_4"]
+          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_2"]
         }
       ],
       "outputs": [
@@ -2522,7 +2522,7 @@
           "product_id": "p_liquid_iron",
           "quantity": 7,
           "temperature": 1800,
-          "port_ids": ["m_electric_furnace_port_5", "m_electric_furnace_port_3"]
+          "port_ids": ["m_electric_furnace_port_3", "m_electric_furnace_port_4"]
         }
       ]
     },
@@ -2538,7 +2538,7 @@
         {
           "product_id": "p_sulfur",
           "quantity": 5,
-          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_4"]
+          "port_ids": ["m_electric_furnace_port_1", "m_electric_furnace_port_2"]
         }
       ],
       "outputs": [
@@ -2546,7 +2546,7 @@
           "product_id": "p_liquid_sulfur",
           "quantity": 10,
           "temperature": 112,
-          "port_ids": ["m_electric_furnace_port_5", "m_electric_furnace_port_3"]
+          "port_ids": ["m_electric_furnace_port_3", "m_electric_furnace_port_4"]
         }
       ]
     },
@@ -2564,7 +2564,7 @@
           "quantity": 1,
           "port_ids": [
             "m_industrial_electric_furnace_port_1",
-            "m_industrial_electric_furnace_port_3"
+            "m_industrial_electric_furnace_port_2"
           ]
         }
       ],
@@ -2574,8 +2574,8 @@
           "quantity": 1,
           "temperature": 1800,
           "port_ids": [
-            "m_industrial_electric_furnace_port_5",
-            "m_industrial_electric_furnace_port_2"
+            "m_industrial_electric_furnace_port_3",
+            "m_industrial_electric_furnace_port_4"
           ]
         }
       ]
@@ -2594,7 +2594,7 @@
           "quantity": 1,
           "port_ids": [
             "m_industrial_electric_furnace_port_1",
-            "m_industrial_electric_furnace_port_3"
+            "m_industrial_electric_furnace_port_2"
           ]
         }
       ],
@@ -2604,8 +2604,8 @@
           "quantity": 0.4,
           "temperature": 1800,
           "port_ids": [
-            "m_industrial_electric_furnace_port_5",
-            "m_industrial_electric_furnace_port_2"
+            "m_industrial_electric_furnace_port_3",
+            "m_industrial_electric_furnace_port_4"
           ]
         }
       ]
@@ -2624,7 +2624,7 @@
           "quantity": 1,
           "port_ids": [
             "m_industrial_electric_furnace_port_1",
-            "m_industrial_electric_furnace_port_3"
+            "m_industrial_electric_furnace_port_2"
           ]
         }
       ],
@@ -2634,8 +2634,8 @@
           "quantity": 0.2,
           "temperature": 1800,
           "port_ids": [
-            "m_industrial_electric_furnace_port_5",
-            "m_industrial_electric_furnace_port_2"
+            "m_industrial_electric_furnace_port_3",
+            "m_industrial_electric_furnace_port_4"
           ]
         }
       ]
@@ -2654,7 +2654,7 @@
           "quantity": 1,
           "port_ids": [
             "m_industrial_electric_furnace_port_1",
-            "m_industrial_electric_furnace_port_3"
+            "m_industrial_electric_furnace_port_2"
           ]
         }
       ],
@@ -2664,8 +2664,8 @@
           "quantity": 0.1,
           "temperature": 1800,
           "port_ids": [
-            "m_industrial_electric_furnace_port_5",
-            "m_industrial_electric_furnace_port_2"
+            "m_industrial_electric_furnace_port_3",
+            "m_industrial_electric_furnace_port_4"
           ]
         }
       ]
@@ -2684,7 +2684,7 @@
           "quantity": 1,
           "port_ids": [
             "m_industrial_electric_furnace_port_1",
-            "m_industrial_electric_furnace_port_3"
+            "m_industrial_electric_furnace_port_2"
           ]
         }
       ],
@@ -2694,8 +2694,8 @@
           "quantity": 0.08,
           "temperature": 1800,
           "port_ids": [
-            "m_industrial_electric_furnace_port_5",
-            "m_industrial_electric_furnace_port_2"
+            "m_industrial_electric_furnace_port_3",
+            "m_industrial_electric_furnace_port_4"
           ]
         }
       ]
@@ -2714,7 +2714,7 @@
           "quantity": 1,
           "port_ids": [
             "m_industrial_electric_furnace_port_1",
-            "m_industrial_electric_furnace_port_3"
+            "m_industrial_electric_furnace_port_2"
           ]
         }
       ],
@@ -2724,8 +2724,8 @@
           "quantity": 1,
           "temperature": 1800,
           "port_ids": [
-            "m_industrial_electric_furnace_port_5",
-            "m_industrial_electric_furnace_port_2"
+            "m_industrial_electric_furnace_port_3",
+            "m_industrial_electric_furnace_port_4"
           ]
         }
       ]
@@ -2744,7 +2744,7 @@
           "quantity": 2,
           "port_ids": [
             "m_industrial_electric_furnace_port_1",
-            "m_industrial_electric_furnace_port_3"
+            "m_industrial_electric_furnace_port_2"
           ]
         }
       ],
@@ -2754,8 +2754,8 @@
           "quantity": 1,
           "temperature": 1800,
           "port_ids": [
-            "m_industrial_electric_furnace_port_5",
-            "m_industrial_electric_furnace_port_2"
+            "m_industrial_electric_furnace_port_3",
+            "m_industrial_electric_furnace_port_4"
           ]
         }
       ]
@@ -2774,7 +2774,7 @@
           "quantity": 1,
           "port_ids": [
             "m_industrial_electric_furnace_port_1",
-            "m_industrial_electric_furnace_port_3"
+            "m_industrial_electric_furnace_port_2"
           ]
         }
       ],
@@ -2784,8 +2784,8 @@
           "quantity": 5,
           "temperature": 1800,
           "port_ids": [
-            "m_industrial_electric_furnace_port_5",
-            "m_industrial_electric_furnace_port_2"
+            "m_industrial_electric_furnace_port_3",
+            "m_industrial_electric_furnace_port_4"
           ]
         }
       ]
@@ -2804,7 +2804,7 @@
           "quantity": 1,
           "port_ids": [
             "m_industrial_electric_furnace_port_1",
-            "m_industrial_electric_furnace_port_3"
+            "m_industrial_electric_furnace_port_2"
           ]
         }
       ],
@@ -2814,8 +2814,8 @@
           "quantity": 5,
           "temperature": 1800,
           "port_ids": [
-            "m_industrial_electric_furnace_port_5",
-            "m_industrial_electric_furnace_port_2"
+            "m_industrial_electric_furnace_port_3",
+            "m_industrial_electric_furnace_port_4"
           ]
         }
       ]
@@ -2834,7 +2834,7 @@
           "quantity": 5,
           "port_ids": [
             "m_industrial_electric_furnace_port_1",
-            "m_industrial_electric_furnace_port_3"
+            "m_industrial_electric_furnace_port_2"
           ]
         }
       ],
@@ -2844,8 +2844,8 @@
           "quantity": 5,
           "temperature": 328,
           "port_ids": [
-            "m_industrial_electric_furnace_port_5",
-            "m_industrial_electric_furnace_port_2"
+            "m_industrial_electric_furnace_port_3",
+            "m_industrial_electric_furnace_port_4"
           ]
         }
       ]
@@ -2864,7 +2864,7 @@
           "quantity": 10,
           "port_ids": [
             "m_industrial_electric_furnace_port_1",
-            "m_industrial_electric_furnace_port_3"
+            "m_industrial_electric_furnace_port_2"
           ]
         }
       ],
@@ -2874,8 +2874,8 @@
           "quantity": 20,
           "temperature": 112,
           "port_ids": [
-            "m_industrial_electric_furnace_port_5",
-            "m_industrial_electric_furnace_port_2"
+            "m_industrial_electric_furnace_port_3",
+            "m_industrial_electric_furnace_port_4"
           ]
         }
       ]
@@ -2897,7 +2897,7 @@
         {
           "product_id": "p_iron_powder",
           "quantity": 6.4,
-          "port_ids": ["m_industrial_kiln_port_2"]
+          "port_ids": ["m_industrial_kiln_port_1"]
         }
       ],
       "outputs": [
@@ -2905,7 +2905,7 @@
           "product_id": "p_iron_mix",
           "quantity": 12.8,
           "temperature": 18,
-          "port_ids": ["m_industrial_kiln_port_1"]
+          "port_ids": ["m_industrial_kiln_port_2"]
         }
       ]
     },
@@ -2926,7 +2926,7 @@
         {
           "product_id": "p_copper_powder",
           "quantity": 10.64,
-          "port_ids": ["m_industrial_kiln_port_2"]
+          "port_ids": ["m_industrial_kiln_port_1"]
         }
       ],
       "outputs": [
@@ -2934,7 +2934,7 @@
           "product_id": "p_copper_mix",
           "quantity": 21.28,
           "temperature": 18,
-          "port_ids": ["m_industrial_kiln_port_1"]
+          "port_ids": ["m_industrial_kiln_port_2"]
         }
       ]
     },
@@ -2955,7 +2955,7 @@
         {
           "product_id": "p_crushed_bauxite",
           "quantity": 16,
-          "port_ids": ["m_industrial_kiln_port_2"]
+          "port_ids": ["m_industrial_kiln_port_1"]
         }
       ],
       "outputs": [
@@ -2963,7 +2963,7 @@
           "product_id": "p_alumina_dust",
           "quantity": 22.8,
           "temperature": 18,
-          "port_ids": ["m_industrial_kiln_port_1"]
+          "port_ids": ["m_industrial_kiln_port_2"]
         }
       ]
     },
@@ -2984,7 +2984,7 @@
         {
           "product_id": "p_rock",
           "quantity": 16,
-          "port_ids": ["m_industrial_kiln_port_2"]
+          "port_ids": ["m_industrial_kiln_port_1"]
         }
       ],
       "outputs": [
@@ -2992,7 +2992,7 @@
           "product_id": "p_iron_mix",
           "quantity": 16,
           "temperature": 18,
-          "port_ids": ["m_industrial_kiln_port_1"]
+          "port_ids": ["m_industrial_kiln_port_2"]
         }
       ]
     },
@@ -3013,7 +3013,7 @@
         {
           "product_id": "p_rawmix",
           "quantity": 30,
-          "port_ids": ["m_industrial_kiln_port_2"]
+          "port_ids": ["m_industrial_kiln_port_1"]
         }
       ],
       "outputs": [
@@ -3021,7 +3021,7 @@
           "product_id": "p_cement",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_industrial_kiln_port_1"]
+          "port_ids": ["m_industrial_kiln_port_2"]
         }
       ]
     },
@@ -3042,7 +3042,7 @@
         {
           "product_id": "p_rawmix",
           "quantity": 30,
-          "port_ids": ["m_industrial_kiln_port_2"]
+          "port_ids": ["m_industrial_kiln_port_1"]
         }
       ],
       "outputs": [
@@ -3050,7 +3050,7 @@
           "product_id": "p_cement",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_industrial_kiln_port_1"]
+          "port_ids": ["m_industrial_kiln_port_2"]
         }
       ]
     },
@@ -3071,7 +3071,7 @@
         {
           "product_id": "p_rock",
           "quantity": 16,
-          "port_ids": ["m_industrial_kiln_port_2"]
+          "port_ids": ["m_industrial_kiln_port_1"]
         }
       ],
       "outputs": [
@@ -3079,7 +3079,7 @@
           "product_id": "p_iron_mix",
           "quantity": 24,
           "temperature": 18,
-          "port_ids": ["m_industrial_kiln_port_1"]
+          "port_ids": ["m_industrial_kiln_port_2"]
         }
       ]
     },
@@ -3100,7 +3100,7 @@
         {
           "product_id": "p_iron_powder",
           "quantity": 19.2,
-          "port_ids": ["m_industrial_kiln_port_2"]
+          "port_ids": ["m_industrial_kiln_port_1"]
         }
       ],
       "outputs": [
@@ -3108,7 +3108,7 @@
           "product_id": "p_iron_mix",
           "quantity": 51.2,
           "temperature": 18,
-          "port_ids": ["m_industrial_kiln_port_1"]
+          "port_ids": ["m_industrial_kiln_port_2"]
         }
       ]
     },
@@ -3129,7 +3129,7 @@
         {
           "product_id": "p_copper_powder",
           "quantity": 31.92,
-          "port_ids": ["m_industrial_kiln_port_2"]
+          "port_ids": ["m_industrial_kiln_port_1"]
         }
       ],
       "outputs": [
@@ -3137,7 +3137,7 @@
           "product_id": "p_copper_mix",
           "quantity": 85.12,
           "temperature": 18,
-          "port_ids": ["m_industrial_kiln_port_1"]
+          "port_ids": ["m_industrial_kiln_port_2"]
         }
       ]
     },
@@ -3447,33 +3447,33 @@
         {
           "product_id": "p_microchip_scrap",
           "quantity": 5,
-          "port_ids": ["m_chemical_reactor_port_2", "m_chemical_reactor_port_1"]
+          "port_ids": ["m_chemical_reactor_port_1", "m_chemical_reactor_port_2"]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 5,
           "port_ids": [
-            "m_chemical_reactor_port_5",
+            "m_chemical_reactor_port_3",
             "m_chemical_reactor_port_4",
-            "m_chemical_reactor_port_3"
+            "m_chemical_reactor_port_5"
           ]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 2,
           "port_ids": [
-            "m_chemical_reactor_port_5",
+            "m_chemical_reactor_port_3",
             "m_chemical_reactor_port_4",
-            "m_chemical_reactor_port_3"
+            "m_chemical_reactor_port_5"
           ]
         },
         {
           "product_id": "p_distilled_water",
           "quantity": 20,
           "port_ids": [
-            "m_chemical_reactor_port_5",
+            "m_chemical_reactor_port_3",
             "m_chemical_reactor_port_4",
-            "m_chemical_reactor_port_3"
+            "m_chemical_reactor_port_5"
           ]
         }
       ],
@@ -3544,12 +3544,12 @@
         {
           "product_id": "p_lithium_sulfate",
           "quantity": 8,
-          "port_ids": ["m_chemical_reactor_port_2", "m_chemical_reactor_port_1"]
+          "port_ids": ["m_chemical_reactor_port_1", "m_chemical_reactor_port_2"]
         },
         {
           "product_id": "p_sodium_carbonate",
           "quantity": 4,
-          "port_ids": ["m_chemical_reactor_port_2", "m_chemical_reactor_port_1"]
+          "port_ids": ["m_chemical_reactor_port_1", "m_chemical_reactor_port_2"]
         }
       ],
       "outputs": [
@@ -3620,7 +3620,7 @@
         {
           "product_id": "p_table_salt",
           "quantity": 4,
-          "port_ids": ["m_chemical_reactor_port_2", "m_chemical_reactor_port_1"]
+          "port_ids": ["m_chemical_reactor_port_1", "m_chemical_reactor_port_2"]
         }
       ],
       "outputs": [
@@ -3813,12 +3813,12 @@
         {
           "product_id": "p_zinc",
           "quantity": 5,
-          "port_ids": ["m_chemical_reactor_port_2", "m_chemical_reactor_port_1"]
+          "port_ids": ["m_chemical_reactor_port_1", "m_chemical_reactor_port_2"]
         },
         {
           "product_id": "p_steel_ingot",
           "quantity": 20,
-          "port_ids": ["m_chemical_reactor_port_2", "m_chemical_reactor_port_1"]
+          "port_ids": ["m_chemical_reactor_port_1", "m_chemical_reactor_port_2"]
         }
       ],
       "outputs": [
@@ -3922,12 +3922,12 @@
         {
           "product_id": "p_sulfur",
           "quantity": 8,
-          "port_ids": ["m_chemical_reactor_port_2", "m_chemical_reactor_port_1"]
+          "port_ids": ["m_chemical_reactor_port_1", "m_chemical_reactor_port_2"]
         },
         {
           "product_id": "p_coal",
           "quantity": 4,
-          "port_ids": ["m_chemical_reactor_port_2", "m_chemical_reactor_port_1"]
+          "port_ids": ["m_chemical_reactor_port_1", "m_chemical_reactor_port_2"]
         }
       ],
       "outputs": [
@@ -4071,7 +4071,7 @@
         {
           "product_id": "p_deep_earth_fragment",
           "quantity": 1,
-          "port_ids": ["m_chemical_reactor_port_2", "m_chemical_reactor_port_1"]
+          "port_ids": ["m_chemical_reactor_port_1", "m_chemical_reactor_port_2"]
         }
       ],
       "outputs": [
@@ -4109,7 +4109,7 @@
           "product_id": "p_crude_oil",
           "quantity": 0.3,
           "temperature": 18,
-          "port_ids": ["m_condenser_port_6"]
+          "port_ids": ["m_condenser_port_2"]
         },
         {
           "product_id": "p_water",
@@ -4137,7 +4137,7 @@
         {
           "product_id": "p_crude_oil",
           "quantity": 0.75,
-          "port_ids": ["m_liquid_boiler_port_2"]
+          "port_ids": ["m_liquid_boiler_port_1"]
         }
       ],
       "outputs": [
@@ -4145,7 +4145,7 @@
           "product_id": "p_hot_crude_oil",
           "quantity": 0.75,
           "temperature": 600,
-          "port_ids": ["m_liquid_boiler_port_4"]
+          "port_ids": ["m_liquid_boiler_port_2"]
         }
       ]
     },
@@ -4161,7 +4161,7 @@
         {
           "product_id": "p_water",
           "quantity": 0.6,
-          "port_ids": ["m_liquid_boiler_port_2"]
+          "port_ids": ["m_liquid_boiler_port_1"]
         }
       ],
       "outputs": [
@@ -4169,7 +4169,7 @@
           "product_id": "p_water",
           "quantity": 0.6,
           "temperature": 102,
-          "port_ids": ["m_liquid_boiler_port_4"]
+          "port_ids": ["m_liquid_boiler_port_2"]
         }
       ]
     },
@@ -4185,7 +4185,7 @@
         {
           "product_id": "p_oak_log",
           "quantity": 4,
-          "port_ids": ["m_paper_mill_port_3"]
+          "port_ids": ["m_paper_mill_port_1"]
         }
       ],
       "outputs": [
@@ -4193,7 +4193,7 @@
           "product_id": "p_paper",
           "quantity": 8,
           "temperature": 18,
-          "port_ids": ["m_paper_mill_port_2"]
+          "port_ids": ["m_paper_mill_port_3"]
         }
       ]
     },
@@ -4209,12 +4209,12 @@
         {
           "product_id": "p_oak_log",
           "quantity": 4,
-          "port_ids": ["m_paper_mill_port_3"]
+          "port_ids": ["m_paper_mill_port_1"]
         },
         {
           "product_id": "p_chlorine",
           "quantity": 2,
-          "port_ids": ["m_paper_mill_port_4"]
+          "port_ids": ["m_paper_mill_port_2"]
         }
       ],
       "outputs": [
@@ -4222,7 +4222,7 @@
           "product_id": "p_paper",
           "quantity": 16,
           "temperature": 18,
-          "port_ids": ["m_paper_mill_port_2"]
+          "port_ids": ["m_paper_mill_port_3"]
         }
       ]
     },
@@ -4238,12 +4238,12 @@
         {
           "product_id": "p_meg",
           "quantity": 1,
-          "port_ids": ["m_plastic_production_facility_port_3"]
+          "port_ids": ["m_plastic_production_facility_port_1"]
         },
         {
           "product_id": "p_pta",
           "quantity": 1,
-          "port_ids": ["m_plastic_production_facility_port_4"]
+          "port_ids": ["m_plastic_production_facility_port_2"]
         }
       ],
       "outputs": [
@@ -4251,7 +4251,7 @@
           "product_id": "p_plastic_pellets",
           "quantity": 80,
           "temperature": 18,
-          "port_ids": ["m_plastic_production_facility_port_2"]
+          "port_ids": ["m_plastic_production_facility_port_3"]
         }
       ]
     },
@@ -4280,13 +4280,13 @@
           "product_id": "p_residue",
           "quantity": 8,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_3"]
+          "port_ids": ["m_pressurized_water_filter_port_4"]
         },
         {
           "product_id": "p_8_karat_gold",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_4"]
+          "port_ids": ["m_pressurized_water_filter_port_3"]
         }
       ]
     },
@@ -4315,13 +4315,13 @@
           "product_id": "p_residue",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_3"]
+          "port_ids": ["m_pressurized_water_filter_port_4"]
         },
         {
           "product_id": "p_12_karat_gold",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_4"]
+          "port_ids": ["m_pressurized_water_filter_port_3"]
         }
       ]
     },
@@ -4350,13 +4350,13 @@
           "product_id": "p_residue",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_3"]
+          "port_ids": ["m_pressurized_water_filter_port_4"]
         },
         {
           "product_id": "p_24_karat_gold",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_4"]
+          "port_ids": ["m_pressurized_water_filter_port_3"]
         }
       ]
     },
@@ -4385,13 +4385,13 @@
           "product_id": "p_residue",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_3"]
+          "port_ids": ["m_pressurized_water_filter_port_4"]
         },
         {
           "product_id": "p_lithium_sulfate",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_4"]
+          "port_ids": ["m_pressurized_water_filter_port_3"]
         }
       ]
     },
@@ -4420,13 +4420,13 @@
           "product_id": "p_concentrated_salt_solution",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_3"]
+          "port_ids": ["m_pressurized_water_filter_port_4"]
         },
         {
           "product_id": "p_raw_iron",
           "quantity": 5,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_4"]
+          "port_ids": ["m_pressurized_water_filter_port_3"]
         }
       ]
     },
@@ -4455,13 +4455,13 @@
           "product_id": "p_naphtha",
           "quantity": 2.5,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_3"]
+          "port_ids": ["m_pressurized_water_filter_port_4"]
         },
         {
           "product_id": "p_coal",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_4"]
+          "port_ids": ["m_pressurized_water_filter_port_3"]
         }
       ]
     },
@@ -4490,13 +4490,13 @@
           "product_id": "p_residue",
           "quantity": 5,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_3"]
+          "port_ids": ["m_pressurized_water_filter_port_4"]
         },
         {
           "product_id": "p_rock",
           "quantity": 5,
           "temperature": 18,
-          "port_ids": ["m_pressurized_water_filter_port_4"]
+          "port_ids": ["m_pressurized_water_filter_port_3"]
         }
       ]
     },
@@ -4512,7 +4512,7 @@
         {
           "product_id": "p_liquid_nitrogen",
           "quantity": 4,
-          "port_ids": ["m_vaporizer_port_2"]
+          "port_ids": ["m_vaporizer_port_1"]
         }
       ],
       "outputs": [
@@ -4520,7 +4520,7 @@
           "product_id": "p_nitrogen",
           "quantity": 120,
           "temperature": 18,
-          "port_ids": ["m_vaporizer_port_3"]
+          "port_ids": ["m_vaporizer_port_2"]
         }
       ]
     },
@@ -4536,7 +4536,7 @@
         {
           "product_id": "p_liquid_oxygen",
           "quantity": 3,
-          "port_ids": ["m_vaporizer_port_2"]
+          "port_ids": ["m_vaporizer_port_1"]
         }
       ],
       "outputs": [
@@ -4544,7 +4544,7 @@
           "product_id": "p_oxygen",
           "quantity": 90,
           "temperature": 18,
-          "port_ids": ["m_vaporizer_port_3"]
+          "port_ids": ["m_vaporizer_port_2"]
         }
       ]
     },
@@ -4560,7 +4560,7 @@
         {
           "product_id": "p_liquid_argon",
           "quantity": 3,
-          "port_ids": ["m_vaporizer_port_2"]
+          "port_ids": ["m_vaporizer_port_1"]
         }
       ],
       "outputs": [
@@ -4568,7 +4568,7 @@
           "product_id": "p_argon",
           "quantity": 90,
           "temperature": 18,
-          "port_ids": ["m_vaporizer_port_3"]
+          "port_ids": ["m_vaporizer_port_2"]
         }
       ]
     },
@@ -4584,17 +4584,17 @@
         {
           "product_id": "p_raw_lead",
           "quantity": 2000,
-          "port_ids": ["m_foundry_port_3"]
+          "port_ids": ["m_foundry_port_2"]
         },
         {
           "product_id": "p_coke_fuel",
           "quantity": 168,
-          "port_ids": ["m_foundry_port_4"]
+          "port_ids": ["m_foundry_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 3500,
-          "port_ids": ["m_foundry_port_1"]
+          "port_ids": ["m_foundry_port_3"]
         }
       ],
       "outputs": [
@@ -4602,7 +4602,7 @@
           "product_id": "p_lead_ingot",
           "quantity": 1000,
           "temperature": 18,
-          "port_ids": ["m_foundry_port_2"]
+          "port_ids": ["m_foundry_port_4"]
         }
       ]
     },
@@ -4618,17 +4618,17 @@
         {
           "product_id": "p_raw_copper",
           "quantity": 2000,
-          "port_ids": ["m_foundry_port_3"]
+          "port_ids": ["m_foundry_port_2"]
         },
         {
           "product_id": "p_coke_fuel",
           "quantity": 168,
-          "port_ids": ["m_foundry_port_4"]
+          "port_ids": ["m_foundry_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 3500,
-          "port_ids": ["m_foundry_port_1"]
+          "port_ids": ["m_foundry_port_3"]
         }
       ],
       "outputs": [
@@ -4636,7 +4636,7 @@
           "product_id": "p_copper_ingot",
           "quantity": 1000,
           "temperature": 18,
-          "port_ids": ["m_foundry_port_2"]
+          "port_ids": ["m_foundry_port_4"]
         }
       ]
     },
@@ -4652,17 +4652,17 @@
         {
           "product_id": "p_raw_iron",
           "quantity": 2000,
-          "port_ids": ["m_foundry_port_3"]
+          "port_ids": ["m_foundry_port_2"]
         },
         {
           "product_id": "p_coke_fuel",
           "quantity": 168,
-          "port_ids": ["m_foundry_port_4"]
+          "port_ids": ["m_foundry_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 3500,
-          "port_ids": ["m_foundry_port_1"]
+          "port_ids": ["m_foundry_port_3"]
         }
       ],
       "outputs": [
@@ -4670,7 +4670,7 @@
           "product_id": "p_iron_ingot",
           "quantity": 1000,
           "temperature": 18,
-          "port_ids": ["m_foundry_port_2"]
+          "port_ids": ["m_foundry_port_4"]
         }
       ]
     },
@@ -4686,17 +4686,17 @@
         {
           "product_id": "p_treated_raw_copper",
           "quantity": 400,
-          "port_ids": ["m_foundry_port_3"]
+          "port_ids": ["m_foundry_port_2"]
         },
         {
           "product_id": "p_coke_fuel",
           "quantity": 168,
-          "port_ids": ["m_foundry_port_4"]
+          "port_ids": ["m_foundry_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 3500,
-          "port_ids": ["m_foundry_port_1"]
+          "port_ids": ["m_foundry_port_3"]
         }
       ],
       "outputs": [
@@ -4704,7 +4704,7 @@
           "product_id": "p_copper_ingot",
           "quantity": 1200,
           "temperature": 18,
-          "port_ids": ["m_foundry_port_2"]
+          "port_ids": ["m_foundry_port_4"]
         }
       ]
     },
@@ -4720,17 +4720,17 @@
         {
           "product_id": "p_treated_raw_iron",
           "quantity": 400,
-          "port_ids": ["m_foundry_port_3"]
+          "port_ids": ["m_foundry_port_2"]
         },
         {
           "product_id": "p_coke_fuel",
           "quantity": 168,
-          "port_ids": ["m_foundry_port_4"]
+          "port_ids": ["m_foundry_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 3500,
-          "port_ids": ["m_foundry_port_1"]
+          "port_ids": ["m_foundry_port_3"]
         }
       ],
       "outputs": [
@@ -4738,7 +4738,7 @@
           "product_id": "p_iron_ingot",
           "quantity": 1200,
           "temperature": 18,
-          "port_ids": ["m_foundry_port_2"]
+          "port_ids": ["m_foundry_port_4"]
         }
       ]
     },
@@ -4754,17 +4754,17 @@
         {
           "product_id": "p_raw_lead",
           "quantity": 2000,
-          "port_ids": ["m_foundry_port_3"]
+          "port_ids": ["m_foundry_port_2"]
         },
         {
           "product_id": "p_coal",
           "quantity": 1680,
-          "port_ids": ["m_foundry_port_4"]
+          "port_ids": ["m_foundry_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 3500,
-          "port_ids": ["m_foundry_port_1"]
+          "port_ids": ["m_foundry_port_3"]
         }
       ],
       "outputs": [
@@ -4772,7 +4772,7 @@
           "product_id": "p_lead_ingot",
           "quantity": 1000,
           "temperature": 18,
-          "port_ids": ["m_foundry_port_2"]
+          "port_ids": ["m_foundry_port_4"]
         }
       ]
     },
@@ -4788,17 +4788,17 @@
         {
           "product_id": "p_raw_copper",
           "quantity": 2000,
-          "port_ids": ["m_foundry_port_3"]
+          "port_ids": ["m_foundry_port_2"]
         },
         {
           "product_id": "p_coal",
           "quantity": 1680,
-          "port_ids": ["m_foundry_port_4"]
+          "port_ids": ["m_foundry_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 3500,
-          "port_ids": ["m_foundry_port_1"]
+          "port_ids": ["m_foundry_port_3"]
         }
       ],
       "outputs": [
@@ -4806,7 +4806,7 @@
           "product_id": "p_copper_ingot",
           "quantity": 1000,
           "temperature": 18,
-          "port_ids": ["m_foundry_port_2"]
+          "port_ids": ["m_foundry_port_4"]
         }
       ]
     },
@@ -4822,17 +4822,17 @@
         {
           "product_id": "p_raw_iron",
           "quantity": 2000,
-          "port_ids": ["m_foundry_port_3"]
+          "port_ids": ["m_foundry_port_2"]
         },
         {
           "product_id": "p_coal",
           "quantity": 1680,
-          "port_ids": ["m_foundry_port_4"]
+          "port_ids": ["m_foundry_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 3500,
-          "port_ids": ["m_foundry_port_1"]
+          "port_ids": ["m_foundry_port_3"]
         }
       ],
       "outputs": [
@@ -4840,7 +4840,7 @@
           "product_id": "p_iron_ingot",
           "quantity": 1000,
           "temperature": 18,
-          "port_ids": ["m_foundry_port_2"]
+          "port_ids": ["m_foundry_port_4"]
         }
       ]
     },
@@ -4856,17 +4856,17 @@
         {
           "product_id": "p_treated_raw_copper",
           "quantity": 400,
-          "port_ids": ["m_foundry_port_3"]
+          "port_ids": ["m_foundry_port_2"]
         },
         {
           "product_id": "p_coal",
           "quantity": 1680,
-          "port_ids": ["m_foundry_port_4"]
+          "port_ids": ["m_foundry_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 3500,
-          "port_ids": ["m_foundry_port_1"]
+          "port_ids": ["m_foundry_port_3"]
         }
       ],
       "outputs": [
@@ -4874,7 +4874,7 @@
           "product_id": "p_copper_ingot",
           "quantity": 1200,
           "temperature": 18,
-          "port_ids": ["m_foundry_port_2"]
+          "port_ids": ["m_foundry_port_4"]
         }
       ]
     },
@@ -4890,17 +4890,17 @@
         {
           "product_id": "p_treated_raw_iron",
           "quantity": 400,
-          "port_ids": ["m_foundry_port_3"]
+          "port_ids": ["m_foundry_port_2"]
         },
         {
           "product_id": "p_coal",
           "quantity": 1680,
-          "port_ids": ["m_foundry_port_4"]
+          "port_ids": ["m_foundry_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 3500,
-          "port_ids": ["m_foundry_port_1"]
+          "port_ids": ["m_foundry_port_3"]
         }
       ],
       "outputs": [
@@ -4908,7 +4908,7 @@
           "product_id": "p_iron_ingot",
           "quantity": 1200,
           "temperature": 18,
-          "port_ids": ["m_foundry_port_2"]
+          "port_ids": ["m_foundry_port_4"]
         }
       ]
     },
@@ -4996,7 +4996,7 @@
         {
           "product_id": "p_liquid_copper",
           "quantity": 4,
-          "port_ids": ["m_ingot_molder_port_2"]
+          "port_ids": ["m_ingot_molder_port_1"]
         }
       ],
       "outputs": [
@@ -5004,7 +5004,7 @@
           "product_id": "p_copper_ingot",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_ingot_molder_port_3"]
+          "port_ids": ["m_ingot_molder_port_2"]
         }
       ]
     },
@@ -5020,7 +5020,7 @@
         {
           "product_id": "p_liquid_sulfur",
           "quantity": 4,
-          "port_ids": ["m_ingot_molder_port_2"]
+          "port_ids": ["m_ingot_molder_port_1"]
         }
       ],
       "outputs": [
@@ -5028,7 +5028,7 @@
           "product_id": "p_sulfur",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_ingot_molder_port_3"]
+          "port_ids": ["m_ingot_molder_port_2"]
         }
       ]
     },
@@ -5044,7 +5044,7 @@
         {
           "product_id": "p_liquid_iron",
           "quantity": 4,
-          "port_ids": ["m_ingot_molder_port_2"]
+          "port_ids": ["m_ingot_molder_port_1"]
         }
       ],
       "outputs": [
@@ -5052,7 +5052,7 @@
           "product_id": "p_iron_ingot",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_ingot_molder_port_3"]
+          "port_ids": ["m_ingot_molder_port_2"]
         }
       ]
     },
@@ -5068,7 +5068,7 @@
         {
           "product_id": "p_liquid_gold",
           "quantity": 4,
-          "port_ids": ["m_ingot_molder_port_2"]
+          "port_ids": ["m_ingot_molder_port_1"]
         }
       ],
       "outputs": [
@@ -5076,7 +5076,7 @@
           "product_id": "p_gold_ingot",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_ingot_molder_port_3"]
+          "port_ids": ["m_ingot_molder_port_2"]
         }
       ]
     },
@@ -5092,7 +5092,7 @@
         {
           "product_id": "p_molten_ferroaluminium_alloy",
           "quantity": 4,
-          "port_ids": ["m_ingot_molder_port_2"]
+          "port_ids": ["m_ingot_molder_port_1"]
         }
       ],
       "outputs": [
@@ -5100,7 +5100,7 @@
           "product_id": "p_ferroaluminium_alloy_ingot",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_ingot_molder_port_3"]
+          "port_ids": ["m_ingot_molder_port_2"]
         }
       ]
     },
@@ -5116,7 +5116,7 @@
         {
           "product_id": "p_molten_purple_gold",
           "quantity": 4,
-          "port_ids": ["m_ingot_molder_port_2"]
+          "port_ids": ["m_ingot_molder_port_1"]
         }
       ],
       "outputs": [
@@ -5124,7 +5124,7 @@
           "product_id": "p_purple_gold_ingot",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_ingot_molder_port_3"]
+          "port_ids": ["m_ingot_molder_port_2"]
         }
       ]
     },
@@ -5140,7 +5140,7 @@
         {
           "product_id": "p_liquid_aluminium",
           "quantity": 4,
-          "port_ids": ["m_ingot_molder_port_2"]
+          "port_ids": ["m_ingot_molder_port_1"]
         }
       ],
       "outputs": [
@@ -5148,7 +5148,7 @@
           "product_id": "p_aluminium_ingot",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_ingot_molder_port_3"]
+          "port_ids": ["m_ingot_molder_port_2"]
         }
       ]
     },
@@ -5164,7 +5164,7 @@
         {
           "product_id": "p_liquid_glass",
           "quantity": 4,
-          "port_ids": ["m_ingot_molder_port_2"]
+          "port_ids": ["m_ingot_molder_port_1"]
         }
       ],
       "outputs": [
@@ -5172,7 +5172,7 @@
           "product_id": "p_glass",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_ingot_molder_port_3"]
+          "port_ids": ["m_ingot_molder_port_2"]
         }
       ]
     },
@@ -5188,7 +5188,7 @@
         {
           "product_id": "p_liquid_lead",
           "quantity": 8,
-          "port_ids": ["m_ingot_molder_port_2"]
+          "port_ids": ["m_ingot_molder_port_1"]
         }
       ],
       "outputs": [
@@ -5196,7 +5196,7 @@
           "product_id": "p_lead_ingot",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_ingot_molder_port_3"]
+          "port_ids": ["m_ingot_molder_port_2"]
         }
       ]
     },
@@ -5212,7 +5212,7 @@
         {
           "product_id": "p_liquid_brass",
           "quantity": 8,
-          "port_ids": ["m_ingot_molder_port_2"]
+          "port_ids": ["m_ingot_molder_port_1"]
         }
       ],
       "outputs": [
@@ -5220,7 +5220,7 @@
           "product_id": "p_brass_ingot",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_ingot_molder_port_3"]
+          "port_ids": ["m_ingot_molder_port_2"]
         }
       ]
     },
@@ -5236,7 +5236,7 @@
         {
           "product_id": "p_plastic_pellets",
           "quantity": 20,
-          "port_ids": ["m_plastic_molding_machine_port_3"]
+          "port_ids": ["m_plastic_molding_machine_port_1"]
         }
       ],
       "outputs": [
@@ -5260,7 +5260,7 @@
         {
           "product_id": "p_plastic_pellets",
           "quantity": 20,
-          "port_ids": ["m_plastic_molding_machine_port_3"]
+          "port_ids": ["m_plastic_molding_machine_port_1"]
         }
       ],
       "outputs": [
@@ -5284,17 +5284,17 @@
         {
           "product_id": "p_mixed_uranium_oxides",
           "quantity": 10,
-          "port_ids": ["m_advanced_oxidation_plant_port_3"]
+          "port_ids": ["m_advanced_oxidation_plant_port_2"]
         },
         {
           "product_id": "p_oxygen",
           "quantity": 100,
-          "port_ids": ["m_advanced_oxidation_plant_port_1"]
+          "port_ids": ["m_advanced_oxidation_plant_port_4"]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 100,
-          "port_ids": ["m_advanced_oxidation_plant_port_2"]
+          "port_ids": ["m_advanced_oxidation_plant_port_1"]
         }
       ],
       "outputs": [
@@ -5302,7 +5302,7 @@
           "product_id": "p_yellowcake",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_advanced_oxidation_plant_port_8"]
+          "port_ids": ["m_advanced_oxidation_plant_port_7"]
         }
       ]
     },
@@ -5318,17 +5318,17 @@
         {
           "product_id": "p_mixed_uranium_oxides",
           "quantity": 10,
-          "port_ids": ["m_advanced_oxidation_plant_port_3"]
+          "port_ids": ["m_advanced_oxidation_plant_port_2"]
         },
         {
           "product_id": "p_ammonia",
           "quantity": 100,
-          "port_ids": ["m_advanced_oxidation_plant_port_1"]
+          "port_ids": ["m_advanced_oxidation_plant_port_4"]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 100,
-          "port_ids": ["m_advanced_oxidation_plant_port_2"]
+          "port_ids": ["m_advanced_oxidation_plant_port_1"]
         }
       ],
       "outputs": [
@@ -5336,7 +5336,7 @@
           "product_id": "p_yellowcake",
           "quantity": 8,
           "temperature": 18,
-          "port_ids": ["m_advanced_oxidation_plant_port_8"]
+          "port_ids": ["m_advanced_oxidation_plant_port_7"]
         }
       ]
     },
@@ -5352,17 +5352,17 @@
         {
           "product_id": "p_mixed_fissile_nitrates",
           "quantity": 1,
-          "port_ids": ["m_advanced_oxidation_plant_port_3"]
+          "port_ids": ["m_advanced_oxidation_plant_port_2"]
         },
         {
           "product_id": "p_limestone",
           "quantity": 10,
-          "port_ids": ["m_advanced_oxidation_plant_port_4"]
+          "port_ids": ["m_advanced_oxidation_plant_port_3"]
         },
         {
           "product_id": "p_oxygen",
           "quantity": 120,
-          "port_ids": ["m_advanced_oxidation_plant_port_2"]
+          "port_ids": ["m_advanced_oxidation_plant_port_4"]
         },
         {
           "product_id": "p_steam",
@@ -5375,13 +5375,13 @@
           "product_id": "p_mixed_fissile_oxides",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_advanced_oxidation_plant_port_8"]
+          "port_ids": ["m_advanced_oxidation_plant_port_7"]
         },
         {
           "product_id": "p_fission_byproducts",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_advanced_oxidation_plant_port_7"]
+          "port_ids": ["m_advanced_oxidation_plant_port_6"]
         },
         {
           "product_id": "p_residue",
@@ -5403,12 +5403,12 @@
         {
           "product_id": "p_mixed_fissile_nitrates",
           "quantity": 1,
-          "port_ids": ["m_advanced_oxidation_plant_port_3"]
+          "port_ids": ["m_advanced_oxidation_plant_port_2"]
         },
         {
           "product_id": "p_limestone",
           "quantity": 2,
-          "port_ids": ["m_advanced_oxidation_plant_port_4"]
+          "port_ids": ["m_advanced_oxidation_plant_port_3"]
         },
         {
           "product_id": "p_tributyl_phosphate",
@@ -5418,7 +5418,7 @@
         {
           "product_id": "p_steam",
           "quantity": 90,
-          "port_ids": ["m_advanced_oxidation_plant_port_2"]
+          "port_ids": ["m_advanced_oxidation_plant_port_4"]
         }
       ],
       "outputs": [
@@ -5426,13 +5426,13 @@
           "product_id": "p_mixed_fissile_oxides",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_advanced_oxidation_plant_port_8"]
+          "port_ids": ["m_advanced_oxidation_plant_port_7"]
         },
         {
           "product_id": "p_fission_byproducts",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_advanced_oxidation_plant_port_7"]
+          "port_ids": ["m_advanced_oxidation_plant_port_6"]
         },
         {
           "product_id": "p_residue",
@@ -5459,7 +5459,7 @@
         {
           "product_id": "p_oxygen",
           "quantity": 60,
-          "port_ids": ["m_advanced_oxidation_plant_port_2"]
+          "port_ids": ["m_advanced_oxidation_plant_port_4"]
         }
       ],
       "outputs": [
@@ -5467,7 +5467,7 @@
           "product_id": "p_ethanol",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_advanced_oxidation_plant_port_6"]
+          "port_ids": ["m_advanced_oxidation_plant_port_8"]
         },
         {
           "product_id": "p_hydrogen",
@@ -5494,7 +5494,7 @@
         {
           "product_id": "p_oxygen",
           "quantity": 30,
-          "port_ids": ["m_advanced_oxidation_plant_port_2"]
+          "port_ids": ["m_advanced_oxidation_plant_port_4"]
         }
       ],
       "outputs": [
@@ -5502,7 +5502,7 @@
           "product_id": "p_acetic_acid",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_advanced_oxidation_plant_port_6"]
+          "port_ids": ["m_advanced_oxidation_plant_port_8"]
         }
       ]
     },
@@ -5523,7 +5523,7 @@
         {
           "product_id": "p_oxygen",
           "quantity": 45,
-          "port_ids": ["m_advanced_oxidation_plant_port_2"]
+          "port_ids": ["m_advanced_oxidation_plant_port_4"]
         }
       ],
       "outputs": [
@@ -5531,7 +5531,7 @@
           "product_id": "p_meg",
           "quantity": 45,
           "temperature": 18,
-          "port_ids": ["m_advanced_oxidation_plant_port_6"]
+          "port_ids": ["m_advanced_oxidation_plant_port_8"]
         }
       ]
     },
@@ -5552,7 +5552,7 @@
         {
           "product_id": "p_oxygen",
           "quantity": 60,
-          "port_ids": ["m_advanced_oxidation_plant_port_2"]
+          "port_ids": ["m_advanced_oxidation_plant_port_4"]
         }
       ],
       "outputs": [
@@ -5560,7 +5560,7 @@
           "product_id": "p_liquid_sulfur",
           "quantity": 30,
           "temperature": 18,
-          "port_ids": ["m_advanced_oxidation_plant_port_6"]
+          "port_ids": ["m_advanced_oxidation_plant_port_8"]
         }
       ]
     },
@@ -5581,7 +5581,7 @@
         {
           "product_id": "p_oxygen",
           "quantity": 60,
-          "port_ids": ["m_advanced_oxidation_plant_port_2"]
+          "port_ids": ["m_advanced_oxidation_plant_port_4"]
         }
       ],
       "outputs": [
@@ -5589,7 +5589,7 @@
           "product_id": "p_sulfur_trioxide",
           "quantity": 40,
           "temperature": 18,
-          "port_ids": ["m_advanced_oxidation_plant_port_6"]
+          "port_ids": ["m_advanced_oxidation_plant_port_8"]
         }
       ]
     },
@@ -5606,8 +5606,8 @@
           "product_id": "p_fracking_oil",
           "quantity": 200,
           "port_ids": [
-            "m_atmospheric_distillation_plant_port_9",
-            "m_atmospheric_distillation_plant_port_8"
+            "m_atmospheric_distillation_plant_port_1",
+            "m_atmospheric_distillation_plant_port_2"
           ]
         }
       ],
@@ -5616,13 +5616,13 @@
           "product_id": "p_residue",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_7"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_3"]
         },
         {
           "product_id": "p_heavy_oil",
           "quantity": 40,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_6"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_4"]
         },
         {
           "product_id": "p_light_oil",
@@ -5634,25 +5634,25 @@
           "product_id": "p_naphtha",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_4"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_6"]
         },
         {
           "product_id": "p_gasoline",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_2"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_7"]
         },
         {
           "product_id": "p_water-free_gas",
           "quantity": 720,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_2"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_8"]
         },
         {
           "product_id": "p_crude_oil",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_1"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_9"]
         }
       ]
     },
@@ -5669,8 +5669,8 @@
           "product_id": "p_water",
           "quantity": 200,
           "port_ids": [
-            "m_atmospheric_distillation_plant_port_8",
-            "m_atmospheric_distillation_plant_port_9"
+            "m_atmospheric_distillation_plant_port_1",
+            "m_atmospheric_distillation_plant_port_2"
           ]
         }
       ],
@@ -5679,13 +5679,13 @@
           "product_id": "p_concentrated_salt_solution",
           "quantity": 64,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_7"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_3"]
         },
         {
           "product_id": "p_distilled_water",
           "quantity": 136,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_6"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_4"]
         }
       ]
     },
@@ -6035,7 +6035,7 @@
         {
           "product_id": "p_water",
           "quantity": 8,
-          "port_ids": ["m_electrolysis_plant_port_3"]
+          "port_ids": ["m_electrolysis_plant_port_1"]
         }
       ],
       "outputs": [
@@ -6051,7 +6051,7 @@
           "quantity": 60,
           "temperature": 18,
           "voidable": true,
-          "port_ids": ["m_electrolysis_plant_port_6"]
+          "port_ids": ["m_electrolysis_plant_port_4"]
         }
       ]
     },
@@ -6067,7 +6067,7 @@
         {
           "product_id": "p_concentrated_salt_solution",
           "quantity": 8,
-          "port_ids": ["m_electrolysis_plant_port_3"]
+          "port_ids": ["m_electrolysis_plant_port_1"]
         }
       ],
       "outputs": [
@@ -6083,7 +6083,7 @@
           "quantity": 6,
           "temperature": 18,
           "voidable": true,
-          "port_ids": ["m_electrolysis_plant_port_6"]
+          "port_ids": ["m_electrolysis_plant_port_4"]
         }
       ]
     },
@@ -6099,7 +6099,7 @@
         {
           "product_id": "p_zinc_sulfate",
           "quantity": 30,
-          "port_ids": ["m_electrolysis_plant_port_1"]
+          "port_ids": ["m_electrolysis_plant_port_3"]
         }
       ],
       "outputs": [
@@ -6115,7 +6115,7 @@
           "quantity": 20,
           "temperature": 18,
           "voidable": true,
-          "port_ids": ["m_electrolysis_plant_port_4"]
+          "port_ids": ["m_electrolysis_plant_port_6"]
         }
       ]
     },
@@ -6299,7 +6299,7 @@
         {
           "product_id": "p_ethanol",
           "quantity": 60,
-          "port_ids": ["m_oxidation_plant_port_3"]
+          "port_ids": ["m_oxidation_plant_port_2"]
         }
       ],
       "outputs": [
@@ -6307,7 +6307,7 @@
           "product_id": "p_acetic_acid",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_oxidation_plant_port_4"]
+          "port_ids": ["m_oxidation_plant_port_3"]
         }
       ]
     },
@@ -6323,7 +6323,7 @@
         {
           "product_id": "p_ethylene",
           "quantity": 24,
-          "port_ids": ["m_oxidation_plant_port_3"]
+          "port_ids": ["m_oxidation_plant_port_2"]
         }
       ],
       "outputs": [
@@ -6331,7 +6331,7 @@
           "product_id": "p_meg",
           "quantity": 18,
           "temperature": 18,
-          "port_ids": ["m_oxidation_plant_port_4"]
+          "port_ids": ["m_oxidation_plant_port_3"]
         }
       ]
     },
@@ -6347,7 +6347,7 @@
         {
           "product_id": "p_hydrogen_sulfide",
           "quantity": 20,
-          "port_ids": ["m_oxidation_plant_port_3"]
+          "port_ids": ["m_oxidation_plant_port_2"]
         }
       ],
       "outputs": [
@@ -6355,7 +6355,7 @@
           "product_id": "p_liquid_sulfur",
           "quantity": 30,
           "temperature": 18,
-          "port_ids": ["m_oxidation_plant_port_4"]
+          "port_ids": ["m_oxidation_plant_port_3"]
         }
       ]
     },
@@ -6371,7 +6371,7 @@
         {
           "product_id": "p_sulfur_dioxide",
           "quantity": 40,
-          "port_ids": ["m_oxidation_plant_port_3"]
+          "port_ids": ["m_oxidation_plant_port_2"]
         }
       ],
       "outputs": [
@@ -6379,7 +6379,7 @@
           "product_id": "p_sulfur_trioxide",
           "quantity": 40,
           "temperature": 18,
-          "port_ids": ["m_oxidation_plant_port_4"]
+          "port_ids": ["m_oxidation_plant_port_3"]
         }
       ]
     },
@@ -6395,12 +6395,12 @@
         {
           "product_id": "p_ethanol",
           "quantity": 60,
-          "port_ids": ["m_oxidation_plant_port_3"]
+          "port_ids": ["m_oxidation_plant_port_2"]
         },
         {
           "product_id": "p_oxygen",
           "quantity": 5,
-          "port_ids": ["m_oxidation_plant_port_2"]
+          "port_ids": ["m_oxidation_plant_port_1"]
         }
       ],
       "outputs": [
@@ -6408,7 +6408,7 @@
           "product_id": "p_acetic_acid",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_oxidation_plant_port_4"]
+          "port_ids": ["m_oxidation_plant_port_3"]
         }
       ]
     },
@@ -6424,12 +6424,12 @@
         {
           "product_id": "p_ethylene",
           "quantity": 24,
-          "port_ids": ["m_oxidation_plant_port_3"]
+          "port_ids": ["m_oxidation_plant_port_2"]
         },
         {
           "product_id": "p_oxygen",
           "quantity": 5,
-          "port_ids": ["m_oxidation_plant_port_2"]
+          "port_ids": ["m_oxidation_plant_port_1"]
         }
       ],
       "outputs": [
@@ -6437,7 +6437,7 @@
           "product_id": "p_meg",
           "quantity": 18,
           "temperature": 18,
-          "port_ids": ["m_oxidation_plant_port_4"]
+          "port_ids": ["m_oxidation_plant_port_3"]
         }
       ]
     },
@@ -6453,12 +6453,12 @@
         {
           "product_id": "p_hydrogen_sulfide",
           "quantity": 20,
-          "port_ids": ["m_oxidation_plant_port_3"]
+          "port_ids": ["m_oxidation_plant_port_2"]
         },
         {
           "product_id": "p_oxygen",
           "quantity": 5,
-          "port_ids": ["m_oxidation_plant_port_2"]
+          "port_ids": ["m_oxidation_plant_port_1"]
         }
       ],
       "outputs": [
@@ -6466,7 +6466,7 @@
           "product_id": "p_liquid_sulfur",
           "quantity": 30,
           "temperature": 18,
-          "port_ids": ["m_oxidation_plant_port_4"]
+          "port_ids": ["m_oxidation_plant_port_3"]
         }
       ]
     },
@@ -6482,12 +6482,12 @@
         {
           "product_id": "p_sulfur_dioxide",
           "quantity": 40,
-          "port_ids": ["m_oxidation_plant_port_3"]
+          "port_ids": ["m_oxidation_plant_port_2"]
         },
         {
           "product_id": "p_oxygen",
           "quantity": 5,
-          "port_ids": ["m_oxidation_plant_port_2"]
+          "port_ids": ["m_oxidation_plant_port_1"]
         }
       ],
       "outputs": [
@@ -6495,7 +6495,7 @@
           "product_id": "p_sulfur_trioxide",
           "quantity": 40,
           "temperature": 18,
-          "port_ids": ["m_oxidation_plant_port_4"]
+          "port_ids": ["m_oxidation_plant_port_3"]
         }
       ]
     },
@@ -6511,7 +6511,7 @@
         {
           "product_id": "p_coal",
           "quantity": 4,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6519,7 +6519,7 @@
           "product_id": "p_black_dye",
           "quantity": 3,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6535,12 +6535,12 @@
         {
           "product_id": "p_oak_log",
           "quantity": 4,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 10,
-          "port_ids": ["m_grinder_port_1"]
+          "port_ids": ["m_grinder_port_2"]
         }
       ],
       "outputs": [
@@ -6548,7 +6548,7 @@
           "product_id": "p_paper",
           "quantity": 3,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6564,7 +6564,7 @@
         {
           "product_id": "p_raw_iron",
           "quantity": 3.2,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6572,7 +6572,7 @@
           "product_id": "p_iron_powder",
           "quantity": 1.9,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6588,7 +6588,7 @@
         {
           "product_id": "p_iron_ingot",
           "quantity": 6,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6596,7 +6596,7 @@
           "product_id": "p_iron_powder",
           "quantity": 0.5,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6612,7 +6612,7 @@
         {
           "product_id": "p_raw_copper",
           "quantity": 5.33,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6620,7 +6620,7 @@
           "product_id": "p_copper_powder",
           "quantity": 2.66,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6636,7 +6636,7 @@
         {
           "product_id": "p_copper_ingot",
           "quantity": 6,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6644,7 +6644,7 @@
           "product_id": "p_copper_powder",
           "quantity": 0.5,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6660,7 +6660,7 @@
         {
           "product_id": "p_gravel",
           "quantity": 8,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6668,7 +6668,7 @@
           "product_id": "p_sand",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6684,7 +6684,7 @@
         {
           "product_id": "p_bauxite_residue",
           "quantity": 8,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6692,7 +6692,7 @@
           "product_id": "p_crushed_bauxite",
           "quantity": 6,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6708,7 +6708,7 @@
         {
           "product_id": "p_alumina",
           "quantity": 4,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6716,7 +6716,7 @@
           "product_id": "p_alumina_dust",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6732,12 +6732,12 @@
         {
           "product_id": "p_microchip_scrap",
           "quantity": 5,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 0.5,
-          "port_ids": ["m_grinder_port_1"]
+          "port_ids": ["m_grinder_port_2"]
         }
       ],
       "outputs": [
@@ -6745,7 +6745,7 @@
           "product_id": "p_gold_ingot",
           "quantity": 0.5,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6761,7 +6761,7 @@
         {
           "product_id": "p_soil",
           "quantity": 12,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6769,7 +6769,7 @@
           "product_id": "p_gravel",
           "quantity": 12,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6785,7 +6785,7 @@
         {
           "product_id": "p_rock",
           "quantity": 12,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6793,7 +6793,7 @@
           "product_id": "p_gravel",
           "quantity": 12,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6809,12 +6809,12 @@
         {
           "product_id": "p_shallow_earth_fragment",
           "quantity": 6,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         },
         {
           "product_id": "p_filtered_water",
           "quantity": 4,
-          "port_ids": ["m_grinder_port_1"]
+          "port_ids": ["m_grinder_port_2"]
         }
       ],
       "outputs": [
@@ -6822,7 +6822,7 @@
           "product_id": "p_raw_iron",
           "quantity": 6,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6838,7 +6838,7 @@
         {
           "product_id": "p_shallow_earth_fragment",
           "quantity": 6,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6846,7 +6846,7 @@
           "product_id": "p_rock",
           "quantity": 6,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6862,12 +6862,12 @@
         {
           "product_id": "p_medium_earth_fragment",
           "quantity": 3,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 2,
-          "port_ids": ["m_grinder_port_1"]
+          "port_ids": ["m_grinder_port_2"]
         }
       ],
       "outputs": [
@@ -6875,7 +6875,7 @@
           "product_id": "p_shallow_earth_fragment",
           "quantity": 6,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6891,7 +6891,7 @@
         {
           "product_id": "p_deep_earth_fragment",
           "quantity": 3,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6899,7 +6899,7 @@
           "product_id": "p_treated_rock",
           "quantity": 6,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6915,7 +6915,7 @@
         {
           "product_id": "p_treated_rock",
           "quantity": 6,
-          "port_ids": ["m_grinder_port_2"]
+          "port_ids": ["m_grinder_port_1"]
         }
       ],
       "outputs": [
@@ -6923,7 +6923,7 @@
           "product_id": "p_rich_soil",
           "quantity": 6,
           "temperature": 18,
-          "port_ids": ["m_grinder_port_4"]
+          "port_ids": ["m_grinder_port_3"]
         }
       ]
     },
@@ -6944,7 +6944,7 @@
         {
           "product_id": "p_distilled_water",
           "quantity": 60,
-          "port_ids": ["m_grinder_mk2_port_4"]
+          "port_ids": ["m_grinder_mk2_port_2"]
         }
       ],
       "outputs": [
@@ -6952,7 +6952,7 @@
           "product_id": "p_impure_boron",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -6976,7 +6976,7 @@
           "product_id": "p_iron_powder",
           "quantity": 25.6,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -7000,7 +7000,7 @@
           "product_id": "p_copper_powder",
           "quantity": 26.6,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -7024,7 +7024,7 @@
           "product_id": "p_sand",
           "quantity": 100,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -7048,7 +7048,7 @@
           "product_id": "p_crushed_bauxite",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -7072,7 +7072,7 @@
           "product_id": "p_alumina_dust",
           "quantity": 40,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -7096,7 +7096,7 @@
           "product_id": "p_gravel",
           "quantity": 120,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -7120,7 +7120,7 @@
           "product_id": "p_gravel",
           "quantity": 120,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -7141,7 +7141,7 @@
         {
           "product_id": "p_filtered_water",
           "quantity": 40,
-          "port_ids": ["m_grinder_mk2_port_4"]
+          "port_ids": ["m_grinder_mk2_port_2"]
         }
       ],
       "outputs": [
@@ -7149,7 +7149,7 @@
           "product_id": "p_raw_iron",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -7173,7 +7173,7 @@
           "product_id": "p_rock",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -7194,7 +7194,7 @@
         {
           "product_id": "p_machine_oil",
           "quantity": 20,
-          "port_ids": ["m_grinder_mk2_port_4"]
+          "port_ids": ["m_grinder_mk2_port_2"]
         }
       ],
       "outputs": [
@@ -7202,7 +7202,7 @@
           "product_id": "p_shallow_earth_fragment",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -7226,7 +7226,7 @@
           "product_id": "p_treated_rock",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -7250,7 +7250,7 @@
           "product_id": "p_rich_soil",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_grinder_mk2_port_2"]
+          "port_ids": ["m_grinder_mk2_port_3"]
         }
       ]
     },
@@ -7266,7 +7266,7 @@
         {
           "product_id": "p_copper_plate",
           "quantity": 2,
-          "port_ids": ["m_industrial_roller_port_2"]
+          "port_ids": ["m_industrial_roller_port_1"]
         }
       ],
       "outputs": [
@@ -7274,7 +7274,7 @@
           "product_id": "p_copper_wire",
           "quantity": 12,
           "temperature": 18,
-          "port_ids": ["m_industrial_roller_port_1"]
+          "port_ids": ["m_industrial_roller_port_2"]
         }
       ]
     },
@@ -7290,7 +7290,7 @@
         {
           "product_id": "p_iron_plate",
           "quantity": 2,
-          "port_ids": ["m_industrial_roller_port_2"]
+          "port_ids": ["m_industrial_roller_port_1"]
         }
       ],
       "outputs": [
@@ -7298,7 +7298,7 @@
           "product_id": "p_iron_coil",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_industrial_roller_port_1"]
+          "port_ids": ["m_industrial_roller_port_2"]
         }
       ]
     },
@@ -7314,7 +7314,7 @@
         {
           "product_id": "p_steel_ingot",
           "quantity": 2,
-          "port_ids": ["m_industrial_roller_port_2"]
+          "port_ids": ["m_industrial_roller_port_1"]
         }
       ],
       "outputs": [
@@ -7322,7 +7322,7 @@
           "product_id": "p_steel_rod",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_industrial_roller_port_1"]
+          "port_ids": ["m_industrial_roller_port_2"]
         }
       ]
     },
@@ -7338,7 +7338,7 @@
         {
           "product_id": "p_steel_plate",
           "quantity": 2,
-          "port_ids": ["m_industrial_roller_port_2"]
+          "port_ids": ["m_industrial_roller_port_1"]
         }
       ],
       "outputs": [
@@ -7346,7 +7346,7 @@
           "product_id": "p_gear",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_industrial_roller_port_1"]
+          "port_ids": ["m_industrial_roller_port_2"]
         }
       ]
     },
@@ -7362,7 +7362,7 @@
         {
           "product_id": "p_iron_ingot",
           "quantity": 2,
-          "port_ids": ["m_industrial_roller_port_2"]
+          "port_ids": ["m_industrial_roller_port_1"]
         }
       ],
       "outputs": [
@@ -7370,7 +7370,7 @@
           "product_id": "p_nails",
           "quantity": 16,
           "temperature": 18,
-          "port_ids": ["m_industrial_roller_port_1"]
+          "port_ids": ["m_industrial_roller_port_2"]
         }
       ]
     },
@@ -7386,7 +7386,7 @@
         {
           "product_id": "p_ferroaluminium_alloy_ingot",
           "quantity": 2,
-          "port_ids": ["m_industrial_roller_port_2"]
+          "port_ids": ["m_industrial_roller_port_1"]
         }
       ],
       "outputs": [
@@ -7394,7 +7394,7 @@
           "product_id": "p_ferroaluminium_magnet",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_industrial_roller_port_1"]
+          "port_ids": ["m_industrial_roller_port_2"]
         }
       ]
     },
@@ -7410,7 +7410,7 @@
         {
           "product_id": "p_gold_ingot",
           "quantity": 2,
-          "port_ids": ["m_industrial_roller_port_2"]
+          "port_ids": ["m_industrial_roller_port_1"]
         }
       ],
       "outputs": [
@@ -7418,7 +7418,7 @@
           "product_id": "p_gold_wire",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_industrial_roller_port_1"]
+          "port_ids": ["m_industrial_roller_port_2"]
         }
       ]
     },
@@ -7434,7 +7434,7 @@
         {
           "product_id": "p_zirconium_dioxide",
           "quantity": 10,
-          "port_ids": ["m_industrial_roller_port_2"]
+          "port_ids": ["m_industrial_roller_port_1"]
         }
       ],
       "outputs": [
@@ -7442,7 +7442,7 @@
           "product_id": "p_zirconium_rod",
           "quantity": 0.1,
           "temperature": 18,
-          "port_ids": ["m_industrial_roller_port_1"]
+          "port_ids": ["m_industrial_roller_port_2"]
         }
       ]
     },
@@ -7458,12 +7458,12 @@
         {
           "product_id": "p_oak_log",
           "quantity": 8,
-          "port_ids": ["m_industrial_sawmill_port_2"]
+          "port_ids": ["m_industrial_sawmill_port_1"]
         },
         {
           "product_id": "p_steam",
           "quantity": 300,
-          "port_ids": ["m_industrial_sawmill_port_3"]
+          "port_ids": ["m_industrial_sawmill_port_2"]
         }
       ],
       "outputs": [
@@ -7471,7 +7471,7 @@
           "product_id": "p_cut_oak_log",
           "quantity": 16,
           "temperature": 18,
-          "port_ids": ["m_industrial_sawmill_port_1"]
+          "port_ids": ["m_industrial_sawmill_port_3"]
         }
       ]
     },
@@ -7487,12 +7487,12 @@
         {
           "product_id": "p_cut_oak_log",
           "quantity": 8,
-          "port_ids": ["m_industrial_sawmill_port_2"]
+          "port_ids": ["m_industrial_sawmill_port_1"]
         },
         {
           "product_id": "p_steam",
           "quantity": 300,
-          "port_ids": ["m_industrial_sawmill_port_3"]
+          "port_ids": ["m_industrial_sawmill_port_2"]
         }
       ],
       "outputs": [
@@ -7500,7 +7500,7 @@
           "product_id": "p_chunk_plank",
           "quantity": 8,
           "temperature": 18,
-          "port_ids": ["m_industrial_sawmill_port_1"]
+          "port_ids": ["m_industrial_sawmill_port_3"]
         }
       ]
     },
@@ -7516,12 +7516,12 @@
         {
           "product_id": "p_chunk_plank",
           "quantity": 8,
-          "port_ids": ["m_industrial_sawmill_port_2"]
+          "port_ids": ["m_industrial_sawmill_port_1"]
         },
         {
           "product_id": "p_steam",
           "quantity": 300,
-          "port_ids": ["m_industrial_sawmill_port_3"]
+          "port_ids": ["m_industrial_sawmill_port_2"]
         }
       ],
       "outputs": [
@@ -7529,7 +7529,7 @@
           "product_id": "p_planks",
           "quantity": 24,
           "temperature": 18,
-          "port_ids": ["m_industrial_sawmill_port_1"]
+          "port_ids": ["m_industrial_sawmill_port_3"]
         }
       ]
     },
@@ -7545,12 +7545,12 @@
         {
           "product_id": "p_iron_ingot",
           "quantity": 3,
-          "port_ids": ["m_industrial_sawmill_port_2"]
+          "port_ids": ["m_industrial_sawmill_port_1"]
         },
         {
           "product_id": "p_steam",
           "quantity": 300,
-          "port_ids": ["m_industrial_sawmill_port_3"]
+          "port_ids": ["m_industrial_sawmill_port_2"]
         }
       ],
       "outputs": [
@@ -7558,7 +7558,7 @@
           "product_id": "p_iron_plate",
           "quantity": 12,
           "temperature": 18,
-          "port_ids": ["m_industrial_sawmill_port_1"]
+          "port_ids": ["m_industrial_sawmill_port_3"]
         }
       ]
     },
@@ -7574,7 +7574,7 @@
         {
           "product_id": "p_copper_ingot",
           "quantity": 700,
-          "port_ids": ["m_lathe_port_2"]
+          "port_ids": ["m_lathe_port_1"]
         }
       ],
       "outputs": [
@@ -7582,7 +7582,7 @@
           "product_id": "p_copper_drill_head",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_lathe_port_1"]
+          "port_ids": ["m_lathe_port_2"]
         }
       ]
     },
@@ -7598,7 +7598,7 @@
         {
           "product_id": "p_iron_ingot",
           "quantity": 2100,
-          "port_ids": ["m_lathe_port_2"]
+          "port_ids": ["m_lathe_port_1"]
         }
       ],
       "outputs": [
@@ -7606,7 +7606,7 @@
           "product_id": "p_iron_drill_head",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_lathe_port_1"]
+          "port_ids": ["m_lathe_port_2"]
         }
       ]
     },
@@ -7622,7 +7622,7 @@
         {
           "product_id": "p_steel_ingot",
           "quantity": 3500,
-          "port_ids": ["m_lathe_port_2"]
+          "port_ids": ["m_lathe_port_1"]
         }
       ],
       "outputs": [
@@ -7630,7 +7630,7 @@
           "product_id": "p_steel_drill_head",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_lathe_port_1"]
+          "port_ids": ["m_lathe_port_2"]
         }
       ]
     },
@@ -7646,7 +7646,7 @@
         {
           "product_id": "p_tungsten_carbide_plate",
           "quantity": 1275,
-          "port_ids": ["m_lathe_port_2"]
+          "port_ids": ["m_lathe_port_1"]
         }
       ],
       "outputs": [
@@ -7654,7 +7654,7 @@
           "product_id": "p_tungsten_carbide_drill_head",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_lathe_port_1"]
+          "port_ids": ["m_lathe_port_2"]
         }
       ]
     },
@@ -7670,7 +7670,7 @@
         {
           "product_id": "p_steel_coil",
           "quantity": 60,
-          "port_ids": ["m_lathe_port_2"]
+          "port_ids": ["m_lathe_port_1"]
         }
       ],
       "outputs": [
@@ -7678,7 +7678,7 @@
           "product_id": "p_steel_rod",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_lathe_port_1"]
+          "port_ids": ["m_lathe_port_2"]
         }
       ]
     },
@@ -7694,7 +7694,7 @@
         {
           "product_id": "p_copper_ingot",
           "quantity": 1,
-          "port_ids": ["m_press_port_2"]
+          "port_ids": ["m_press_port_1"]
         }
       ],
       "outputs": [
@@ -7702,7 +7702,7 @@
           "product_id": "p_copper_plate",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_press_port_3"]
+          "port_ids": ["m_press_port_2"]
         }
       ]
     },
@@ -7718,7 +7718,7 @@
         {
           "product_id": "p_iron_ingot",
           "quantity": 1,
-          "port_ids": ["m_press_port_2"]
+          "port_ids": ["m_press_port_1"]
         }
       ],
       "outputs": [
@@ -7726,7 +7726,7 @@
           "product_id": "p_iron_plate",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_press_port_3"]
+          "port_ids": ["m_press_port_2"]
         }
       ]
     },
@@ -7742,7 +7742,7 @@
         {
           "product_id": "p_steel_ingot",
           "quantity": 1,
-          "port_ids": ["m_press_port_2"]
+          "port_ids": ["m_press_port_1"]
         }
       ],
       "outputs": [
@@ -7750,7 +7750,7 @@
           "product_id": "p_steel_plate",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_press_port_3"]
+          "port_ids": ["m_press_port_2"]
         }
       ]
     },
@@ -7766,7 +7766,7 @@
         {
           "product_id": "p_planks",
           "quantity": 1,
-          "port_ids": ["m_press_port_2"]
+          "port_ids": ["m_press_port_1"]
         }
       ],
       "outputs": [
@@ -7774,7 +7774,7 @@
           "product_id": "p_plank^2",
           "quantity": 0.25,
           "temperature": 18,
-          "port_ids": ["m_press_port_3"]
+          "port_ids": ["m_press_port_2"]
         }
       ]
     },
@@ -7790,7 +7790,7 @@
         {
           "product_id": "p_iron_plate",
           "quantity": 1,
-          "port_ids": ["m_press_port_2"]
+          "port_ids": ["m_press_port_1"]
         }
       ],
       "outputs": [
@@ -7798,7 +7798,7 @@
           "product_id": "p_iron_plate^2",
           "quantity": 0.25,
           "temperature": 18,
-          "port_ids": ["m_press_port_3"]
+          "port_ids": ["m_press_port_2"]
         }
       ]
     },
@@ -7814,7 +7814,7 @@
         {
           "product_id": "p_iron_ingot",
           "quantity": 20,
-          "port_ids": ["m_press_mk2_port_2"]
+          "port_ids": ["m_press_mk2_port_1"]
         }
       ],
       "outputs": [
@@ -7822,7 +7822,7 @@
           "product_id": "p_iron_plate",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_press_mk2_port_3"]
+          "port_ids": ["m_press_mk2_port_2"]
         }
       ]
     },
@@ -7838,7 +7838,7 @@
         {
           "product_id": "p_steel_ingot",
           "quantity": 20,
-          "port_ids": ["m_press_mk2_port_2"]
+          "port_ids": ["m_press_mk2_port_1"]
         }
       ],
       "outputs": [
@@ -7846,7 +7846,7 @@
           "product_id": "p_steel_plate",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_press_mk2_port_3"]
+          "port_ids": ["m_press_mk2_port_2"]
         }
       ]
     },
@@ -7862,7 +7862,7 @@
         {
           "product_id": "p_copper_ingot",
           "quantity": 20,
-          "port_ids": ["m_press_mk2_port_2"]
+          "port_ids": ["m_press_mk2_port_1"]
         }
       ],
       "outputs": [
@@ -7870,7 +7870,7 @@
           "product_id": "p_copper_plate",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_press_mk2_port_3"]
+          "port_ids": ["m_press_mk2_port_2"]
         }
       ]
     },
@@ -7886,7 +7886,7 @@
         {
           "product_id": "p_powdered_tungsten_carbide",
           "quantity": 3,
-          "port_ids": ["m_press_mk2_port_2"]
+          "port_ids": ["m_press_mk2_port_1"]
         }
       ],
       "outputs": [
@@ -7894,7 +7894,7 @@
           "product_id": "p_tungsten_carbide_plate",
           "quantity": 1.5,
           "temperature": 18,
-          "port_ids": ["m_press_mk2_port_3"]
+          "port_ids": ["m_press_mk2_port_2"]
         }
       ]
     },
@@ -7910,7 +7910,7 @@
         {
           "product_id": "p_steel_plate",
           "quantity": 20,
-          "port_ids": ["m_press_mk2_port_2"]
+          "port_ids": ["m_press_mk2_port_1"]
         }
       ],
       "outputs": [
@@ -7918,7 +7918,7 @@
           "product_id": "p_gear",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_press_mk2_port_3"]
+          "port_ids": ["m_press_mk2_port_2"]
         }
       ]
     },
@@ -7934,7 +7934,7 @@
         {
           "product_id": "p_iron_plate",
           "quantity": 6,
-          "port_ids": ["m_press_mk2_port_2"]
+          "port_ids": ["m_press_mk2_port_1"]
         }
       ],
       "outputs": [
@@ -7942,7 +7942,7 @@
           "product_id": "p_iron_plate^2",
           "quantity": 3,
           "temperature": 18,
-          "port_ids": ["m_press_mk2_port_3"]
+          "port_ids": ["m_press_mk2_port_2"]
         }
       ]
     },
@@ -7958,17 +7958,17 @@
         {
           "product_id": "p_gravel",
           "quantity": 20,
-          "port_ids": ["m_raw_mill_port_5"]
+          "port_ids": ["m_raw_mill_port_1"]
         },
         {
           "product_id": "p_clay",
           "quantity": 20,
-          "port_ids": ["m_raw_mill_port_6"]
+          "port_ids": ["m_raw_mill_port_2"]
         },
         {
           "product_id": "p_limestone",
           "quantity": 20,
-          "port_ids": ["m_raw_mill_port_4"]
+          "port_ids": ["m_raw_mill_port_3"]
         }
       ],
       "outputs": [
@@ -7977,14 +7977,14 @@
           "quantity": 20,
           "temperature": 18,
           "voidable": true,
-          "port_ids": ["m_raw_mill_port_2"]
+          "port_ids": ["m_raw_mill_port_4"]
         },
         {
           "product_id": "p_aggregate",
           "quantity": 20,
           "temperature": 18,
           "voidable": true,
-          "port_ids": ["m_raw_mill_port_3"]
+          "port_ids": ["m_raw_mill_port_5"]
         }
       ]
     },
@@ -8000,12 +8000,12 @@
         {
           "product_id": "p_clay",
           "quantity": 30,
-          "port_ids": ["m_raw_mill_port_6"]
+          "port_ids": ["m_raw_mill_port_2"]
         },
         {
           "product_id": "p_limestone",
           "quantity": 30,
-          "port_ids": ["m_raw_mill_port_4"]
+          "port_ids": ["m_raw_mill_port_3"]
         }
       ],
       "outputs": [
@@ -8014,7 +8014,7 @@
           "quantity": 20,
           "temperature": 18,
           "voidable": true,
-          "port_ids": ["m_raw_mill_port_2"]
+          "port_ids": ["m_raw_mill_port_4"]
         }
       ]
     },
@@ -8030,7 +8030,7 @@
         {
           "product_id": "p_gravel",
           "quantity": 30,
-          "port_ids": ["m_raw_mill_port_5"]
+          "port_ids": ["m_raw_mill_port_1"]
         }
       ],
       "outputs": [
@@ -8039,7 +8039,7 @@
           "quantity": 20,
           "temperature": 18,
           "voidable": true,
-          "port_ids": ["m_raw_mill_port_3"]
+          "port_ids": ["m_raw_mill_port_5"]
         }
       ]
     },
@@ -8055,7 +8055,7 @@
         {
           "product_id": "p_copper_plate",
           "quantity": 2,
-          "port_ids": ["m_roller_port_2"]
+          "port_ids": ["m_roller_port_1"]
         }
       ],
       "outputs": [
@@ -8063,7 +8063,7 @@
           "product_id": "p_copper_wire",
           "quantity": 12,
           "temperature": 18,
-          "port_ids": ["m_roller_port_3"]
+          "port_ids": ["m_roller_port_2"]
         }
       ]
     },
@@ -8079,7 +8079,7 @@
         {
           "product_id": "p_iron_plate",
           "quantity": 2,
-          "port_ids": ["m_roller_port_2"]
+          "port_ids": ["m_roller_port_1"]
         }
       ],
       "outputs": [
@@ -8087,7 +8087,7 @@
           "product_id": "p_iron_coil",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_roller_port_3"]
+          "port_ids": ["m_roller_port_2"]
         }
       ]
     },
@@ -8103,7 +8103,7 @@
         {
           "product_id": "p_steel_ingot",
           "quantity": 2,
-          "port_ids": ["m_roller_port_2"]
+          "port_ids": ["m_roller_port_1"]
         }
       ],
       "outputs": [
@@ -8111,7 +8111,7 @@
           "product_id": "p_steel_rod",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_roller_port_3"]
+          "port_ids": ["m_roller_port_2"]
         }
       ]
     },
@@ -8127,7 +8127,7 @@
         {
           "product_id": "p_steel_plate",
           "quantity": 2,
-          "port_ids": ["m_roller_port_2"]
+          "port_ids": ["m_roller_port_1"]
         }
       ],
       "outputs": [
@@ -8135,7 +8135,7 @@
           "product_id": "p_gear",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_roller_port_3"]
+          "port_ids": ["m_roller_port_2"]
         }
       ]
     },
@@ -8151,7 +8151,7 @@
         {
           "product_id": "p_iron_ingot",
           "quantity": 2,
-          "port_ids": ["m_roller_port_2"]
+          "port_ids": ["m_roller_port_1"]
         }
       ],
       "outputs": [
@@ -8159,7 +8159,7 @@
           "product_id": "p_nails",
           "quantity": 16,
           "temperature": 18,
-          "port_ids": ["m_roller_port_3"]
+          "port_ids": ["m_roller_port_2"]
         }
       ]
     },
@@ -8175,7 +8175,7 @@
         {
           "product_id": "p_gold_ingot",
           "quantity": 2,
-          "port_ids": ["m_roller_port_2"]
+          "port_ids": ["m_roller_port_1"]
         }
       ],
       "outputs": [
@@ -8183,7 +8183,7 @@
           "product_id": "p_gold_wire",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_roller_port_3"]
+          "port_ids": ["m_roller_port_2"]
         }
       ]
     },
@@ -8199,7 +8199,7 @@
         {
           "product_id": "p_copper_plate",
           "quantity": 20,
-          "port_ids": ["m_roller_mk2_port_3"]
+          "port_ids": ["m_roller_mk2_port_1"]
         }
       ],
       "outputs": [
@@ -8223,7 +8223,7 @@
         {
           "product_id": "p_iron_plate",
           "quantity": 20,
-          "port_ids": ["m_roller_mk2_port_3"]
+          "port_ids": ["m_roller_mk2_port_1"]
         }
       ],
       "outputs": [
@@ -8247,7 +8247,7 @@
         {
           "product_id": "p_steel_ingot",
           "quantity": 20,
-          "port_ids": ["m_roller_mk2_port_3"]
+          "port_ids": ["m_roller_mk2_port_1"]
         }
       ],
       "outputs": [
@@ -8271,7 +8271,7 @@
         {
           "product_id": "p_gold_ingot",
           "quantity": 4,
-          "port_ids": ["m_roller_mk2_port_3"]
+          "port_ids": ["m_roller_mk2_port_1"]
         }
       ],
       "outputs": [
@@ -8295,7 +8295,7 @@
         {
           "product_id": "p_oak_log",
           "quantity": 1,
-          "port_ids": ["m_sawmill_port_2"]
+          "port_ids": ["m_sawmill_port_1"]
         }
       ],
       "outputs": [
@@ -8303,7 +8303,7 @@
           "product_id": "p_cut_oak_log",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_sawmill_port_3"]
+          "port_ids": ["m_sawmill_port_2"]
         }
       ]
     },
@@ -8319,7 +8319,7 @@
         {
           "product_id": "p_cut_oak_log",
           "quantity": 1,
-          "port_ids": ["m_sawmill_port_2"]
+          "port_ids": ["m_sawmill_port_1"]
         }
       ],
       "outputs": [
@@ -8327,7 +8327,7 @@
           "product_id": "p_chunk_plank",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_sawmill_port_3"]
+          "port_ids": ["m_sawmill_port_2"]
         }
       ]
     },
@@ -8343,7 +8343,7 @@
         {
           "product_id": "p_chunk_plank",
           "quantity": 1,
-          "port_ids": ["m_sawmill_port_2"]
+          "port_ids": ["m_sawmill_port_1"]
         }
       ],
       "outputs": [
@@ -8351,7 +8351,7 @@
           "product_id": "p_planks",
           "quantity": 3,
           "temperature": 18,
-          "port_ids": ["m_sawmill_port_3"]
+          "port_ids": ["m_sawmill_port_2"]
         }
       ]
     },
@@ -8367,7 +8367,7 @@
         {
           "product_id": "p_iron_ingot",
           "quantity": 1,
-          "port_ids": ["m_sawmill_port_2"]
+          "port_ids": ["m_sawmill_port_1"]
         }
       ],
       "outputs": [
@@ -8375,7 +8375,7 @@
           "product_id": "p_iron_plate",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_sawmill_port_3"]
+          "port_ids": ["m_sawmill_port_2"]
         }
       ]
     },
@@ -8391,7 +8391,7 @@
         {
           "product_id": "p_water",
           "quantity": 80,
-          "port_ids": ["m_trommel_port_4"]
+          "port_ids": ["m_trommel_port_1"]
         },
         {
           "product_id": "p_soil",
@@ -8404,7 +8404,7 @@
           "product_id": "p_rich_soil",
           "quantity": 16,
           "temperature": 18,
-          "port_ids": ["m_trommel_port_7"]
+          "port_ids": ["m_trommel_port_6"]
         },
         {
           "product_id": "p_bauxite_residue",
@@ -8416,13 +8416,13 @@
           "product_id": "p_gravel",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_trommel_port_5"]
+          "port_ids": ["m_trommel_port_4"]
         },
         {
           "product_id": "p_sand",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_trommel_port_6"]
+          "port_ids": ["m_trommel_port_5"]
         }
       ]
     },
@@ -8438,7 +8438,7 @@
         {
           "product_id": "p_water",
           "quantity": 28,
-          "port_ids": ["m_trommel_port_4"]
+          "port_ids": ["m_trommel_port_1"]
         },
         {
           "product_id": "p_medium_earth_fragment",
@@ -8451,7 +8451,7 @@
           "product_id": "p_shallow_earth_fragment",
           "quantity": 14,
           "temperature": 18,
-          "port_ids": ["m_trommel_port_7"]
+          "port_ids": ["m_trommel_port_6"]
         },
         {
           "product_id": "p_raw_iron",
@@ -8463,13 +8463,13 @@
           "product_id": "p_table_salt",
           "quantity": 7,
           "temperature": 18,
-          "port_ids": ["m_trommel_port_5"]
+          "port_ids": ["m_trommel_port_4"]
         },
         {
           "product_id": "p_rock",
           "quantity": 7,
           "temperature": 18,
-          "port_ids": ["m_trommel_port_6"]
+          "port_ids": ["m_trommel_port_5"]
         }
       ]
     },
@@ -8485,7 +8485,7 @@
         {
           "product_id": "p_hydrochloric_acid",
           "quantity": 5.6,
-          "port_ids": ["m_trommel_port_4"]
+          "port_ids": ["m_trommel_port_1"]
         },
         {
           "product_id": "p_deep_earth_fragment",
@@ -8504,7 +8504,7 @@
           "product_id": "p_bauxite_residue",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_trommel_port_6"]
+          "port_ids": ["m_trommel_port_5"]
         }
       ]
     },
@@ -8520,7 +8520,7 @@
         {
           "product_id": "p_filtered_water",
           "quantity": 21,
-          "port_ids": ["m_trommel_port_4"]
+          "port_ids": ["m_trommel_port_1"]
         },
         {
           "product_id": "p_deep_earth_fragment",
@@ -8539,7 +8539,7 @@
           "product_id": "p_powdered_tungsten",
           "quantity": 9.3,
           "temperature": 18,
-          "port_ids": ["m_trommel_port_5"]
+          "port_ids": ["m_trommel_port_4"]
         }
       ]
     },
@@ -8555,7 +8555,7 @@
         {
           "product_id": "p_water",
           "quantity": 28,
-          "port_ids": ["m_trommel_port_4"]
+          "port_ids": ["m_trommel_port_1"]
         },
         {
           "product_id": "p_treated_rock",
@@ -8568,7 +8568,7 @@
           "product_id": "p_10_karat_gold",
           "quantity": 7,
           "temperature": 18,
-          "port_ids": ["m_trommel_port_7"]
+          "port_ids": ["m_trommel_port_6"]
         },
         {
           "product_id": "p_rich_soil",
@@ -8580,13 +8580,13 @@
           "product_id": "p_raw_lead",
           "quantity": 7,
           "temperature": 18,
-          "port_ids": ["m_trommel_port_5"]
+          "port_ids": ["m_trommel_port_4"]
         },
         {
           "product_id": "p_bauxite_residue",
           "quantity": 14,
           "temperature": 18,
-          "port_ids": ["m_trommel_port_6"]
+          "port_ids": ["m_trommel_port_5"]
         }
       ]
     },
@@ -8602,7 +8602,7 @@
         {
           "product_id": "p_crude_diesel",
           "quantity": 0.45,
-          "port_ids": ["m_diesel_refinery_port_3"]
+          "port_ids": ["m_diesel_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -8610,13 +8610,13 @@
           "product_id": "p_poor_quality_diesel",
           "quantity": 0.41,
           "temperature": 18,
-          "port_ids": ["m_diesel_refinery_port_1"]
+          "port_ids": ["m_diesel_refinery_port_2"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.04,
           "temperature": 18,
-          "port_ids": ["m_diesel_refinery_port_2"]
+          "port_ids": ["m_diesel_refinery_port_3"]
         }
       ]
     },
@@ -8632,7 +8632,7 @@
         {
           "product_id": "p_poor_quality_diesel",
           "quantity": 0.41,
-          "port_ids": ["m_diesel_refinery_port_3"]
+          "port_ids": ["m_diesel_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -8640,13 +8640,13 @@
           "product_id": "p_diesel",
           "quantity": 0.37,
           "temperature": 18,
-          "port_ids": ["m_diesel_refinery_port_1"]
+          "port_ids": ["m_diesel_refinery_port_2"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.04,
           "temperature": 18,
-          "port_ids": ["m_diesel_refinery_port_2"]
+          "port_ids": ["m_diesel_refinery_port_3"]
         }
       ]
     },
@@ -8662,7 +8662,7 @@
         {
           "product_id": "p_diesel",
           "quantity": 0.37,
-          "port_ids": ["m_diesel_refinery_port_3"]
+          "port_ids": ["m_diesel_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -8670,13 +8670,13 @@
           "product_id": "p_refined_diesel",
           "quantity": 0.34,
           "temperature": 18,
-          "port_ids": ["m_diesel_refinery_port_1"]
+          "port_ids": ["m_diesel_refinery_port_2"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.03,
           "temperature": 18,
-          "port_ids": ["m_diesel_refinery_port_2"]
+          "port_ids": ["m_diesel_refinery_port_3"]
         }
       ]
     },
@@ -8692,7 +8692,7 @@
         {
           "product_id": "p_refined_diesel",
           "quantity": 0.34,
-          "port_ids": ["m_diesel_refinery_port_3"]
+          "port_ids": ["m_diesel_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -8700,13 +8700,13 @@
           "product_id": "p_gasoline",
           "quantity": 0.31,
           "temperature": 18,
-          "port_ids": ["m_diesel_refinery_port_1"]
+          "port_ids": ["m_diesel_refinery_port_2"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.03,
           "temperature": 18,
-          "port_ids": ["m_diesel_refinery_port_2"]
+          "port_ids": ["m_diesel_refinery_port_3"]
         }
       ]
     },
@@ -8722,7 +8722,7 @@
         {
           "product_id": "p_water-free_gas",
           "quantity": 90,
-          "port_ids": ["m_gas_refinery_port_2"]
+          "port_ids": ["m_gas_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -8730,13 +8730,13 @@
           "product_id": "p_refined_gas",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_gas_refinery_port_3"]
+          "port_ids": ["m_gas_refinery_port_2"]
         },
         {
           "product_id": "p_residue",
           "quantity": 3,
           "temperature": 18,
-          "port_ids": ["m_gas_refinery_port_4"]
+          "port_ids": ["m_gas_refinery_port_3"]
         }
       ]
     },
@@ -8752,7 +8752,7 @@
         {
           "product_id": "p_acetic_acid",
           "quantity": 2,
-          "port_ids": ["m_gold_acid_refinery_port_2"]
+          "port_ids": ["m_gold_acid_refinery_port_1"]
         },
         {
           "product_id": "p_water",
@@ -8762,7 +8762,7 @@
         {
           "product_id": "p_rich_soil",
           "quantity": 1,
-          "port_ids": ["m_gold_acid_refinery_port_1"]
+          "port_ids": ["m_gold_acid_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -8792,7 +8792,7 @@
         {
           "product_id": "p_acetic_acid",
           "quantity": 2,
-          "port_ids": ["m_gold_acid_refinery_port_2"]
+          "port_ids": ["m_gold_acid_refinery_port_1"]
         },
         {
           "product_id": "p_water",
@@ -8802,7 +8802,7 @@
         {
           "product_id": "p_12_karat_gold",
           "quantity": 1,
-          "port_ids": ["m_gold_acid_refinery_port_1"]
+          "port_ids": ["m_gold_acid_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -8832,7 +8832,7 @@
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 4,
-          "port_ids": ["m_gold_acid_refinery_port_2"]
+          "port_ids": ["m_gold_acid_refinery_port_1"]
         },
         {
           "product_id": "p_water",
@@ -8842,7 +8842,7 @@
         {
           "product_id": "p_rich_soil",
           "quantity": 1,
-          "port_ids": ["m_gold_acid_refinery_port_1"]
+          "port_ids": ["m_gold_acid_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -8872,7 +8872,7 @@
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 1,
-          "port_ids": ["m_gold_acid_refinery_port_2"]
+          "port_ids": ["m_gold_acid_refinery_port_1"]
         },
         {
           "product_id": "p_water",
@@ -8882,7 +8882,7 @@
         {
           "product_id": "p_shallow_earth_fragment",
           "quantity": 4,
-          "port_ids": ["m_gold_acid_refinery_port_1"]
+          "port_ids": ["m_gold_acid_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -8912,7 +8912,7 @@
         {
           "product_id": "p_acetic_acid",
           "quantity": 2,
-          "port_ids": ["m_gold_acid_refinery_port_2"]
+          "port_ids": ["m_gold_acid_refinery_port_1"]
         },
         {
           "product_id": "p_water",
@@ -8922,7 +8922,7 @@
         {
           "product_id": "p_medium_earth_fragment",
           "quantity": 2,
-          "port_ids": ["m_gold_acid_refinery_port_1"]
+          "port_ids": ["m_gold_acid_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -8952,7 +8952,7 @@
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 2,
-          "port_ids": ["m_gold_acid_refinery_port_2"]
+          "port_ids": ["m_gold_acid_refinery_port_1"]
         },
         {
           "product_id": "p_water",
@@ -8962,7 +8962,7 @@
         {
           "product_id": "p_medium_earth_fragment",
           "quantity": 3,
-          "port_ids": ["m_gold_acid_refinery_port_1"]
+          "port_ids": ["m_gold_acid_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -8992,7 +8992,7 @@
         {
           "product_id": "p_hydrochloric_acid",
           "quantity": 2,
-          "port_ids": ["m_gold_acid_refinery_port_2"]
+          "port_ids": ["m_gold_acid_refinery_port_1"]
         },
         {
           "product_id": "p_water",
@@ -9002,7 +9002,7 @@
         {
           "product_id": "p_medium_earth_fragment",
           "quantity": 5,
-          "port_ids": ["m_gold_acid_refinery_port_1"]
+          "port_ids": ["m_gold_acid_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -9032,7 +9032,7 @@
         {
           "product_id": "p_hydrochloric_acid",
           "quantity": 2,
-          "port_ids": ["m_gold_acid_refinery_port_2"]
+          "port_ids": ["m_gold_acid_refinery_port_1"]
         },
         {
           "product_id": "p_water",
@@ -9042,7 +9042,7 @@
         {
           "product_id": "p_deep_earth_fragment",
           "quantity": 5,
-          "port_ids": ["m_gold_acid_refinery_port_1"]
+          "port_ids": ["m_gold_acid_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -9072,7 +9072,7 @@
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 2,
-          "port_ids": ["m_gold_acid_refinery_port_2"]
+          "port_ids": ["m_gold_acid_refinery_port_1"]
         },
         {
           "product_id": "p_water",
@@ -9082,7 +9082,7 @@
         {
           "product_id": "p_deep_earth_fragment",
           "quantity": 5,
-          "port_ids": ["m_gold_acid_refinery_port_1"]
+          "port_ids": ["m_gold_acid_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -9112,7 +9112,7 @@
         {
           "product_id": "p_acetic_acid",
           "quantity": 2,
-          "port_ids": ["m_gold_acid_refinery_port_2"]
+          "port_ids": ["m_gold_acid_refinery_port_1"]
         },
         {
           "product_id": "p_water",
@@ -9122,7 +9122,7 @@
         {
           "product_id": "p_deep_earth_fragment",
           "quantity": 5,
-          "port_ids": ["m_gold_acid_refinery_port_1"]
+          "port_ids": ["m_gold_acid_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -9152,7 +9152,7 @@
         {
           "product_id": "p_acetic_acid",
           "quantity": 1,
-          "port_ids": ["m_gold_acid_refinery_port_2"]
+          "port_ids": ["m_gold_acid_refinery_port_1"]
         },
         {
           "product_id": "p_water",
@@ -9162,7 +9162,7 @@
         {
           "product_id": "p_treated_rock",
           "quantity": 5,
-          "port_ids": ["m_gold_acid_refinery_port_1"]
+          "port_ids": ["m_gold_acid_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -9192,12 +9192,12 @@
         {
           "product_id": "p_crude_diesel",
           "quantity": 2,
-          "port_ids": ["m_industrial_diesel_refinery_port_3"]
+          "port_ids": ["m_industrial_diesel_refinery_port_1"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 0.2,
-          "port_ids": ["m_industrial_diesel_refinery_port_4"]
+          "port_ids": ["m_industrial_diesel_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -9205,13 +9205,13 @@
           "product_id": "p_poor_quality_diesel",
           "quantity": 1.8,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_2"]
+          "port_ids": ["m_industrial_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.2,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_1"]
+          "port_ids": ["m_industrial_diesel_refinery_port_3"]
         }
       ]
     },
@@ -9227,12 +9227,12 @@
         {
           "product_id": "p_poor_quality_diesel",
           "quantity": 2,
-          "port_ids": ["m_industrial_diesel_refinery_port_3"]
+          "port_ids": ["m_industrial_diesel_refinery_port_1"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 0.2,
-          "port_ids": ["m_industrial_diesel_refinery_port_4"]
+          "port_ids": ["m_industrial_diesel_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -9240,13 +9240,13 @@
           "product_id": "p_diesel",
           "quantity": 1.8,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_2"]
+          "port_ids": ["m_industrial_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.2,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_1"]
+          "port_ids": ["m_industrial_diesel_refinery_port_3"]
         }
       ]
     },
@@ -9262,12 +9262,12 @@
         {
           "product_id": "p_diesel",
           "quantity": 2,
-          "port_ids": ["m_industrial_diesel_refinery_port_3"]
+          "port_ids": ["m_industrial_diesel_refinery_port_1"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 0.2,
-          "port_ids": ["m_industrial_diesel_refinery_port_4"]
+          "port_ids": ["m_industrial_diesel_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -9275,13 +9275,13 @@
           "product_id": "p_refined_diesel",
           "quantity": 1.8,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_2"]
+          "port_ids": ["m_industrial_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.2,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_1"]
+          "port_ids": ["m_industrial_diesel_refinery_port_3"]
         }
       ]
     },
@@ -9297,12 +9297,12 @@
         {
           "product_id": "p_refined_diesel",
           "quantity": 2,
-          "port_ids": ["m_industrial_diesel_refinery_port_3"]
+          "port_ids": ["m_industrial_diesel_refinery_port_1"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 0.2,
-          "port_ids": ["m_industrial_diesel_refinery_port_4"]
+          "port_ids": ["m_industrial_diesel_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -9310,13 +9310,13 @@
           "product_id": "p_gasoline",
           "quantity": 1.8,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_2"]
+          "port_ids": ["m_industrial_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.2,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_1"]
+          "port_ids": ["m_industrial_diesel_refinery_port_3"]
         }
       ]
     },
@@ -9332,12 +9332,12 @@
         {
           "product_id": "p_crude_oil",
           "quantity": 1,
-          "port_ids": ["m_plastic_refinery_port_3"]
+          "port_ids": ["m_plastic_refinery_port_2"]
         },
         {
           "product_id": "p_water",
           "quantity": 4,
-          "port_ids": ["m_plastic_refinery_port_2"]
+          "port_ids": ["m_plastic_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -9345,7 +9345,7 @@
           "product_id": "p_ethanol",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_plastic_refinery_port_4"]
+          "port_ids": ["m_plastic_refinery_port_3"]
         }
       ]
     },
@@ -9361,12 +9361,12 @@
         {
           "product_id": "p_paraxylene",
           "quantity": 1,
-          "port_ids": ["m_plastic_refinery_port_3"]
+          "port_ids": ["m_plastic_refinery_port_2"]
         },
         {
           "product_id": "p_acetic_acid",
           "quantity": 4,
-          "port_ids": ["m_plastic_refinery_port_2"]
+          "port_ids": ["m_plastic_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -9374,7 +9374,7 @@
           "product_id": "p_pta",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_plastic_refinery_port_4"]
+          "port_ids": ["m_plastic_refinery_port_3"]
         }
       ]
     },
@@ -9548,7 +9548,7 @@
         {
           "product_id": "p_hot_crude_oil",
           "quantity": 1.5,
-          "port_ids": ["m_crude_oil_separator_port_2"]
+          "port_ids": ["m_crude_oil_separator_port_1"]
         }
       ],
       "outputs": [
@@ -9556,19 +9556,19 @@
           "product_id": "p_crude_diesel",
           "quantity": 0.675,
           "temperature": 18,
-          "port_ids": ["m_crude_oil_separator_port_3"]
+          "port_ids": ["m_crude_oil_separator_port_2"]
         },
         {
           "product_id": "p_gasoline",
           "quantity": 0.3,
           "temperature": 18,
-          "port_ids": ["m_crude_oil_separator_port_5", "m_crude_oil_separator_port_4"]
+          "port_ids": ["m_crude_oil_separator_port_3", "m_crude_oil_separator_port_4"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.3,
           "temperature": 18,
-          "port_ids": ["m_crude_oil_separator_port_7", "m_crude_oil_separator_port_8"]
+          "port_ids": ["m_crude_oil_separator_port_5", "m_crude_oil_separator_port_6"]
         }
       ]
     },
@@ -9656,12 +9656,12 @@
         {
           "product_id": "p_heavy_oil",
           "quantity": 4,
-          "port_ids": ["m_industrial_oil_separator_port_2"]
+          "port_ids": ["m_industrial_oil_separator_port_1"]
         },
         {
           "product_id": "p_steam",
           "quantity": 20,
-          "port_ids": ["m_industrial_oil_separator_port_3"]
+          "port_ids": ["m_industrial_oil_separator_port_2"]
         }
       ],
       "outputs": [
@@ -9669,13 +9669,13 @@
           "product_id": "p_residue",
           "quantity": 0.5,
           "temperature": 18,
-          "port_ids": ["m_industrial_oil_separator_port_7"]
+          "port_ids": ["m_industrial_oil_separator_port_5"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_industrial_oil_separator_port_5"]
+          "port_ids": ["m_industrial_oil_separator_port_3"]
         },
         {
           "product_id": "p_light_oil",
@@ -9697,12 +9697,12 @@
         {
           "product_id": "p_light_oil",
           "quantity": 4,
-          "port_ids": ["m_industrial_oil_separator_port_2"]
+          "port_ids": ["m_industrial_oil_separator_port_1"]
         },
         {
           "product_id": "p_steam",
           "quantity": 20,
-          "port_ids": ["m_industrial_oil_separator_port_3"]
+          "port_ids": ["m_industrial_oil_separator_port_2"]
         }
       ],
       "outputs": [
@@ -9710,13 +9710,13 @@
           "product_id": "p_residue",
           "quantity": 1.5,
           "temperature": 18,
-          "port_ids": ["m_industrial_oil_separator_port_7"]
+          "port_ids": ["m_industrial_oil_separator_port_5"]
         },
         {
           "product_id": "p_diesel",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_industrial_oil_separator_port_5"]
+          "port_ids": ["m_industrial_oil_separator_port_3"]
         },
         {
           "product_id": "p_crude_oil",
@@ -9738,12 +9738,12 @@
         {
           "product_id": "p_fracking_oil",
           "quantity": 40,
-          "port_ids": ["m_industrial_oil_separator_port_2"]
+          "port_ids": ["m_industrial_oil_separator_port_1"]
         },
         {
           "product_id": "p_steam",
           "quantity": 20,
-          "port_ids": ["m_industrial_oil_separator_port_3"]
+          "port_ids": ["m_industrial_oil_separator_port_2"]
         }
       ],
       "outputs": [
@@ -9751,7 +9751,7 @@
           "product_id": "p_residue",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_industrial_oil_separator_port_7"]
+          "port_ids": ["m_industrial_oil_separator_port_5"]
         },
         {
           "product_id": "p_crude_oil",
@@ -9773,17 +9773,17 @@
         {
           "product_id": "p_raw_uranium",
           "quantity": 20,
-          "port_ids": ["m_ore_enrichment_facility_port_5"]
+          "port_ids": ["m_ore_enrichment_facility_port_2"]
         },
         {
           "product_id": "p_hydrochloric_acid",
           "quantity": 1,
-          "port_ids": ["m_ore_enrichment_facility_port_3"]
+          "port_ids": ["m_ore_enrichment_facility_port_1"]
         },
         {
           "product_id": "p_sodium_hydroxide_solution",
           "quantity": 1,
-          "port_ids": ["m_ore_enrichment_facility_port_2"]
+          "port_ids": ["m_ore_enrichment_facility_port_4"]
         }
       ],
       "outputs": [
@@ -9791,19 +9791,19 @@
           "product_id": "p_mixed_uranium_oxides",
           "quantity": 5,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_8"]
+          "port_ids": ["m_ore_enrichment_facility_port_7"]
         },
         {
           "product_id": "p_sand",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_9"]
+          "port_ids": ["m_ore_enrichment_facility_port_6"]
         },
         {
           "product_id": "p_residue",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_6"]
+          "port_ids": ["m_ore_enrichment_facility_port_8"]
         }
       ]
     },
@@ -9819,17 +9819,17 @@
         {
           "product_id": "p_raw_uranium",
           "quantity": 20,
-          "port_ids": ["m_ore_enrichment_facility_port_5"]
+          "port_ids": ["m_ore_enrichment_facility_port_2"]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 1,
-          "port_ids": ["m_ore_enrichment_facility_port_3"]
+          "port_ids": ["m_ore_enrichment_facility_port_1"]
         },
         {
           "product_id": "p_sodium_hydroxide_solution",
           "quantity": 1,
-          "port_ids": ["m_ore_enrichment_facility_port_2"]
+          "port_ids": ["m_ore_enrichment_facility_port_4"]
         }
       ],
       "outputs": [
@@ -9837,19 +9837,19 @@
           "product_id": "p_mixed_uranium_oxides",
           "quantity": 6,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_8"]
+          "port_ids": ["m_ore_enrichment_facility_port_7"]
         },
         {
           "product_id": "p_sand",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_9"]
+          "port_ids": ["m_ore_enrichment_facility_port_6"]
         },
         {
           "product_id": "p_residue",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_6"]
+          "port_ids": ["m_ore_enrichment_facility_port_8"]
         }
       ]
     },
@@ -9865,17 +9865,17 @@
         {
           "product_id": "p_spent_fuel",
           "quantity": 50,
-          "port_ids": ["m_ore_enrichment_facility_port_5"]
+          "port_ids": ["m_ore_enrichment_facility_port_2"]
         },
         {
           "product_id": "p_hydrochloric_acid",
           "quantity": 1,
-          "port_ids": ["m_ore_enrichment_facility_port_3"]
+          "port_ids": ["m_ore_enrichment_facility_port_1"]
         },
         {
           "product_id": "p_nitrogen",
           "quantity": 120,
-          "port_ids": ["m_ore_enrichment_facility_port_2"]
+          "port_ids": ["m_ore_enrichment_facility_port_4"]
         }
       ],
       "outputs": [
@@ -9883,19 +9883,19 @@
           "product_id": "p_mixed_fissile_nitrates",
           "quantity": 5,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_8"]
+          "port_ids": ["m_ore_enrichment_facility_port_7"]
         },
         {
           "product_id": "p_fission_byproducts",
           "quantity": 95,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_9"]
+          "port_ids": ["m_ore_enrichment_facility_port_6"]
         },
         {
           "product_id": "p_residue",
           "quantity": 5,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_6"]
+          "port_ids": ["m_ore_enrichment_facility_port_8"]
         }
       ]
     },
@@ -9911,17 +9911,17 @@
         {
           "product_id": "p_spent_fuel",
           "quantity": 50,
-          "port_ids": ["m_ore_enrichment_facility_port_5"]
+          "port_ids": ["m_ore_enrichment_facility_port_2"]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 1,
-          "port_ids": ["m_ore_enrichment_facility_port_3"]
+          "port_ids": ["m_ore_enrichment_facility_port_1"]
         },
         {
           "product_id": "p_nitrogen",
           "quantity": 120,
-          "port_ids": ["m_ore_enrichment_facility_port_2"]
+          "port_ids": ["m_ore_enrichment_facility_port_4"]
         }
       ],
       "outputs": [
@@ -9929,19 +9929,19 @@
           "product_id": "p_mixed_fissile_nitrates",
           "quantity": 7,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_8"]
+          "port_ids": ["m_ore_enrichment_facility_port_7"]
         },
         {
           "product_id": "p_fission_byproducts",
           "quantity": 93,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_9"]
+          "port_ids": ["m_ore_enrichment_facility_port_6"]
         },
         {
           "product_id": "p_residue",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_6"]
+          "port_ids": ["m_ore_enrichment_facility_port_8"]
         }
       ]
     },
@@ -9957,22 +9957,22 @@
         {
           "product_id": "p_lithium_ore",
           "quantity": 4,
-          "port_ids": ["m_ore_enrichment_facility_port_5"]
+          "port_ids": ["m_ore_enrichment_facility_port_2"]
         },
         {
           "product_id": "p_sodium_carbonate",
           "quantity": 8,
-          "port_ids": ["m_ore_enrichment_facility_port_4"]
+          "port_ids": ["m_ore_enrichment_facility_port_3"]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 6,
-          "port_ids": ["m_ore_enrichment_facility_port_3"]
+          "port_ids": ["m_ore_enrichment_facility_port_1"]
         },
         {
           "product_id": "p_distilled_water",
           "quantity": 10,
-          "port_ids": ["m_ore_enrichment_facility_port_2"]
+          "port_ids": ["m_ore_enrichment_facility_port_4"]
         }
       ],
       "outputs": [
@@ -9980,13 +9980,13 @@
           "product_id": "p_lithium_carbonate",
           "quantity": 18,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_8"]
+          "port_ids": ["m_ore_enrichment_facility_port_7"]
         },
         {
           "product_id": "p_residue",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_6"]
+          "port_ids": ["m_ore_enrichment_facility_port_8"]
         }
       ]
     },
@@ -10002,22 +10002,22 @@
         {
           "product_id": "p_deep_earth_fragment",
           "quantity": 6,
-          "port_ids": ["m_ore_enrichment_facility_port_5"]
+          "port_ids": ["m_ore_enrichment_facility_port_2"]
         },
         {
           "product_id": "p_coal",
           "quantity": 40,
-          "port_ids": ["m_ore_enrichment_facility_port_4"]
+          "port_ids": ["m_ore_enrichment_facility_port_3"]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 6,
-          "port_ids": ["m_ore_enrichment_facility_port_3"]
+          "port_ids": ["m_ore_enrichment_facility_port_1"]
         },
         {
           "product_id": "p_ammonia",
           "quantity": 60,
-          "port_ids": ["m_ore_enrichment_facility_port_2"]
+          "port_ids": ["m_ore_enrichment_facility_port_4"]
         }
       ],
       "outputs": [
@@ -10025,13 +10025,13 @@
           "product_id": "p_powdered_tungsten_carbide",
           "quantity": 6,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_8"]
+          "port_ids": ["m_ore_enrichment_facility_port_7"]
         },
         {
           "product_id": "p_residue",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_6"]
+          "port_ids": ["m_ore_enrichment_facility_port_8"]
         }
       ]
     },
@@ -10047,12 +10047,12 @@
         {
           "product_id": "p_deep_earth_fragment",
           "quantity": 10,
-          "port_ids": ["m_ore_enrichment_facility_port_5"]
+          "port_ids": ["m_ore_enrichment_facility_port_2"]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 5,
-          "port_ids": ["m_ore_enrichment_facility_port_3"]
+          "port_ids": ["m_ore_enrichment_facility_port_1"]
         }
       ],
       "outputs": [
@@ -10060,19 +10060,19 @@
           "product_id": "p_24_karat_gold",
           "quantity": 1.8,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_8"]
+          "port_ids": ["m_ore_enrichment_facility_port_7"]
         },
         {
           "product_id": "p_bauxite_residue",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_9"]
+          "port_ids": ["m_ore_enrichment_facility_port_6"]
         },
         {
           "product_id": "p_residue",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_6"]
+          "port_ids": ["m_ore_enrichment_facility_port_8"]
         }
       ]
     },
@@ -10088,12 +10088,12 @@
         {
           "product_id": "p_raw_iron",
           "quantity": 50,
-          "port_ids": ["m_ore_enrichment_facility_port_5"]
+          "port_ids": ["m_ore_enrichment_facility_port_2"]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 10,
-          "port_ids": ["m_ore_enrichment_facility_port_3"]
+          "port_ids": ["m_ore_enrichment_facility_port_1"]
         }
       ],
       "outputs": [
@@ -10101,13 +10101,13 @@
           "product_id": "p_treated_raw_iron",
           "quantity": 75,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_8"]
+          "port_ids": ["m_ore_enrichment_facility_port_7"]
         },
         {
           "product_id": "p_residue",
           "quantity": 50,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_6"]
+          "port_ids": ["m_ore_enrichment_facility_port_8"]
         }
       ]
     },
@@ -10123,12 +10123,12 @@
         {
           "product_id": "p_raw_copper",
           "quantity": 50,
-          "port_ids": ["m_ore_enrichment_facility_port_5"]
+          "port_ids": ["m_ore_enrichment_facility_port_2"]
         },
         {
           "product_id": "p_sulfuric_acid",
           "quantity": 10,
-          "port_ids": ["m_ore_enrichment_facility_port_3"]
+          "port_ids": ["m_ore_enrichment_facility_port_1"]
         }
       ],
       "outputs": [
@@ -10136,13 +10136,13 @@
           "product_id": "p_treated_raw_copper",
           "quantity": 75,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_8"]
+          "port_ids": ["m_ore_enrichment_facility_port_7"]
         },
         {
           "product_id": "p_residue",
           "quantity": 50,
           "temperature": 18,
-          "port_ids": ["m_ore_enrichment_facility_port_6"]
+          "port_ids": ["m_ore_enrichment_facility_port_8"]
         }
       ]
     },
@@ -10197,7 +10197,7 @@
         {
           "product_id": "p_water",
           "quantity": 2,
-          "port_ids": ["m_scrubber_port_2"]
+          "port_ids": ["m_scrubber_port_1"]
         }
       ],
       "outputs": [
@@ -10205,7 +10205,7 @@
           "product_id": "p_residue",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_scrubber_port_3"]
+          "port_ids": ["m_scrubber_port_2"]
         }
       ]
     },
@@ -10221,7 +10221,7 @@
         {
           "product_id": "p_filtered_water",
           "quantity": 2,
-          "port_ids": ["m_scrubber_port_2"]
+          "port_ids": ["m_scrubber_port_1"]
         }
       ],
       "outputs": [
@@ -10229,7 +10229,7 @@
           "product_id": "p_residue",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_scrubber_port_3"]
+          "port_ids": ["m_scrubber_port_2"]
         }
       ]
     },
@@ -10245,7 +10245,7 @@
         {
           "product_id": "p_distilled_water",
           "quantity": 2,
-          "port_ids": ["m_scrubber_port_2"]
+          "port_ids": ["m_scrubber_port_1"]
         }
       ],
       "outputs": [
@@ -10253,7 +10253,7 @@
           "product_id": "p_residue",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_scrubber_port_3"]
+          "port_ids": ["m_scrubber_port_2"]
         }
       ]
     },
@@ -10269,7 +10269,7 @@
         {
           "product_id": "p_residue",
           "quantity": 2,
-          "port_ids": ["m_scrubber_port_2"]
+          "port_ids": ["m_scrubber_port_1"]
         }
       ],
       "outputs": [
@@ -10277,7 +10277,7 @@
           "product_id": "p_residue",
           "quantity": 4,
           "temperature": 18,
-          "port_ids": ["m_scrubber_port_3"]
+          "port_ids": ["m_scrubber_port_2"]
         }
       ]
     },
@@ -10293,12 +10293,12 @@
         {
           "product_id": "p_coal",
           "quantity": 0.25,
-          "port_ids": ["m_coal_generator_port_2", "m_coal_generator_port_6"]
+          "port_ids": ["m_coal_generator_port_3", "m_coal_generator_port_4"]
         },
         {
           "product_id": "p_water",
           "quantity": 1.45,
-          "port_ids": ["m_coal_generator_port_5", "m_coal_generator_port_4"]
+          "port_ids": ["m_coal_generator_port_1", "m_coal_generator_port_2"]
         }
       ],
       "outputs": [
@@ -10307,7 +10307,7 @@
           "quantity": 3,
           "temperature": 150,
           "voidable": true,
-          "port_ids": ["m_coal_generator_port_1", "m_coal_generator_port_3"]
+          "port_ids": ["m_coal_generator_port_5", "m_coal_generator_port_6"]
         }
       ]
     },
@@ -10323,7 +10323,7 @@
         {
           "product_id": "p_coal",
           "quantity": 2,
-          "port_ids": ["m_compact_coal_power_plant_port_2", "m_compact_coal_power_plant_port_1"]
+          "port_ids": ["m_compact_coal_power_plant_port_1", "m_compact_coal_power_plant_port_2"]
         }
       ],
       "outputs": []
@@ -10496,12 +10496,12 @@
         {
           "product_id": "p_coal",
           "quantity": 1,
-          "port_ids": ["m_firebox_port_1"]
+          "port_ids": ["m_firebox_port_2"]
         },
         {
           "product_id": "p_water",
           "quantity": 6,
-          "port_ids": ["m_firebox_port_3"]
+          "port_ids": ["m_firebox_port_1"]
         }
       ],
       "outputs": [
@@ -10509,7 +10509,7 @@
           "product_id": "p_water",
           "quantity": 6,
           "temperature": 240,
-          "port_ids": ["m_firebox_port_2"]
+          "port_ids": ["m_firebox_port_3"]
         }
       ]
     },
@@ -10525,12 +10525,12 @@
         {
           "product_id": "p_coal",
           "quantity": 1,
-          "port_ids": ["m_firebox_port_1"]
+          "port_ids": ["m_firebox_port_2"]
         },
         {
           "product_id": "p_filtered_water",
           "quantity": 6,
-          "port_ids": ["m_firebox_port_3"]
+          "port_ids": ["m_firebox_port_1"]
         }
       ],
       "outputs": [
@@ -10538,7 +10538,7 @@
           "product_id": "p_filtered_water",
           "quantity": 6,
           "temperature": 240,
-          "port_ids": ["m_firebox_port_2"]
+          "port_ids": ["m_firebox_port_3"]
         }
       ]
     },
@@ -10554,12 +10554,12 @@
         {
           "product_id": "p_coal",
           "quantity": 1,
-          "port_ids": ["m_firebox_port_1"]
+          "port_ids": ["m_firebox_port_2"]
         },
         {
           "product_id": "p_distilled_water",
           "quantity": 6,
-          "port_ids": ["m_firebox_port_3"]
+          "port_ids": ["m_firebox_port_1"]
         }
       ],
       "outputs": [
@@ -10567,7 +10567,7 @@
           "product_id": "p_distilled_water",
           "quantity": 6,
           "temperature": 240,
-          "port_ids": ["m_firebox_port_2"]
+          "port_ids": ["m_firebox_port_3"]
         }
       ]
     },
@@ -10583,12 +10583,12 @@
         {
           "product_id": "p_refined_gas",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -10612,12 +10612,12 @@
         {
           "product_id": "p_hydrogen",
           "quantity": 20,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -10641,12 +10641,12 @@
         {
           "product_id": "p_refined_gas",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_filtered_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -10670,12 +10670,12 @@
         {
           "product_id": "p_hydrogen",
           "quantity": 20,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_filtered_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -10699,12 +10699,12 @@
         {
           "product_id": "p_refined_gas",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_distilled_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -10728,12 +10728,12 @@
         {
           "product_id": "p_hydrogen",
           "quantity": 20,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_distilled_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -10757,7 +10757,7 @@
         {
           "product_id": "p_gasoline",
           "quantity": 0.1,
-          "port_ids": ["m_gasoline_generator_port_3"]
+          "port_ids": ["m_gasoline_generator_port_1"]
         }
       ],
       "outputs": []
@@ -10774,7 +10774,7 @@
         {
           "product_id": "p_gasolinee10",
           "quantity": 0.1,
-          "port_ids": ["m_gasoline_generator_port_3"]
+          "port_ids": ["m_gasoline_generator_port_1"]
         }
       ],
       "outputs": []
@@ -10791,7 +10791,7 @@
         {
           "product_id": "p_leaded_gasoline",
           "quantity": 0.1,
-          "port_ids": ["m_gasoline_generator_port_3"]
+          "port_ids": ["m_gasoline_generator_port_1"]
         }
       ],
       "outputs": []
@@ -10808,12 +10808,12 @@
         {
           "product_id": "p_crude_diesel",
           "quantity": 20,
-          "port_ids": ["m_large_diesel_engine_port_1"]
+          "port_ids": ["m_large_diesel_engine_port_3"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 1,
-          "port_ids": ["m_large_diesel_engine_port_4"]
+          "port_ids": ["m_large_diesel_engine_port_1"]
         },
         {
           "product_id": "p_water",
@@ -10835,12 +10835,12 @@
         {
           "product_id": "p_poor_quality_diesel",
           "quantity": 15,
-          "port_ids": ["m_large_diesel_engine_port_1"]
+          "port_ids": ["m_large_diesel_engine_port_3"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 1,
-          "port_ids": ["m_large_diesel_engine_port_4"]
+          "port_ids": ["m_large_diesel_engine_port_1"]
         },
         {
           "product_id": "p_water",
@@ -10862,12 +10862,12 @@
         {
           "product_id": "p_diesel",
           "quantity": 10,
-          "port_ids": ["m_large_diesel_engine_port_1"]
+          "port_ids": ["m_large_diesel_engine_port_3"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 1,
-          "port_ids": ["m_large_diesel_engine_port_4"]
+          "port_ids": ["m_large_diesel_engine_port_1"]
         },
         {
           "product_id": "p_water",
@@ -10889,12 +10889,12 @@
         {
           "product_id": "p_refined_diesel",
           "quantity": 7,
-          "port_ids": ["m_large_diesel_engine_port_1"]
+          "port_ids": ["m_large_diesel_engine_port_3"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 1,
-          "port_ids": ["m_large_diesel_engine_port_4"]
+          "port_ids": ["m_large_diesel_engine_port_1"]
         },
         {
           "product_id": "p_water",
@@ -10916,12 +10916,12 @@
         {
           "product_id": "p_crude_diesel",
           "quantity": 20,
-          "port_ids": ["m_large_diesel_engine_port_1"]
+          "port_ids": ["m_large_diesel_engine_port_3"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 1,
-          "port_ids": ["m_large_diesel_engine_port_4"]
+          "port_ids": ["m_large_diesel_engine_port_1"]
         },
         {
           "product_id": "p_filtered_water",
@@ -10943,12 +10943,12 @@
         {
           "product_id": "p_poor_quality_diesel",
           "quantity": 15,
-          "port_ids": ["m_large_diesel_engine_port_1"]
+          "port_ids": ["m_large_diesel_engine_port_3"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 1,
-          "port_ids": ["m_large_diesel_engine_port_4"]
+          "port_ids": ["m_large_diesel_engine_port_1"]
         },
         {
           "product_id": "p_filtered_water",
@@ -10970,12 +10970,12 @@
         {
           "product_id": "p_diesel",
           "quantity": 10,
-          "port_ids": ["m_large_diesel_engine_port_1"]
+          "port_ids": ["m_large_diesel_engine_port_3"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 1,
-          "port_ids": ["m_large_diesel_engine_port_4"]
+          "port_ids": ["m_large_diesel_engine_port_1"]
         },
         {
           "product_id": "p_filtered_water",
@@ -10997,12 +10997,12 @@
         {
           "product_id": "p_refined_diesel",
           "quantity": 7,
-          "port_ids": ["m_large_diesel_engine_port_1"]
+          "port_ids": ["m_large_diesel_engine_port_3"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 1,
-          "port_ids": ["m_large_diesel_engine_port_4"]
+          "port_ids": ["m_large_diesel_engine_port_1"]
         },
         {
           "product_id": "p_filtered_water",
@@ -11024,12 +11024,12 @@
         {
           "product_id": "p_crude_diesel",
           "quantity": 20,
-          "port_ids": ["m_large_diesel_engine_port_1"]
+          "port_ids": ["m_large_diesel_engine_port_3"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 1,
-          "port_ids": ["m_large_diesel_engine_port_4"]
+          "port_ids": ["m_large_diesel_engine_port_1"]
         },
         {
           "product_id": "p_distilled_water",
@@ -11051,12 +11051,12 @@
         {
           "product_id": "p_poor_quality_diesel",
           "quantity": 15,
-          "port_ids": ["m_large_diesel_engine_port_1"]
+          "port_ids": ["m_large_diesel_engine_port_3"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 1,
-          "port_ids": ["m_large_diesel_engine_port_4"]
+          "port_ids": ["m_large_diesel_engine_port_1"]
         },
         {
           "product_id": "p_distilled_water",
@@ -11078,12 +11078,12 @@
         {
           "product_id": "p_diesel",
           "quantity": 10,
-          "port_ids": ["m_large_diesel_engine_port_1"]
+          "port_ids": ["m_large_diesel_engine_port_3"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 1,
-          "port_ids": ["m_large_diesel_engine_port_4"]
+          "port_ids": ["m_large_diesel_engine_port_1"]
         },
         {
           "product_id": "p_distilled_water",
@@ -11105,12 +11105,12 @@
         {
           "product_id": "p_refined_diesel",
           "quantity": 7,
-          "port_ids": ["m_large_diesel_engine_port_1"]
+          "port_ids": ["m_large_diesel_engine_port_3"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 1,
-          "port_ids": ["m_large_diesel_engine_port_4"]
+          "port_ids": ["m_large_diesel_engine_port_1"]
         },
         {
           "product_id": "p_distilled_water",
@@ -11145,7 +11145,7 @@
           "product_id": "p_crude_oil",
           "quantity": 0.24,
           "temperature": 18,
-          "port_ids": ["m_american_oil_rig_port_2"]
+          "port_ids": ["m_american_oil_rig_port_1"]
         }
       ]
     },
@@ -11163,7 +11163,7 @@
           "product_id": "p_crude_oil",
           "quantity": 0.12,
           "temperature": 18,
-          "port_ids": ["m_og_oil_rig_port_2"]
+          "port_ids": ["m_og_oil_rig_port_1"]
         }
       ]
     },
@@ -11181,7 +11181,7 @@
           "product_id": "p_water",
           "quantity": 10,
           "temperature": 400,
-          "port_ids": ["m_hot_water_pump_port_2", "m_hot_water_pump_port_3"]
+          "port_ids": ["m_hot_water_pump_port_1", "m_hot_water_pump_port_2"]
         }
       ]
     },
@@ -11215,7 +11215,7 @@
         {
           "product_id": "p_water",
           "quantity": 10,
-          "port_ids": ["m_soil_excavator_port_3"]
+          "port_ids": ["m_soil_excavator_port_1"]
         }
       ],
       "outputs": [
@@ -11223,7 +11223,7 @@
           "product_id": "p_soil",
           "quantity": 1,
           "temperature": 18,
-          "port_ids": ["m_soil_excavator_port_1"]
+          "port_ids": ["m_soil_excavator_port_2"]
         }
       ]
     },
@@ -11259,7 +11259,7 @@
           "product_id": "p_uranium",
           "quantity": 0.1,
           "temperature": 18,
-          "port_ids": ["m_uranium_drill_port_3"]
+          "port_ids": ["m_uranium_drill_port_1"]
         }
       ]
     },
@@ -11328,10 +11328,10 @@
           "product_id": "p_iron_ingot",
           "quantity": 2,
           "port_ids": [
-            "m_advanced_electric_furnace_port_4",
-            "m_advanced_electric_furnace_port_5",
-            "m_advanced_electric_furnace_port_6",
-            "m_advanced_electric_furnace_port_7"
+            "m_advanced_electric_furnace_port_1",
+            "m_advanced_electric_furnace_port_2",
+            "m_advanced_electric_furnace_port_3",
+            "m_advanced_electric_furnace_port_4"
           ]
         }
       ],
@@ -11340,7 +11340,7 @@
           "product_id": "p_liquid_iron",
           "quantity": 3.6,
           "temperature": 18,
-          "port_ids": ["m_advanced_electric_furnace_port_3", "m_advanced_electric_furnace_port_2"]
+          "port_ids": ["m_advanced_electric_furnace_port_5", "m_advanced_electric_furnace_port_6"]
         }
       ]
     },
@@ -11357,10 +11357,10 @@
           "product_id": "p_copper_mix",
           "quantity": 5.33,
           "port_ids": [
-            "m_advanced_electric_furnace_port_4",
-            "m_advanced_electric_furnace_port_5",
-            "m_advanced_electric_furnace_port_6",
-            "m_advanced_electric_furnace_port_7"
+            "m_advanced_electric_furnace_port_1",
+            "m_advanced_electric_furnace_port_2",
+            "m_advanced_electric_furnace_port_3",
+            "m_advanced_electric_furnace_port_4"
           ]
         }
       ],
@@ -11369,7 +11369,7 @@
           "product_id": "p_liquid_copper",
           "quantity": 10.4,
           "temperature": 18,
-          "port_ids": ["m_advanced_electric_furnace_port_3", "m_advanced_electric_furnace_port_2"]
+          "port_ids": ["m_advanced_electric_furnace_port_5", "m_advanced_electric_furnace_port_6"]
         }
       ]
     },
@@ -11386,10 +11386,10 @@
           "product_id": "p_raw_copper",
           "quantity": 2,
           "port_ids": [
-            "m_advanced_electric_furnace_port_4",
-            "m_advanced_electric_furnace_port_5",
-            "m_advanced_electric_furnace_port_6",
-            "m_advanced_electric_furnace_port_7"
+            "m_advanced_electric_furnace_port_1",
+            "m_advanced_electric_furnace_port_2",
+            "m_advanced_electric_furnace_port_3",
+            "m_advanced_electric_furnace_port_4"
           ]
         }
       ],
@@ -11398,7 +11398,7 @@
           "product_id": "p_liquid_copper",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_advanced_electric_furnace_port_3", "m_advanced_electric_furnace_port_2"]
+          "port_ids": ["m_advanced_electric_furnace_port_5", "m_advanced_electric_furnace_port_6"]
         }
       ]
     },
@@ -11415,10 +11415,10 @@
           "product_id": "p_iron_mix",
           "quantity": 6.4,
           "port_ids": [
-            "m_advanced_electric_furnace_port_4",
-            "m_advanced_electric_furnace_port_5",
-            "m_advanced_electric_furnace_port_6",
-            "m_advanced_electric_furnace_port_7"
+            "m_advanced_electric_furnace_port_1",
+            "m_advanced_electric_furnace_port_2",
+            "m_advanced_electric_furnace_port_3",
+            "m_advanced_electric_furnace_port_4"
           ]
         }
       ],
@@ -11427,7 +11427,7 @@
           "product_id": "p_liquid_iron",
           "quantity": 14,
           "temperature": 18,
-          "port_ids": ["m_advanced_electric_furnace_port_3", "m_advanced_electric_furnace_port_2"]
+          "port_ids": ["m_advanced_electric_furnace_port_5", "m_advanced_electric_furnace_port_6"]
         }
       ]
     },
@@ -11444,10 +11444,10 @@
           "product_id": "p_raw_iron",
           "quantity": 2,
           "port_ids": [
-            "m_advanced_electric_furnace_port_4",
-            "m_advanced_electric_furnace_port_5",
-            "m_advanced_electric_furnace_port_6",
-            "m_advanced_electric_furnace_port_7"
+            "m_advanced_electric_furnace_port_1",
+            "m_advanced_electric_furnace_port_2",
+            "m_advanced_electric_furnace_port_3",
+            "m_advanced_electric_furnace_port_4"
           ]
         }
       ],
@@ -11456,7 +11456,7 @@
           "product_id": "p_liquid_iron",
           "quantity": 2,
           "temperature": 18,
-          "port_ids": ["m_advanced_electric_furnace_port_3", "m_advanced_electric_furnace_port_2"]
+          "port_ids": ["m_advanced_electric_furnace_port_5", "m_advanced_electric_furnace_port_6"]
         }
       ]
     },
@@ -11473,10 +11473,10 @@
           "product_id": "p_sulfur",
           "quantity": 10,
           "port_ids": [
-            "m_advanced_electric_furnace_port_4",
-            "m_advanced_electric_furnace_port_5",
-            "m_advanced_electric_furnace_port_6",
-            "m_advanced_electric_furnace_port_7"
+            "m_advanced_electric_furnace_port_1",
+            "m_advanced_electric_furnace_port_2",
+            "m_advanced_electric_furnace_port_3",
+            "m_advanced_electric_furnace_port_4"
           ]
         }
       ],
@@ -11485,7 +11485,7 @@
           "product_id": "p_liquid_sulfur",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_advanced_electric_furnace_port_3", "m_advanced_electric_furnace_port_2"]
+          "port_ids": ["m_advanced_electric_furnace_port_5", "m_advanced_electric_furnace_port_6"]
         }
       ]
     },
@@ -11502,10 +11502,10 @@
           "product_id": "p_copper_ingot",
           "quantity": 2,
           "port_ids": [
-            "m_advanced_electric_furnace_port_4",
-            "m_advanced_electric_furnace_port_5",
-            "m_advanced_electric_furnace_port_6",
-            "m_advanced_electric_furnace_port_7"
+            "m_advanced_electric_furnace_port_1",
+            "m_advanced_electric_furnace_port_2",
+            "m_advanced_electric_furnace_port_3",
+            "m_advanced_electric_furnace_port_4"
           ]
         }
       ],
@@ -11514,7 +11514,7 @@
           "product_id": "p_liquid_copper",
           "quantity": 3.6,
           "temperature": 18,
-          "port_ids": ["m_advanced_electric_furnace_port_3", "m_advanced_electric_furnace_port_2"]
+          "port_ids": ["m_advanced_electric_furnace_port_5", "m_advanced_electric_furnace_port_6"]
         }
       ]
     },
@@ -11650,12 +11650,12 @@
         {
           "product_id": "p_machine_oil",
           "quantity": 0.15,
-          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+          "port_ids": ["m_advanced_diesel_refinery_port_2"]
         },
         {
           "product_id": "p_crude_diesel",
           "quantity": 3.15,
-          "port_ids": ["m_advanced_diesel_refinery_port_2"]
+          "port_ids": ["m_advanced_diesel_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -11663,13 +11663,13 @@
           "product_id": "p_residue",
           "quantity": 0.28,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_6"]
+          "port_ids": ["m_advanced_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_poor_quality_diesel",
           "quantity": 2.87,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_4"]
+          "port_ids": ["m_advanced_diesel_refinery_port_3"]
         }
       ]
     },
@@ -11685,12 +11685,12 @@
         {
           "product_id": "p_machine_oil",
           "quantity": 0.15,
-          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+          "port_ids": ["m_advanced_diesel_refinery_port_2"]
         },
         {
           "product_id": "p_diesel",
           "quantity": 2.59,
-          "port_ids": ["m_advanced_diesel_refinery_port_2"]
+          "port_ids": ["m_advanced_diesel_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -11698,13 +11698,13 @@
           "product_id": "p_residue",
           "quantity": 0.21,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_6"]
+          "port_ids": ["m_advanced_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_refined_diesel",
           "quantity": 2.38,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_4"]
+          "port_ids": ["m_advanced_diesel_refinery_port_3"]
         }
       ]
     },
@@ -11720,12 +11720,12 @@
         {
           "product_id": "p_machine_oil",
           "quantity": 0.15,
-          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+          "port_ids": ["m_advanced_diesel_refinery_port_2"]
         },
         {
           "product_id": "p_poor_quality_diesel",
           "quantity": 2.87,
-          "port_ids": ["m_advanced_diesel_refinery_port_2"]
+          "port_ids": ["m_advanced_diesel_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -11733,13 +11733,13 @@
           "product_id": "p_residue",
           "quantity": 0.28,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_6"]
+          "port_ids": ["m_advanced_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_diesel",
           "quantity": 2.59,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_4"]
+          "port_ids": ["m_advanced_diesel_refinery_port_3"]
         }
       ]
     },
@@ -11755,12 +11755,12 @@
         {
           "product_id": "p_machine_oil",
           "quantity": 0.15,
-          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+          "port_ids": ["m_advanced_diesel_refinery_port_2"]
         },
         {
           "product_id": "p_refined_diesel",
           "quantity": 2.38,
-          "port_ids": ["m_advanced_diesel_refinery_port_2"]
+          "port_ids": ["m_advanced_diesel_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -11768,13 +11768,13 @@
           "product_id": "p_residue",
           "quantity": 0.21,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_6"]
+          "port_ids": ["m_advanced_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_gasoline",
           "quantity": 2.17,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_4"]
+          "port_ids": ["m_advanced_diesel_refinery_port_3"]
         }
       ]
     },
@@ -11790,7 +11790,7 @@
         {
           "product_id": "p_residue",
           "quantity": 100,
-          "port_ids": ["m_residue_refinery_port_4"]
+          "port_ids": ["m_residue_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -11799,21 +11799,21 @@
           "quantity": 5,
           "handle_type": "item",
           "temperature": 18,
-          "port_ids": ["m_residue_refinery_port_1"]
+          "port_ids": ["m_residue_refinery_port_3"]
         },
         {
           "product_id": "p_heavy_oil",
           "quantity": 15,
           "handle_type": "item",
           "temperature": 18,
-          "port_ids": ["m_residue_refinery_port_2"]
+          "port_ids": ["m_residue_refinery_port_4"]
         },
         {
           "product_id": "p_crude_oil",
           "quantity": 10,
           "handle_type": "item",
           "temperature": 18,
-          "port_ids": ["m_residue_refinery_port_3"]
+          "port_ids": ["m_residue_refinery_port_2"]
         }
       ]
     },

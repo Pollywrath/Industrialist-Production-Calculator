@@ -47,7 +47,7 @@ const r_crude_oil_separator_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_crude_oil',
       quantity: 1.5,
-      port_ids: ['m_crude_oil_separator_port_2'],
+      port_ids: ['m_crude_oil_separator_port_1'],
     },
   ],
   outputs: [
@@ -55,19 +55,19 @@ const r_crude_oil_separator_01Base: SpecialRecipe['base'] = {
       product_id: 'p_crude_diesel',
       quantity: 0.675,
       temperature: 18,
-      port_ids: ['m_crude_oil_separator_port_3'],
+      port_ids: ['m_crude_oil_separator_port_2'],
     },
     {
       product_id: 'p_gasoline',
       quantity: 0.30000000000000004,
       temperature: 18,
-      port_ids: ['m_crude_oil_separator_port_5', 'm_crude_oil_separator_port_4'],
+      port_ids: ['m_crude_oil_separator_port_3', 'm_crude_oil_separator_port_4'],
     },
     {
       product_id: 'p_residue',
       quantity: 0.29999999999999993,
       temperature: 18,
-      port_ids: ['m_crude_oil_separator_port_7', 'm_crude_oil_separator_port_8'],
+      port_ids: ['m_crude_oil_separator_port_5'],
     },
   ],
 };
@@ -99,19 +99,19 @@ const r_crude_oil_separator_01: SpecialRecipe = {
           product_id: 'p_crude_diesel',
           quantity: output.crudeDieselFlow,
           temperature: 18,
-          port_ids: ['m_crude_oil_separator_port_3'],
+          port_ids: ['m_crude_oil_separator_port_2'],
         },
         {
           product_id: 'p_gasoline',
           quantity: output.gasolineFlow,
           temperature: 18,
-          port_ids: ['m_crude_oil_separator_port_5', 'm_crude_oil_separator_port_4'],
+          port_ids: ['m_crude_oil_separator_port_3', 'm_crude_oil_separator_port_4'],
         },
         {
           product_id: 'p_residue',
           quantity: output.residueFlow,
           temperature: 18,
-          port_ids: ['m_crude_oil_separator_port_7', 'm_crude_oil_separator_port_8'],
+          port_ids: ['m_crude_oil_separator_port_5'],
         },
       ],
     };

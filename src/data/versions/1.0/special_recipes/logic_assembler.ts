@@ -107,7 +107,7 @@ const r_logic_assembler_01Base: SpecialRecipe['base'] = {
       quantity: 1,
       temperature: 18,
       voidable: true,
-      port_ids: ['m_logic_assembler_port_5'],
+      port_ids: ['m_logic_assembler_port_7'],
     },
   ],
 };
@@ -189,7 +189,7 @@ const r_logic_assembler_01: SpecialRecipe = {
       inputsList.push({
         product_id: 'p_machine_oil',
         quantity: MACHINE_OIL_RATE * cycleTime,
-        port_ids: ['m_logic_assembler_port_7'],
+        port_ids: ['m_logic_assembler_port_5'],
       });
     }
 
@@ -209,7 +209,7 @@ const r_logic_assembler_01: SpecialRecipe = {
             quantity: 1,
             temperature: 18,
             voidable: true,
-            port_ids: ['m_logic_assembler_port_5'],
+            port_ids: ['m_logic_assembler_port_7'],
           },
         ];
 

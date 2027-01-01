@@ -13,13 +13,13 @@ const r_underground_waste_facility_01Base: SpecialRecipe['base'] = {
       product_id: 'any_item',
       quantity: 240,
       variable: true,
-      port_ids: ['m_underground_waste_facility_port_3'],
+      port_ids: ['m_underground_waste_facility_port_2'],
     },
     {
       product_id: 'any_fluid',
       quantity: 240,
       variable: true,
-      port_ids: ['m_underground_waste_facility_port_4'],
+      port_ids: ['m_underground_waste_facility_port_1'],
     },
     {
       product_id: 'p_concrete_block',
@@ -35,7 +35,7 @@ const r_underground_waste_facility_01Base: SpecialRecipe['base'] = {
           coefficient: 0.02,
         },
       ],
-      port_ids: ['m_underground_waste_facility_port_1'],
+      port_ids: ['m_underground_waste_facility_port_4'],
     },
     {
       product_id: 'p_lead_ingot',
@@ -51,7 +51,7 @@ const r_underground_waste_facility_01Base: SpecialRecipe['base'] = {
           coefficient: 0.01,
         },
       ],
-      port_ids: ['m_underground_waste_facility_port_2'],
+      port_ids: ['m_underground_waste_facility_port_3'],
     },
   ],
   outputs: [],
@@ -96,13 +96,13 @@ const r_underground_waste_facility_01: SpecialRecipe = {
           product_id: item1,
           quantity: 240,
           variable: true,
-          port_ids: ['m_underground_waste_facility_port_3'],
+          port_ids: ['m_underground_waste_facility_port_2'],
         },
         {
           product_id: fluid1,
           quantity: 240,
           variable: true,
-          port_ids: ['m_underground_waste_facility_port_4'],
+          port_ids: ['m_underground_waste_facility_port_1'],
         },
         {
           product_id: 'p_concrete_block',
@@ -112,7 +112,7 @@ const r_underground_waste_facility_01: SpecialRecipe = {
             { sourceInputIndex: 0, coefficient: 140 / 7000 },
             { sourceInputIndex: 1, coefficient: 140 / 7000 },
           ],
-          port_ids: ['m_underground_waste_facility_port_1'],
+          port_ids: ['m_underground_waste_facility_port_4'],
         },
         {
           product_id: 'p_lead_ingot',
@@ -122,7 +122,7 @@ const r_underground_waste_facility_01: SpecialRecipe = {
             { sourceInputIndex: 0, coefficient: 70 / 7000 },
             { sourceInputIndex: 1, coefficient: 70 / 7000 },
           ],
-          port_ids: ['m_underground_waste_facility_port_2'],
+          port_ids: ['m_underground_waste_facility_port_3'],
         },
       ],
     };

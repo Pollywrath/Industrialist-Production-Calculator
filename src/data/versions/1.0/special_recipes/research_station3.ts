@@ -13,12 +13,12 @@ const r_research_station3_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'any_item',
       quantity: 0.1,
-      port_ids: ['m_research_station3_port_1', 'm_research_station3_port_2'],
+      port_ids: ['m_research_station3_port_2', 'm_research_station3_port_1'],
     },
     {
       product_id: 'any_item',
       quantity: 0.1,
-      port_ids: ['m_research_station3_port_1', 'm_research_station3_port_2'],
+      port_ids: ['m_research_station3_port_2', 'm_research_station3_port_1'],
     },
   ],
   outputs: [],
@@ -67,12 +67,12 @@ const r_research_station3_01: SpecialRecipe = {
       {
         product_id: item1,
         quantity: 0.1,
-        port_ids: ['m_research_station3_port_1', 'm_research_station3_port_2'],
+        port_ids: ['m_research_station3_port_2', 'm_research_station3_port_1'],
       },
       {
         product_id: item2,
         quantity: 0.1,
-        port_ids: ['m_research_station3_port_1', 'm_research_station3_port_2'],
+        port_ids: ['m_research_station3_port_2', 'm_research_station3_port_1'],
       },
     ];
 

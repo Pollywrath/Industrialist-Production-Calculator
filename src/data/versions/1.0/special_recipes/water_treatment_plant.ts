@@ -20,7 +20,7 @@ const r_water_treatment_plant_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_water',
       quantity: 63.99999999999999,
-      port_ids: ['m_water_treatment_plant_port_1'],
+      port_ids: ['m_water_treatment_plant_port_3'],
     },
     {
       product_id: 'p_steam',
@@ -50,7 +50,7 @@ const r_water_treatment_plant_02Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_condensate',
       quantity: 63.99999999999999,
-      port_ids: ['m_water_treatment_plant_port_3'],
+      port_ids: ['m_water_treatment_plant_port_1'],
     },
     {
       product_id: 'p_steam',
@@ -80,7 +80,7 @@ const r_water_treatment_plant_03Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_contaminated_water',
       quantity: 63.99999999999999,
-      port_ids: ['m_water_treatment_plant_port_3'],
+      port_ids: ['m_water_treatment_plant_port_1'],
     },
     {
       product_id: 'p_steam',
@@ -127,7 +127,7 @@ const r_water_treatment_plant_01: SpecialRecipe = {
         {
           product_id: 'p_water',
           quantity: outputQuantity,
-          port_ids: ['m_water_treatment_plant_port_1'],
+          port_ids: ['m_water_treatment_plant_port_3'],
         },
         { product_id: 'p_steam', quantity: 90, port_ids: ['m_water_treatment_plant_port_2'] },
       ],
@@ -161,7 +161,7 @@ const r_water_treatment_plant_02: SpecialRecipe = {
         {
           product_id: 'p_condensate',
           quantity: outputQuantity,
-          port_ids: ['m_water_treatment_plant_port_3'],
+          port_ids: ['m_water_treatment_plant_port_1'],
         },
         { product_id: 'p_steam', quantity: 90, port_ids: ['m_water_treatment_plant_port_2'] },
       ],
@@ -195,7 +195,7 @@ const r_water_treatment_plant_03: SpecialRecipe = {
         {
           product_id: 'p_contaminated_water',
           quantity: outputQuantity,
-          port_ids: ['m_water_treatment_plant_port_3'],
+          port_ids: ['m_water_treatment_plant_port_1'],
         },
         { product_id: 'p_steam', quantity: 90, port_ids: ['m_water_treatment_plant_port_2'] },
       ],

@@ -53,7 +53,7 @@ const r_small_turbine_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_steam',
       quantity: 18,
-      port_ids: ['m_small_turbine_port_2'],
+      port_ids: ['m_small_turbine_port_1'],
     },
   ],
   outputs: [
@@ -61,7 +61,7 @@ const r_small_turbine_01Base: SpecialRecipe['base'] = {
       product_id: 'p_water',
       quantity: 0.6,
       temperature: 99,
-      port_ids: ['m_small_turbine_port_3'],
+      port_ids: ['m_small_turbine_port_2'],
     },
   ],
 };
@@ -97,7 +97,7 @@ const r_small_turbine_01: SpecialRecipe = {
           product_id: 'p_water',
           quantity: 0.6,
           temperature: waterOutputTemp,
-          port_ids: ['m_small_turbine_port_3'],
+          port_ids: ['m_small_turbine_port_2'],
         },
       ],
     };

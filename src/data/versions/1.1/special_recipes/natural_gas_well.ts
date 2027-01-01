@@ -370,7 +370,7 @@ const naturalGasWellBase: SpecialRecipe['base'] = {
       product_id: 'p_raw_gas',
       quantity: 30,
       temperature: 18,
-      port_ids: ['m_natural_gas_well_port_4', 'm_natural_gas_well_port_3'],
+      port_ids: ['m_natural_gas_well_port_3', 'm_natural_gas_well_port_4'],
     },
   ],
 };
@@ -450,7 +450,7 @@ const naturalGasWell: SpecialRecipe = {
           product_id: 'p_raw_gas',
           quantity: 30 * metrics.outputMultiplier,
           temperature: 18,
-          port_ids: ['m_natural_gas_well_port_4', 'm_natural_gas_well_port_3'],
+          port_ids: ['m_natural_gas_well_port_3', 'm_natural_gas_well_port_4'],
         },
       ],
     };

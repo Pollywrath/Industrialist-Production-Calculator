@@ -28,7 +28,7 @@ function getCoolantInputs(coolant: Coolant): Recipe['inputs'] {
       {
         product_id: 'p_water',
         quantity: 1,
-        port_ids: ['m_hv_transformer_port_3', 'm_hv_transformer_port_4'],
+        port_ids: ['m_hv_transformer_port_1', 'm_hv_transformer_port_2'],
       },
     ];
   }
@@ -37,7 +37,7 @@ function getCoolantInputs(coolant: Coolant): Recipe['inputs'] {
       {
         product_id: 'p_machine_oil',
         quantity: 0.5,
-        port_ids: ['m_hv_transformer_port_3', 'm_hv_transformer_port_4'],
+        port_ids: ['m_hv_transformer_port_1', 'm_hv_transformer_port_2'],
       },
     ];
   }

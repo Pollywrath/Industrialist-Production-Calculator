@@ -18,19 +18,19 @@ const definitions = [
     id: 'r_quarry_01',
     name: 'Soil/Clay Extraction',
     outputs: [
-      { product_id: 'p_soil', port_ids: ['m_quarry_port_3'] },
-      { product_id: 'p_clay', port_ids: ['m_quarry_port_4'] },
+      { product_id: 'p_soil', port_ids: ['m_quarry_port_2'] },
+      { product_id: 'p_clay', port_ids: ['m_quarry_port_3'] },
     ],
   },
   {
     id: 'r_quarry_02',
     name: 'Sand Extraction',
-    outputs: [{ product_id: 'p_sand', port_ids: ['m_quarry_port_3'] }],
+    outputs: [{ product_id: 'p_sand', port_ids: ['m_quarry_port_2'] }],
   },
   {
     id: 'r_quarry_03',
     name: 'Limestone Extraction',
-    outputs: [{ product_id: 'p_limestone', port_ids: ['m_quarry_port_3'] }],
+    outputs: [{ product_id: 'p_limestone', port_ids: ['m_quarry_port_2'] }],
   },
 ];
 
@@ -88,7 +88,7 @@ const quarryRecipes: SpecialRecipe[] = definitions.map((definition) => {
                 product_id: 'p_water',
                 quantity: requested * CYCLE_TIME,
                 allowZeroQuantity: true,
-                port_ids: ['m_quarry_port_2'],
+                port_ids: ['m_quarry_port_1'],
               },
             ]
           : [],

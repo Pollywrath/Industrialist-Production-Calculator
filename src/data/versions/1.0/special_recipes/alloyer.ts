@@ -17,17 +17,17 @@ const r_alloyer_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_iron_ingot',
       quantity: 4,
-      port_ids: ['m_alloyer_port_4'],
+      port_ids: ['m_alloyer_port_2'],
     },
     {
       product_id: 'p_aluminium_ingot',
       quantity: 2,
-      port_ids: ['m_alloyer_port_3'],
+      port_ids: ['m_alloyer_port_1'],
     },
     {
       product_id: 'p_steam',
       quantity: 200,
-      port_ids: ['m_alloyer_port_5'],
+      port_ids: ['m_alloyer_port_3'],
     },
   ],
   outputs: [
@@ -35,7 +35,7 @@ const r_alloyer_01Base: SpecialRecipe['base'] = {
       product_id: 'p_molten_ferroaluminium_alloy',
       quantity: 2,
       temperature: 18,
-      port_ids: ['m_alloyer_port_2'],
+      port_ids: ['m_alloyer_port_4'],
     },
   ],
 };
@@ -52,17 +52,17 @@ const r_alloyer_02Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_gold_ingot',
       quantity: 1,
-      port_ids: ['m_alloyer_port_4'],
+      port_ids: ['m_alloyer_port_2'],
     },
     {
       product_id: 'p_aluminium_ingot',
       quantity: 2,
-      port_ids: ['m_alloyer_port_3'],
+      port_ids: ['m_alloyer_port_1'],
     },
     {
       product_id: 'p_steam',
       quantity: 200,
-      port_ids: ['m_alloyer_port_5'],
+      port_ids: ['m_alloyer_port_3'],
     },
   ],
   outputs: [
@@ -70,7 +70,7 @@ const r_alloyer_02Base: SpecialRecipe['base'] = {
       product_id: 'p_molten_purple_gold',
       quantity: 2,
       temperature: 18,
-      port_ids: ['m_alloyer_port_2'],
+      port_ids: ['m_alloyer_port_4'],
     },
   ],
 };
@@ -87,17 +87,17 @@ const r_alloyer_03Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_copper_ingot',
       quantity: 6,
-      port_ids: ['m_alloyer_port_4'],
+      port_ids: ['m_alloyer_port_2'],
     },
     {
       product_id: 'p_zinc',
       quantity: 3,
-      port_ids: ['m_alloyer_port_3'],
+      port_ids: ['m_alloyer_port_1'],
     },
     {
       product_id: 'p_steam',
       quantity: 200,
-      port_ids: ['m_alloyer_port_5'],
+      port_ids: ['m_alloyer_port_3'],
     },
   ],
   outputs: [
@@ -105,7 +105,7 @@ const r_alloyer_03Base: SpecialRecipe['base'] = {
       product_id: 'p_liquid_brass',
       quantity: 9,
       temperature: 18,
-      port_ids: ['m_alloyer_port_2'],
+      port_ids: ['m_alloyer_port_4'],
     },
   ],
 };

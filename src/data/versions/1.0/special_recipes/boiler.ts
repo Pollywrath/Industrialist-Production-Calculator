@@ -145,13 +145,13 @@ const r_boiler_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_water',
       quantity: 3,
-      port_ids: ['m_boiler_port_2'],
+      port_ids: ['m_boiler_port_1'],
     },
     {
       product_id: 'p_water',
       quantity: 3,
       product_link_id: 'coolant',
-      port_ids: ['m_boiler_port_4'],
+      port_ids: ['m_boiler_port_2'],
     },
   ],
   outputs: [
@@ -160,13 +160,13 @@ const r_boiler_01Base: SpecialRecipe['base'] = {
       quantity: 3,
       temperature: 104.74,
       product_link_id: 'coolant',
-      port_ids: ['m_boiler_port_3'],
+      port_ids: ['m_boiler_port_4'],
     },
     {
       product_id: 'p_steam',
       quantity: 90,
       temperature: 128.74,
-      port_ids: ['m_boiler_port_1'],
+      port_ids: ['m_boiler_port_3'],
     },
   ],
   runtime: {
@@ -285,12 +285,12 @@ const r_boiler_01: SpecialRecipe = {
 
       const recipe = {
         inputs: [
-          { product_id: 'p_water', quantity: 3, port_ids: ['m_boiler_port_2'] },
+          { product_id: 'p_water', quantity: 3, port_ids: ['m_boiler_port_1'] },
           {
             product_id: coolantFluid,
             quantity: 3,
             product_link_id: 'coolant',
-            port_ids: ['m_boiler_port_4'],
+            port_ids: ['m_boiler_port_2'],
           },
         ],
         outputs: [
@@ -299,13 +299,13 @@ const r_boiler_01: SpecialRecipe = {
             quantity: 3,
             temperature: Math.max(18, roundTo(coolantOutTemp - heatLoss, 2)),
             product_link_id: 'coolant',
-            port_ids: ['m_boiler_port_3'],
+            port_ids: ['m_boiler_port_4'],
           },
           {
             product_id: 'p_steam',
             quantity: steamQty,
             temperature: Math.max(18, roundTo(steamOutTemp - heatLoss, 2)),
-            port_ids: ['m_boiler_port_1'],
+            port_ids: ['m_boiler_port_3'],
           },
         ],
         runtime: {
@@ -331,7 +331,7 @@ const r_boiler_01: SpecialRecipe = {
           {
             product_id: 'p_water',
             quantity: 3,
-            port_ids: ['m_boiler_port_2'],
+            port_ids: ['m_boiler_port_1'],
           },
         ],
         outputs: [
@@ -339,7 +339,7 @@ const r_boiler_01: SpecialRecipe = {
             product_id: 'p_steam',
             quantity: steamQty,
             temperature: Math.max(18, roundTo(steamOutTemp - heatLoss, 2)),
-            port_ids: ['m_boiler_port_1'],
+            port_ids: ['m_boiler_port_3'],
           },
         ],
         runtime: {

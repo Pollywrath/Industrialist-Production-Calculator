@@ -62,7 +62,7 @@ const addOakLogSodiumCarbonate = (
         quantity: 16 * (recipe.cycle_time ?? base.cycle_time),
         temperature: 18,
         voidable: true,
-        port_ids: ['m_industrial_firebox_port_1'],
+        port_ids: ['m_industrial_firebox_port_3'],
       },
     ],
   };
@@ -88,12 +88,12 @@ const r_industrial_firebox_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_coke_fuel',
       quantity: 1.5,
-      port_ids: ['m_industrial_firebox_port_2'],
+      port_ids: ['m_industrial_firebox_port_1'],
     },
     {
       product_id: 'p_liquid_sulfur',
       quantity: 4.5,
-      port_ids: ['m_industrial_firebox_port_3'],
+      port_ids: ['m_industrial_firebox_port_2'],
     },
   ],
   outputs: [
@@ -119,12 +119,12 @@ const r_industrial_firebox_02Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_coke_fuel',
       quantity: 1.5,
-      port_ids: ['m_industrial_firebox_port_2'],
+      port_ids: ['m_industrial_firebox_port_1'],
     },
     {
       product_id: 'p_boric_acid',
       quantity: 2,
-      port_ids: ['m_industrial_firebox_port_3'],
+      port_ids: ['m_industrial_firebox_port_2'],
     },
   ],
   outputs: [
@@ -133,7 +133,7 @@ const r_industrial_firebox_02Base: SpecialRecipe['base'] = {
       quantity: 1,
       temperature: 18,
       voidable: true,
-      port_ids: ['m_industrial_firebox_port_1'],
+      port_ids: ['m_industrial_firebox_port_3'],
     },
   ],
 };
@@ -150,12 +150,12 @@ const r_industrial_firebox_03Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_coke_fuel',
       quantity: 0.5,
-      port_ids: ['m_industrial_firebox_port_2'],
+      port_ids: ['m_industrial_firebox_port_1'],
     },
     {
       product_id: 'p_water',
       quantity: 12,
-      port_ids: ['m_industrial_firebox_port_3'],
+      port_ids: ['m_industrial_firebox_port_2'],
     },
   ],
   outputs: [
@@ -181,12 +181,12 @@ const r_industrial_firebox_04Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_coke_fuel',
       quantity: 0.5,
-      port_ids: ['m_industrial_firebox_port_2'],
+      port_ids: ['m_industrial_firebox_port_1'],
     },
     {
       product_id: 'p_filtered_water',
       quantity: 12,
-      port_ids: ['m_industrial_firebox_port_3'],
+      port_ids: ['m_industrial_firebox_port_2'],
     },
   ],
   outputs: [
@@ -212,12 +212,12 @@ const r_industrial_firebox_05Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_coke_fuel',
       quantity: 0.5,
-      port_ids: ['m_industrial_firebox_port_2'],
+      port_ids: ['m_industrial_firebox_port_1'],
     },
     {
       product_id: 'p_distilled_water',
       quantity: 12,
-      port_ids: ['m_industrial_firebox_port_3'],
+      port_ids: ['m_industrial_firebox_port_2'],
     },
   ],
   outputs: [
@@ -243,12 +243,12 @@ const r_industrial_firebox_06Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_coke_fuel',
       quantity: 0.5,
-      port_ids: ['m_industrial_firebox_port_2'],
+      port_ids: ['m_industrial_firebox_port_1'],
     },
     {
       product_id: 'p_concentrated_salt_solution',
       quantity: 12,
-      port_ids: ['m_industrial_firebox_port_3'],
+      port_ids: ['m_industrial_firebox_port_2'],
     },
   ],
   outputs: [
@@ -264,7 +264,7 @@ const r_industrial_firebox_06Base: SpecialRecipe['base'] = {
       quantity: 2,
       temperature: 18,
       voidable: true,
-      port_ids: ['m_industrial_firebox_port_1'],
+      port_ids: ['m_industrial_firebox_port_3'],
     },
   ],
 };
@@ -281,12 +281,12 @@ const r_industrial_firebox_07Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_water',
       quantity: 16,
-      port_ids: ['m_industrial_firebox_port_3'],
+      port_ids: ['m_industrial_firebox_port_2'],
     },
     {
       product_id: 'p_oak_log',
       quantity: 1,
-      port_ids: ['m_industrial_firebox_port_2'],
+      port_ids: ['m_industrial_firebox_port_1'],
     },
   ],
   outputs: [
@@ -302,7 +302,7 @@ const r_industrial_firebox_07Base: SpecialRecipe['base'] = {
       quantity: 16,
       temperature: 18,
       voidable: true,
-      port_ids: ['m_industrial_firebox_port_1'],
+      port_ids: ['m_industrial_firebox_port_3'],
     },
   ],
 };
@@ -342,9 +342,9 @@ const r_industrial_firebox_01: SpecialRecipe = {
         {
           product_id: fuel.product_id,
           quantity: fuelQty,
-          port_ids: ['m_industrial_firebox_port_2'],
+          port_ids: ['m_industrial_firebox_port_1'],
         },
-        { product_id: 'p_liquid_sulfur', quantity: 4.5, port_ids: ['m_industrial_firebox_port_3'] },
+        { product_id: 'p_liquid_sulfur', quantity: 4.5, port_ids: ['m_industrial_firebox_port_2'] },
       ],
     };
 
@@ -373,9 +373,9 @@ const r_industrial_firebox_02: SpecialRecipe = {
         {
           product_id: fuel.product_id,
           quantity: fuelQty,
-          port_ids: ['m_industrial_firebox_port_2'],
+          port_ids: ['m_industrial_firebox_port_1'],
         },
-        { product_id: 'p_boric_acid', quantity: 2, port_ids: ['m_industrial_firebox_port_3'] },
+        { product_id: 'p_boric_acid', quantity: 2, port_ids: ['m_industrial_firebox_port_2'] },
       ],
     };
 
@@ -404,9 +404,9 @@ const r_industrial_firebox_03: SpecialRecipe = {
         {
           product_id: fuel.product_id,
           quantity: fuelQty,
-          port_ids: ['m_industrial_firebox_port_2'],
+          port_ids: ['m_industrial_firebox_port_1'],
         },
-        { product_id: 'p_water', quantity: 12, port_ids: ['m_industrial_firebox_port_3'] },
+        { product_id: 'p_water', quantity: 12, port_ids: ['m_industrial_firebox_port_2'] },
       ],
     };
 
@@ -435,9 +435,9 @@ const r_industrial_firebox_04: SpecialRecipe = {
         {
           product_id: fuel.product_id,
           quantity: fuelQty,
-          port_ids: ['m_industrial_firebox_port_2'],
+          port_ids: ['m_industrial_firebox_port_1'],
         },
-        { product_id: 'p_filtered_water', quantity: 12, port_ids: ['m_industrial_firebox_port_3'] },
+        { product_id: 'p_filtered_water', quantity: 12, port_ids: ['m_industrial_firebox_port_2'] },
       ],
     };
 
@@ -466,12 +466,12 @@ const r_industrial_firebox_05: SpecialRecipe = {
         {
           product_id: fuel.product_id,
           quantity: fuelQty,
-          port_ids: ['m_industrial_firebox_port_2'],
+          port_ids: ['m_industrial_firebox_port_1'],
         },
         {
           product_id: 'p_distilled_water',
           quantity: 12,
-          port_ids: ['m_industrial_firebox_port_3'],
+          port_ids: ['m_industrial_firebox_port_2'],
         },
       ],
     };
@@ -501,12 +501,12 @@ const r_industrial_firebox_06: SpecialRecipe = {
         {
           product_id: fuel.product_id,
           quantity: fuelQty,
-          port_ids: ['m_industrial_firebox_port_2'],
+          port_ids: ['m_industrial_firebox_port_1'],
         },
         {
           product_id: 'p_concentrated_salt_solution',
           quantity: 12,
-          port_ids: ['m_industrial_firebox_port_3'],
+          port_ids: ['m_industrial_firebox_port_2'],
         },
       ],
     };

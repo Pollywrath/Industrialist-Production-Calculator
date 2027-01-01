@@ -12,17 +12,17 @@
         {
           "product_id": "p_sand",
           "quantity": 16,
-          "port_ids": ["m_oil_fracking_tower_port_5"]
+          "port_ids": ["m_oil_fracking_tower_port_4"]
         },
         {
           "product_id": "p_hydrofluoric_acid",
           "quantity": 20,
-          "port_ids": ["m_oil_fracking_tower_port_4"]
+          "port_ids": ["m_oil_fracking_tower_port_3"]
         },
         {
           "product_id": "p_water",
           "quantity": 40,
-          "port_ids": ["m_oil_fracking_tower_port_3"]
+          "port_ids": ["m_oil_fracking_tower_port_1"]
         },
         {
           "product_id": "p_steam",
@@ -36,7 +36,7 @@
           "quantity": 100,
           "temperature": 18,
           "voidable": true,
-          "port_ids": ["m_oil_fracking_tower_port_6"]
+          "port_ids": ["m_oil_fracking_tower_port_5"]
         }
       ]
     },
@@ -52,17 +52,17 @@
         {
           "product_id": "p_sand",
           "quantity": 16,
-          "port_ids": ["m_oil_fracking_tower_port_5"]
+          "port_ids": ["m_oil_fracking_tower_port_4"]
         },
         {
           "product_id": "p_acetic_acid",
           "quantity": 20,
-          "port_ids": ["m_oil_fracking_tower_port_4"]
+          "port_ids": ["m_oil_fracking_tower_port_3"]
         },
         {
           "product_id": "p_water",
           "quantity": 40,
-          "port_ids": ["m_oil_fracking_tower_port_3"]
+          "port_ids": ["m_oil_fracking_tower_port_1"]
         },
         {
           "product_id": "p_steam",
@@ -76,7 +76,7 @@
           "quantity": 100,
           "temperature": 18,
           "voidable": true,
-          "port_ids": ["m_oil_fracking_tower_port_6"]
+          "port_ids": ["m_oil_fracking_tower_port_5"]
         }
       ]
     },
@@ -97,7 +97,7 @@
         {
           "product_id": "p_oxygen",
           "quantity": 60,
-          "port_ids": ["m_advanced_oxidation_plant_port_2"]
+          "port_ids": ["m_advanced_oxidation_plant_port_4"]
         }
       ],
       "outputs": [
@@ -105,7 +105,7 @@
           "product_id": "p_ethanol",
           "quantity": 60,
           "temperature": 18,
-          "port_ids": ["m_advanced_oxidation_plant_port_6"]
+          "port_ids": ["m_advanced_oxidation_plant_port_8"]
         },
         {
           "product_id": "p_hydrogen",
@@ -127,12 +127,12 @@
         {
           "product_id": "p_methane",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -156,12 +156,12 @@
         {
           "product_id": "p_hydrogen",
           "quantity": 120,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -185,12 +185,12 @@
         {
           "product_id": "p_methane",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_filtered_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -214,12 +214,12 @@
         {
           "product_id": "p_hydrogen",
           "quantity": 120,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_filtered_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -243,12 +243,12 @@
         {
           "product_id": "p_methane",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_distilled_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -272,12 +272,12 @@
         {
           "product_id": "p_hydrogen",
           "quantity": 120,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_distilled_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -301,12 +301,12 @@
         {
           "product_id": "p_tail_gas",
           "quantity": 75,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -330,12 +330,12 @@
         {
           "product_id": "p_tail_gas",
           "quantity": 75,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_filtered_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -359,12 +359,12 @@
         {
           "product_id": "p_tail_gas",
           "quantity": 75,
-          "port_ids": ["m_gas_burner_port_2"]
+          "port_ids": ["m_gas_burner_port_1"]
         },
         {
           "product_id": "p_distilled_water",
           "quantity": 30,
-          "port_ids": ["m_gas_burner_port_1"]
+          "port_ids": ["m_gas_burner_port_2"]
         }
       ],
       "outputs": [
@@ -388,17 +388,17 @@
         {
           "product_id": "p_sand",
           "quantity": 16,
-          "port_ids": ["m_oil_fracking_tower_port_5"]
+          "port_ids": ["m_oil_fracking_tower_port_4"]
         },
         {
           "product_id": "p_hydrochloric_acid",
           "quantity": 20,
-          "port_ids": ["m_oil_fracking_tower_port_4"]
+          "port_ids": ["m_oil_fracking_tower_port_3"]
         },
         {
           "product_id": "p_water",
           "quantity": 40,
-          "port_ids": ["m_oil_fracking_tower_port_3"]
+          "port_ids": ["m_oil_fracking_tower_port_1"]
         },
         {
           "product_id": "p_steam",
@@ -410,7 +410,7 @@
         {
           "product_id": "p_fracking_oil",
           "quantity": 100,
-          "port_ids": ["m_oil_fracking_tower_port_6"],
+          "port_ids": ["m_oil_fracking_tower_port_5"],
           "temperature": 18
         }
       ]
@@ -428,8 +428,8 @@
           "product_id": "p_fracking_oil",
           "quantity": 200,
           "port_ids": [
-            "m_atmospheric_distillation_plant_port_9",
-            "m_atmospheric_distillation_plant_port_8"
+            "m_atmospheric_distillation_plant_port_1",
+            "m_atmospheric_distillation_plant_port_2"
           ]
         }
       ],
@@ -438,13 +438,13 @@
           "product_id": "p_residue",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_7"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_3"]
         },
         {
           "product_id": "p_heavy_oil",
           "quantity": 40,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_6"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_4"]
         },
         {
           "product_id": "p_light_oil",
@@ -456,25 +456,25 @@
           "product_id": "p_naphtha",
           "quantity": 10,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_4"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_6"]
         },
         {
           "product_id": "p_gasoline",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_2"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_8"]
         },
         {
           "product_id": "p_water-free_gas",
           "quantity": 720,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_2"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_8"]
         },
         {
           "product_id": "p_crude_oil",
           "quantity": 20,
           "temperature": 18,
-          "port_ids": ["m_atmospheric_distillation_plant_port_1"]
+          "port_ids": ["m_atmospheric_distillation_plant_port_9"]
         }
       ]
     },
@@ -602,19 +602,26 @@
       "inputs": [
         {
           "product_id": "p_ngl",
-          "quantity": 20
+          "quantity": 20,
+          "port_ids": [
+            "m_chemical_reactor_port_3",
+            "m_chemical_reactor_port_4",
+            "m_chemical_reactor_port_5"
+          ]
         }
       ],
       "outputs": [
         {
           "product_id": "p_hydrogen",
           "quantity": 10,
-          "temperature": 18
+          "temperature": 18,
+          "port_ids": ["m_chemical_reactor_port_6"]
         },
         {
           "product_id": "p_paraxylene",
           "quantity": 6,
-          "temperature": 18
+          "temperature": 18,
+          "port_ids": ["m_chemical_reactor_port_7"]
         }
       ]
     },
@@ -630,7 +637,7 @@
         {
           "product_id": "p_crude_oil",
           "quantity": 0.75,
-          "port_ids": ["m_liquid_boiler_port_2"]
+          "port_ids": ["m_liquid_boiler_port_1"]
         }
       ],
       "outputs": [
@@ -638,7 +645,7 @@
           "product_id": "p_crude_oil",
           "quantity": 0.75,
           "temperature": 600,
-          "port_ids": ["m_liquid_boiler_port_4"]
+          "port_ids": ["m_liquid_boiler_port_2"]
         }
       ]
     },
@@ -678,12 +685,12 @@
         {
           "product_id": "p_crude_diesel",
           "quantity": 2,
-          "port_ids": ["m_industrial_diesel_refinery_port_3"]
+          "port_ids": ["m_industrial_diesel_refinery_port_1"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 0.1,
-          "port_ids": ["m_industrial_diesel_refinery_port_4"]
+          "port_ids": ["m_industrial_diesel_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -691,13 +698,13 @@
           "product_id": "p_poor_quality_diesel",
           "quantity": 1.85,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_2"]
+          "port_ids": ["m_industrial_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.2,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_1"]
+          "port_ids": ["m_industrial_diesel_refinery_port_3"]
         }
       ]
     },
@@ -713,12 +720,12 @@
         {
           "product_id": "p_poor_quality_diesel",
           "quantity": 1.85,
-          "port_ids": ["m_industrial_diesel_refinery_port_3"]
+          "port_ids": ["m_industrial_diesel_refinery_port_1"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 0.1,
-          "port_ids": ["m_industrial_diesel_refinery_port_4"]
+          "port_ids": ["m_industrial_diesel_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -726,13 +733,13 @@
           "product_id": "p_diesel",
           "quantity": 1.71,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_2"]
+          "port_ids": ["m_industrial_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.2,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_1"]
+          "port_ids": ["m_industrial_diesel_refinery_port_3"]
         }
       ]
     },
@@ -748,12 +755,12 @@
         {
           "product_id": "p_diesel",
           "quantity": 1.71,
-          "port_ids": ["m_industrial_diesel_refinery_port_3"]
+          "port_ids": ["m_industrial_diesel_refinery_port_1"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 0.1,
-          "port_ids": ["m_industrial_diesel_refinery_port_4"]
+          "port_ids": ["m_industrial_diesel_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -761,13 +768,13 @@
           "product_id": "p_refined_diesel",
           "quantity": 1.58,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_2"]
+          "port_ids": ["m_industrial_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.2,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_1"]
+          "port_ids": ["m_industrial_diesel_refinery_port_3"]
         }
       ]
     },
@@ -783,12 +790,12 @@
         {
           "product_id": "p_refined_diesel",
           "quantity": 1.58,
-          "port_ids": ["m_industrial_diesel_refinery_port_3"]
+          "port_ids": ["m_industrial_diesel_refinery_port_1"]
         },
         {
           "product_id": "p_machine_oil",
           "quantity": 0.1,
-          "port_ids": ["m_industrial_diesel_refinery_port_4"]
+          "port_ids": ["m_industrial_diesel_refinery_port_2"]
         }
       ],
       "outputs": [
@@ -796,13 +803,13 @@
           "product_id": "p_gasoline",
           "quantity": 1.46,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_2"]
+          "port_ids": ["m_industrial_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_residue",
           "quantity": 0.2,
           "temperature": 18,
-          "port_ids": ["m_industrial_diesel_refinery_port_1"]
+          "port_ids": ["m_industrial_diesel_refinery_port_3"]
         }
       ]
     },
@@ -818,12 +825,12 @@
         {
           "product_id": "p_light_oil",
           "quantity": 12,
-          "port_ids": ["m_industrial_oil_separator_port_2"]
+          "port_ids": ["m_industrial_oil_separator_port_1"]
         },
         {
           "product_id": "p_steam",
           "quantity": 20,
-          "port_ids": ["m_industrial_oil_separator_port_3"]
+          "port_ids": ["m_industrial_oil_separator_port_2"]
         }
       ],
       "outputs": [
@@ -831,13 +838,13 @@
           "product_id": "p_residue",
           "quantity": 4.5,
           "temperature": 18,
-          "port_ids": ["m_industrial_oil_separator_port_7"]
+          "port_ids": ["m_industrial_oil_separator_port_5"]
         },
         {
           "product_id": "p_diesel",
           "quantity": 6,
           "temperature": 18,
-          "port_ids": ["m_industrial_oil_separator_port_5"]
+          "port_ids": ["m_industrial_oil_separator_port_3"]
         },
         {
           "product_id": "p_crude_oil",
@@ -859,7 +866,7 @@
         {
           "product_id": "p_liquid_nitrogen",
           "quantity": 4,
-          "port_ids": ["m_vaporizer_port_2"]
+          "port_ids": ["m_vaporizer_port_1"]
         }
       ],
       "outputs": [
@@ -867,7 +874,7 @@
           "product_id": "p_nitrogen",
           "quantity": 32,
           "temperature": 18,
-          "port_ids": ["m_vaporizer_port_3"]
+          "port_ids": ["m_vaporizer_port_2"]
         }
       ]
     },
@@ -883,7 +890,7 @@
         {
           "product_id": "p_liquid_oxygen",
           "quantity": 3,
-          "port_ids": ["m_vaporizer_port_2"]
+          "port_ids": ["m_vaporizer_port_1"]
         }
       ],
       "outputs": [
@@ -891,7 +898,7 @@
           "product_id": "p_oxygen",
           "quantity": 24,
           "temperature": 18,
-          "port_ids": ["m_vaporizer_port_3"]
+          "port_ids": ["m_vaporizer_port_2"]
         }
       ]
     },
@@ -907,7 +914,7 @@
         {
           "product_id": "p_liquid_argon",
           "quantity": 3,
-          "port_ids": ["m_vaporizer_port_2"]
+          "port_ids": ["m_vaporizer_port_1"]
         }
       ],
       "outputs": [
@@ -915,7 +922,7 @@
           "product_id": "p_argon",
           "quantity": 24,
           "temperature": 18,
-          "port_ids": ["m_vaporizer_port_3"]
+          "port_ids": ["m_vaporizer_port_2"]
         }
       ]
     },
@@ -930,29 +937,34 @@
       "inputs": [
         {
           "product_id": "p_raw_gas",
-          "quantity": 120
+          "quantity": 120,
+          "port_ids": ["m_gas_condenser_port_1"]
         }
       ],
       "outputs": [
         {
           "product_id": "p_water-free_gas",
           "quantity": 60,
-          "temperature": 18
+          "temperature": 18,
+          "port_ids": ["m_gas_condenser_port_2"]
         },
         {
           "product_id": "p_water",
           "quantity": 9,
-          "temperature": 10
+          "temperature": 10,
+          "port_ids": ["m_gas_condenser_port_3"]
         },
         {
           "product_id": "p_crude_oil",
           "quantity": 0.8,
-          "temperature": 18
+          "temperature": 18,
+          "port_ids": ["m_gas_condenser_port_4"]
         },
         {
           "product_id": "p_hydrogen_sulfide",
           "quantity": 0.1,
-          "temperature": 18
+          "temperature": 18,
+          "port_ids": ["m_gas_condenser_port_5"]
         }
       ]
     },
@@ -968,12 +980,12 @@
         {
           "product_id": "p_machine_oil",
           "quantity": 0.15,
-          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+          "port_ids": ["m_advanced_diesel_refinery_port_2"]
         },
         {
           "product_id": "p_crude_diesel",
           "quantity": 3.15,
-          "port_ids": ["m_advanced_diesel_refinery_port_2"]
+          "port_ids": ["m_advanced_diesel_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -981,13 +993,13 @@
           "product_id": "p_residue",
           "quantity": 0.28,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_6"]
+          "port_ids": ["m_advanced_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_poor_quality_diesel",
           "quantity": 2.87,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_4"]
+          "port_ids": ["m_advanced_diesel_refinery_port_3"]
         }
       ]
     },
@@ -1003,12 +1015,12 @@
         {
           "product_id": "p_machine_oil",
           "quantity": 0.15,
-          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+          "port_ids": ["m_advanced_diesel_refinery_port_2"]
         },
         {
           "product_id": "p_diesel",
           "quantity": 2.59,
-          "port_ids": ["m_advanced_diesel_refinery_port_2"]
+          "port_ids": ["m_advanced_diesel_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -1016,13 +1028,13 @@
           "product_id": "p_residue",
           "quantity": 0.21,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_6"]
+          "port_ids": ["m_advanced_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_refined_diesel",
           "quantity": 2.38,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_4"]
+          "port_ids": ["m_advanced_diesel_refinery_port_3"]
         }
       ]
     },
@@ -1038,12 +1050,12 @@
         {
           "product_id": "p_machine_oil",
           "quantity": 0.15,
-          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+          "port_ids": ["m_advanced_diesel_refinery_port_2"]
         },
         {
           "product_id": "p_poor_quality_diesel",
           "quantity": 2.87,
-          "port_ids": ["m_advanced_diesel_refinery_port_2"]
+          "port_ids": ["m_advanced_diesel_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -1051,13 +1063,13 @@
           "product_id": "p_residue",
           "quantity": 0.28,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_6"]
+          "port_ids": ["m_advanced_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_diesel",
           "quantity": 2.59,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_4"]
+          "port_ids": ["m_advanced_diesel_refinery_port_3"]
         }
       ]
     },
@@ -1073,12 +1085,12 @@
         {
           "product_id": "p_machine_oil",
           "quantity": 0.15,
-          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+          "port_ids": ["m_advanced_diesel_refinery_port_2"]
         },
         {
           "product_id": "p_refined_diesel",
           "quantity": 2.38,
-          "port_ids": ["m_advanced_diesel_refinery_port_2"]
+          "port_ids": ["m_advanced_diesel_refinery_port_1"]
         }
       ],
       "outputs": [
@@ -1086,13 +1098,49 @@
           "product_id": "p_residue",
           "quantity": 0.21,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_6"]
+          "port_ids": ["m_advanced_diesel_refinery_port_4"]
         },
         {
           "product_id": "p_gasoline",
           "quantity": 2.17,
           "temperature": 18,
-          "port_ids": ["m_advanced_diesel_refinery_port_4"]
+          "port_ids": ["m_advanced_diesel_refinery_port_3"]
+        }
+      ]
+    },
+    {
+      "id": "r_crude_oil_separator_01",
+      "name": "Hot Crude Oil Separation",
+      "machine_id": "m_crude_oil_separator",
+      "cycle_time": 1,
+      "power_use": 2200,
+      "power_type": "MV",
+      "pollution": 0.432,
+      "inputs": [
+        {
+          "product_id": "p_hot_crude_oil",
+          "quantity": 1.5,
+          "port_ids": ["m_crude_oil_separator_port_1"]
+        }
+      ],
+      "outputs": [
+        {
+          "product_id": "p_crude_diesel",
+          "quantity": 0.675,
+          "temperature": 18,
+          "port_ids": ["m_crude_oil_separator_port_2"]
+        },
+        {
+          "product_id": "p_gasoline",
+          "quantity": 0.3,
+          "temperature": 18,
+          "port_ids": ["m_crude_oil_separator_port_3", "m_crude_oil_separator_port_4"]
+        },
+        {
+          "product_id": "p_residue",
+          "quantity": 0.3,
+          "temperature": 18,
+          "port_ids": ["m_crude_oil_separator_port_5"]
         }
       ]
     }

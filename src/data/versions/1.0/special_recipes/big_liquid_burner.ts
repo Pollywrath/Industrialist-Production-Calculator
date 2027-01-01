@@ -28,9 +28,9 @@ const r_big_liquid_burner_01Base: SpecialRecipe['base'] = {
       product_id: 'any_fluid',
       quantity: 120,
       port_ids: [
-        'm_big_liquid_burner_port_3',
-        'm_big_liquid_burner_port_2',
         'm_big_liquid_burner_port_1',
+        'm_big_liquid_burner_port_2',
+        'm_big_liquid_burner_port_3',
       ],
     },
   ],
@@ -59,9 +59,9 @@ const r_big_liquid_burner_01: SpecialRecipe = {
           product_id: resolvedFluid,
           quantity: 120,
           port_ids: [
-            'm_big_liquid_burner_port_3',
-            'm_big_liquid_burner_port_2',
             'm_big_liquid_burner_port_1',
+            'm_big_liquid_burner_port_2',
+            'm_big_liquid_burner_port_3',
           ],
         },
       ],

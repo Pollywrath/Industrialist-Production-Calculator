@@ -282,7 +282,7 @@ const r_modular_diesel_engine_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_refined_diesel',
       quantity: 0.092453,
-      port_ids: ['m_diesel_engine_fuel_input_port_2'],
+      port_ids: ['m_diesel_engine_fuel_input_port_1'],
     },
   ],
   outputs: [],
@@ -456,7 +456,7 @@ const r_modular_diesel_engine_01: SpecialRecipe = {
         {
           product_id: fuelDefinition.product_id,
           quantity: roundTo(metrics.fuelUsage, 6),
-          port_ids: ['m_diesel_engine_fuel_input_port_2'],
+          port_ids: ['m_diesel_engine_fuel_input_port_1'],
         },
       ],
     };

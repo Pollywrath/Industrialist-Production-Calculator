@@ -159,7 +159,7 @@ const r_modular_turbine_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_high_pressure_steam',
       quantity: 6000,
-      port_ids: ['m_turbine_input_port_1', 'm_turbine_input_port_2'],
+      port_ids: ['m_turbine_input_port_2', 'm_turbine_input_port_1'],
     },
   ],
   outputs: [
@@ -336,7 +336,7 @@ const r_modular_turbine_01: SpecialRecipe = {
         {
           product_id: 'p_high_pressure_steam',
           quantity: roundTo(result.steamFlow, 1),
-          port_ids: ['m_turbine_input_port_1', 'm_turbine_input_port_2'],
+          port_ids: ['m_turbine_input_port_2', 'm_turbine_input_port_1'],
         },
       ],
       outputs: [

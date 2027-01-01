@@ -12,7 +12,7 @@ const r_incinerator_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'any_item',
       quantity: 40,
-      port_ids: ['m_incinerator_port_2', 'm_incinerator_port_1'],
+      port_ids: ['m_incinerator_port_1', 'm_incinerator_port_2'],
     },
   ],
   outputs: [],
@@ -39,7 +39,7 @@ const r_incinerator_01: SpecialRecipe = {
         {
           product_id: resolvedFluid,
           quantity: 40,
-          port_ids: ['m_incinerator_port_2', 'm_incinerator_port_1'],
+          port_ids: ['m_incinerator_port_1', 'm_incinerator_port_2'],
         },
       ],
     };

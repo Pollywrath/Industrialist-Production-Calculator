@@ -24,13 +24,13 @@ const r_festive_coal_power_plant_01Base: SpecialRecipe['base'] = {
       product_id: 'p_coal',
       quantity: 0,
       allowZeroQuantity: true,
-      port_ids: ['m_festive_coal_power_plant_port_6', 'm_festive_coal_power_plant_port_7'],
+      port_ids: ['m_festive_coal_power_plant_port_2', 'm_festive_coal_power_plant_port_3'],
     },
     {
       product_id: 'p_distilled_water',
       quantity: 0,
       allowZeroQuantity: true,
-      port_ids: ['m_festive_coal_power_plant_port_5'],
+      port_ids: ['m_festive_coal_power_plant_port_1'],
     },
   ],
   outputs: [
@@ -46,7 +46,7 @@ const r_festive_coal_power_plant_01Base: SpecialRecipe['base'] = {
       quantity: 0,
       allowZeroQuantity: true,
       temperature: 0,
-      port_ids: ['m_festive_coal_power_plant_port_3'],
+      port_ids: ['m_festive_coal_power_plant_port_5'],
     },
   ],
 };
@@ -122,13 +122,13 @@ const r_festive_coal_power_plant_01: SpecialRecipe = {
           product_id: 'p_coal',
           quantity: coalFlow,
           allowZeroQuantity: true,
-          port_ids: ['m_festive_coal_power_plant_port_6', 'm_festive_coal_power_plant_port_7'],
+          port_ids: ['m_festive_coal_power_plant_port_2', 'm_festive_coal_power_plant_port_3'],
         },
         {
           product_id: 'p_distilled_water',
           quantity: waterFlow,
           allowZeroQuantity: true,
-          port_ids: ['m_festive_coal_power_plant_port_5'],
+          port_ids: ['m_festive_coal_power_plant_port_1'],
         },
       ],
       outputs: [
@@ -144,7 +144,7 @@ const r_festive_coal_power_plant_01: SpecialRecipe = {
           quantity: exhaustFlow,
           allowZeroQuantity: true,
           temperature: exhaustTemperature,
-          port_ids: ['m_festive_coal_power_plant_port_3'],
+          port_ids: ['m_festive_coal_power_plant_port_5'],
         },
       ],
     };

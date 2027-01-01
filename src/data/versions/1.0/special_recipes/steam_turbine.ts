@@ -43,7 +43,7 @@ const r_steam_turbine_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_steam',
       quantity: 3,
-      port_ids: ['m_steam_turbine_port_3'],
+      port_ids: ['m_steam_turbine_port_1'],
     },
   ],
   outputs: [

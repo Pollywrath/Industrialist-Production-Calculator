@@ -12,17 +12,17 @@ const r_polisher_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_condensate',
       quantity: 400,
-      port_ids: ['m_polisher_port_3'],
+      port_ids: ['m_polisher_port_1'],
     },
     {
       product_id: 'p_hydrochloric_acid',
       quantity: 1,
-      port_ids: ['m_polisher_port_1'],
+      port_ids: ['m_polisher_port_2'],
     },
     {
       product_id: 'p_sodium_hydroxide_solution',
       quantity: 1,
-      port_ids: ['m_polisher_port_2'],
+      port_ids: ['m_polisher_port_3'],
     },
   ],
   outputs: [

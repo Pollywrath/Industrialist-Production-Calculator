@@ -106,9 +106,20 @@ const expanderBases: Record<string, SpecialRecipe['base']> = {
     power_use: -1410000,
     power_type: 'MV',
     pollution: 0,
-    inputs: [{ product_id: 'p_pressurized_nitrogen', quantity: INPUT_FLOW }],
+    inputs: [
+      {
+        product_id: 'p_pressurized_nitrogen',
+        quantity: INPUT_FLOW,
+        port_ids: ['m_turbo_expander_port_1'],
+      },
+    ],
     outputs: [
-      { product_id: 'p_nitrogen', quantity: OUTPUT_FLOW, temperature: -101.29715550705578 },
+      {
+        product_id: 'p_nitrogen',
+        quantity: OUTPUT_FLOW,
+        temperature: -101.29715550705578,
+        port_ids: ['m_turbo_expander_port_2', 'm_turbo_expander_port_3'],
+      },
     ],
   },
   r_turbo_expander_02: {
@@ -119,9 +130,20 @@ const expanderBases: Record<string, SpecialRecipe['base']> = {
     power_use: -1140000,
     power_type: 'MV',
     pollution: 0,
-    inputs: [{ product_id: 'p_pressurized_hydrogen', quantity: INPUT_FLOW }],
+    inputs: [
+      {
+        product_id: 'p_pressurized_hydrogen',
+        quantity: INPUT_FLOW,
+        port_ids: ['m_turbo_expander_port_1'],
+      },
+    ],
     outputs: [
-      { product_id: 'p_hydrogen', quantity: OUTPUT_FLOW, temperature: -102.04520858884035 },
+      {
+        product_id: 'p_hydrogen',
+        quantity: OUTPUT_FLOW,
+        temperature: -102.04520858884035,
+        port_ids: ['m_turbo_expander_port_2', 'm_turbo_expander_port_3'],
+      },
     ],
   },
   r_turbo_expander_03: {
@@ -132,8 +154,21 @@ const expanderBases: Record<string, SpecialRecipe['base']> = {
     power_use: -1170000,
     power_type: 'MV',
     pollution: 0,
-    inputs: [{ product_id: 'p_pressurized_helium', quantity: INPUT_FLOW }],
-    outputs: [{ product_id: 'p_helium', quantity: OUTPUT_FLOW, temperature: -139.71698756401432 }],
+    inputs: [
+      {
+        product_id: 'p_pressurized_helium',
+        quantity: INPUT_FLOW,
+        port_ids: ['m_turbo_expander_port_1'],
+      },
+    ],
+    outputs: [
+      {
+        product_id: 'p_helium',
+        quantity: OUTPUT_FLOW,
+        temperature: -139.71698756401432,
+        port_ids: ['m_turbo_expander_port_2', 'm_turbo_expander_port_3'],
+      },
+    ],
   },
 };
 

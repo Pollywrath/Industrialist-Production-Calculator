@@ -15,7 +15,7 @@ const r_geothermal_well_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_water',
       quantity: 9.09,
-      port_ids: ['m_geothermal_well_port_2'],
+      port_ids: ['m_geothermal_well_port_1'],
     },
   ],
   outputs: [
@@ -23,7 +23,7 @@ const r_geothermal_well_01Base: SpecialRecipe['base'] = {
       product_id: 'p_water',
       quantity: 6.05,
       temperature: 98,
-      port_ids: ['m_geothermal_well_port_3'],
+      port_ids: ['m_geothermal_well_port_2'],
     },
   ],
 };
@@ -40,7 +40,7 @@ const r_geothermal_well_02Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_filtered_water',
       quantity: 9.09,
-      port_ids: ['m_geothermal_well_port_2'],
+      port_ids: ['m_geothermal_well_port_1'],
     },
   ],
   outputs: [
@@ -48,7 +48,7 @@ const r_geothermal_well_02Base: SpecialRecipe['base'] = {
       product_id: 'p_filtered_water',
       quantity: 6.05,
       temperature: 98,
-      port_ids: ['m_geothermal_well_port_3'],
+      port_ids: ['m_geothermal_well_port_2'],
     },
   ],
 };
@@ -65,7 +65,7 @@ const r_geothermal_well_03Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_distilled_water',
       quantity: 9.09,
-      port_ids: ['m_geothermal_well_port_2'],
+      port_ids: ['m_geothermal_well_port_1'],
     },
   ],
   outputs: [
@@ -73,7 +73,7 @@ const r_geothermal_well_03Base: SpecialRecipe['base'] = {
       product_id: 'p_distilled_water',
       quantity: 6.05,
       temperature: 98,
-      port_ids: ['m_geothermal_well_port_3'],
+      port_ids: ['m_geothermal_well_port_2'],
     },
   ],
 };
@@ -103,14 +103,14 @@ const r_geothermal_well_01: SpecialRecipe = {
 
     const recipe = {
       inputs: [
-        { product_id: 'p_water', quantity: inputQty, port_ids: ['m_geothermal_well_port_2'] },
+        { product_id: 'p_water', quantity: inputQty, port_ids: ['m_geothermal_well_port_1'] },
       ],
       outputs: [
         {
           product_id: 'p_water',
           quantity: outputQty,
           temperature: outputTemp,
-          port_ids: ['m_geothermal_well_port_3'],
+          port_ids: ['m_geothermal_well_port_2'],
         },
       ],
     };
@@ -134,7 +134,7 @@ const r_geothermal_well_02: SpecialRecipe = {
         {
           product_id: 'p_filtered_water',
           quantity: inputQty,
-          port_ids: ['m_geothermal_well_port_2'],
+          port_ids: ['m_geothermal_well_port_1'],
         },
       ],
       outputs: [
@@ -142,7 +142,7 @@ const r_geothermal_well_02: SpecialRecipe = {
           product_id: 'p_filtered_water',
           quantity: outputQty,
           temperature: outputTemp,
-          port_ids: ['m_geothermal_well_port_3'],
+          port_ids: ['m_geothermal_well_port_2'],
         },
       ],
     };
@@ -166,7 +166,7 @@ const r_geothermal_well_03: SpecialRecipe = {
         {
           product_id: 'p_distilled_water',
           quantity: inputQty,
-          port_ids: ['m_geothermal_well_port_2'],
+          port_ids: ['m_geothermal_well_port_1'],
         },
       ],
       outputs: [
@@ -174,7 +174,7 @@ const r_geothermal_well_03: SpecialRecipe = {
           product_id: 'p_distilled_water',
           quantity: outputQty,
           temperature: outputTemp,
-          port_ids: ['m_geothermal_well_port_3'],
+          port_ids: ['m_geothermal_well_port_2'],
         },
       ],
     };

@@ -409,8 +409,9 @@ function materializeOutputs(
   running: boolean,
 ): Recipe['outputs'] {
   const { temperature, gasFlow, efficiency } = point;
-  return definition.outputs.map((entry) => ({
+  return definition.outputs.map((entry, index) => ({
     product_id: entry.productId,
+    port_ids: baseRecipes[definition.id].outputs[index].port_ids,
     quantity:
       running && gasFlow > 0 ? Math.min(MAX_PRODUCT_FLOW, gasFlow * entry.getYield(efficiency)) : 0,
     allowZeroQuantity: true,
@@ -518,6 +519,7 @@ function computeCryogenicPlant(
       {
         product_id: FEEDS[definition.feed].productId,
         quantity: running ? display.gasFlow : 0,
+        port_ids: baseRecipes[definition.id].inputs[0].port_ids,
         allowZeroQuantity: true,
       },
       ...(coolant
@@ -525,6 +527,7 @@ function computeCryogenicPlant(
             {
               product_id: coolant,
               quantity: coolantFlow,
+              port_ids: baseRecipes[definition.id].inputs[1].port_ids,
               allowZeroQuantity: true,
               product_link_id: 'coolant',
             },
@@ -538,6 +541,7 @@ function computeCryogenicPlant(
             {
               product_id: coolant,
               quantity: coolantFlow,
+              port_ids: baseRecipes[definition.id].outputs[definition.outputs.length].port_ids,
               temperature: display.coolantOutlet,
               allowZeroQuantity: true,
               product_link_id: 'coolant',
@@ -562,12 +566,14 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         product_id: 'p_water-free_gas',
         quantity: 100,
         allowZeroQuantity: true,
+        port_ids: ['m_gas_cryogenic_plant_port_1', 'm_gas_cryogenic_plant_port_2'],
       },
       {
         product_id: 'p_nitrogen',
         quantity: 9.142514234676788,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_3'],
       },
     ],
     outputs: [
@@ -576,18 +582,21 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         quantity: 20,
         allowZeroQuantity: true,
         temperature: 11.7,
+        port_ids: ['m_gas_cryogenic_plant_port_6'],
       },
       {
         product_id: 'p_nitrogen',
         quantity: 1.5,
         allowZeroQuantity: true,
         temperature: 11.7,
+        port_ids: ['m_gas_cryogenic_plant_port_5'],
       },
       {
         product_id: 'p_tail_gas',
         quantity: 50,
         allowZeroQuantity: true,
         temperature: 11.7,
+        port_ids: ['m_gas_cryogenic_plant_port_4'],
       },
       {
         product_id: 'p_nitrogen',
@@ -595,6 +604,7 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         temperature: 11.700000000000017,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_8'],
       },
     ],
     runtime: {
@@ -614,12 +624,14 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         product_id: 'p_water-free_gas',
         quantity: 100,
         allowZeroQuantity: true,
+        port_ids: ['m_gas_cryogenic_plant_port_1', 'm_gas_cryogenic_plant_port_2'],
       },
       {
         product_id: 'p_nitrogen',
         quantity: 22.937602494184052,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_3'],
       },
     ],
     outputs: [
@@ -628,18 +640,21 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         quantity: 55.00000000000001,
         allowZeroQuantity: true,
         temperature: 6.699999999999999,
+        port_ids: ['m_gas_cryogenic_plant_port_6'],
       },
       {
         product_id: 'p_ngl',
         quantity: 12,
         allowZeroQuantity: true,
         temperature: -95,
+        port_ids: ['m_gas_cryogenic_plant_port_5'],
       },
       {
         product_id: 'p_tail_gas',
         quantity: 19.999999999999996,
         allowZeroQuantity: true,
         temperature: 6.699999999999999,
+        port_ids: ['m_gas_cryogenic_plant_port_4'],
       },
       {
         product_id: 'p_nitrogen',
@@ -647,6 +662,7 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         temperature: 6.699999999999989,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_8'],
       },
     ],
     runtime: {
@@ -666,12 +682,14 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         product_id: 'p_water-free_gas',
         quantity: 100,
         allowZeroQuantity: true,
+        port_ids: ['m_gas_cryogenic_plant_port_1', 'm_gas_cryogenic_plant_port_2'],
       },
       {
         product_id: 'p_nitrogen',
         quantity: 65.34964139344262,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_3'],
       },
     ],
     outputs: [
@@ -680,18 +698,21 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         quantity: 2.5,
         allowZeroQuantity: true,
         temperature: -160,
+        port_ids: ['m_gas_cryogenic_plant_port_7'],
       },
       {
         product_id: 'p_residue',
         quantity: 10,
         allowZeroQuantity: true,
         temperature: -160,
+        port_ids: ['m_gas_cryogenic_plant_port_4'],
       },
       {
         product_id: 'p_tail_gas',
         quantity: 35,
         allowZeroQuantity: true,
         temperature: 0.2,
+        port_ids: ['m_gas_cryogenic_plant_port_5'],
       },
       {
         product_id: 'p_nitrogen',
@@ -699,6 +720,7 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         temperature: 0.19999999999998863,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_8'],
       },
     ],
     runtime: {
@@ -718,12 +740,14 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         product_id: 'p_tail_gas',
         quantity: 100,
         allowZeroQuantity: true,
+        port_ids: ['m_gas_cryogenic_plant_port_1', 'm_gas_cryogenic_plant_port_2'],
       },
       {
         product_id: 'p_hydrogen',
         quantity: 22.308013107045458,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_3'],
       },
     ],
     outputs: [
@@ -732,18 +756,21 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         quantity: 50,
         allowZeroQuantity: true,
         temperature: -4.12,
+        port_ids: ['m_gas_cryogenic_plant_port_6'],
       },
       {
         product_id: 'p_ngl',
         quantity: 10,
         allowZeroQuantity: true,
         temperature: -115,
+        port_ids: ['m_gas_cryogenic_plant_port_5'],
       },
       {
         product_id: 'p_residue',
         quantity: 5.000000000000004,
         allowZeroQuantity: true,
         temperature: -115,
+        port_ids: ['m_gas_cryogenic_plant_port_4'],
       },
       {
         product_id: 'p_hydrogen',
@@ -751,6 +778,7 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         temperature: 4.699999999999989,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_8'],
       },
     ],
     runtime: {
@@ -770,12 +798,14 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         product_id: 'p_tail_gas',
         quantity: 100,
         allowZeroQuantity: true,
+        port_ids: ['m_gas_cryogenic_plant_port_1', 'm_gas_cryogenic_plant_port_2'],
       },
       {
         product_id: 'p_hydrogen',
         quantity: 23.461410826128983,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_3'],
       },
     ],
     outputs: [
@@ -784,18 +814,21 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         quantity: 50,
         allowZeroQuantity: true,
         temperature: -7.139,
+        port_ids: ['m_gas_cryogenic_plant_port_6'],
       },
       {
         product_id: 'p_ngl',
         quantity: 10,
         allowZeroQuantity: true,
         temperature: -145.19,
+        port_ids: ['m_gas_cryogenic_plant_port_5'],
       },
       {
         product_id: 'p_nitrogen',
         quantity: 5,
         allowZeroQuantity: true,
         temperature: -7.139,
+        port_ids: ['m_gas_cryogenic_plant_port_4'],
       },
       {
         product_id: 'p_hydrogen',
@@ -803,6 +836,7 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         temperature: 1.6999999999999602,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_8'],
       },
     ],
     runtime: {
@@ -822,12 +856,14 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         product_id: 'p_methane',
         quantity: 100,
         allowZeroQuantity: true,
+        port_ids: ['m_gas_cryogenic_plant_port_1', 'm_gas_cryogenic_plant_port_2'],
       },
       {
         product_id: 'p_hydrogen',
         quantity: 79.39724115141789,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_3'],
       },
     ],
     outputs: [
@@ -836,18 +872,21 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         quantity: 4.3,
         allowZeroQuantity: true,
         temperature: -161.9,
+        port_ids: ['m_gas_cryogenic_plant_port_7'],
       },
       {
         product_id: 'p_nitrogen',
         quantity: 1,
         allowZeroQuantity: true,
         temperature: -10.97219,
+        port_ids: ['m_gas_cryogenic_plant_port_5'],
       },
       {
         product_id: 'p_helium',
         quantity: 0.2,
         allowZeroQuantity: true,
         temperature: -10.82053,
+        port_ids: ['m_gas_cryogenic_plant_port_4'],
       },
       {
         product_id: 'p_hydrogen',
@@ -855,6 +894,7 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         temperature: 0,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_8'],
       },
     ],
     runtime: {
@@ -874,12 +914,14 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         product_id: 'p_methane',
         quantity: 100,
         allowZeroQuantity: true,
+        port_ids: ['m_gas_cryogenic_plant_port_1', 'm_gas_cryogenic_plant_port_2'],
       },
       {
         product_id: 'p_hydrogen',
         quantity: 89.65656324063602,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_3'],
       },
     ],
     outputs: [
@@ -888,12 +930,14 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         quantity: 5.5,
         allowZeroQuantity: true,
         temperature: -176.86,
+        port_ids: ['m_gas_cryogenic_plant_port_7'],
       },
       {
         product_id: 'p_helium',
         quantity: 0.5,
         allowZeroQuantity: true,
         temperature: -12.556,
+        port_ids: ['m_gas_cryogenic_plant_port_4'],
       },
       {
         product_id: 'p_hydrogen',
@@ -901,6 +945,7 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         temperature: -2.299999999999983,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_8'],
       },
     ],
     runtime: {
@@ -920,12 +965,14 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         product_id: 'p_methane',
         quantity: 100,
         allowZeroQuantity: true,
+        port_ids: ['m_gas_cryogenic_plant_port_1', 'm_gas_cryogenic_plant_port_2'],
       },
       {
         product_id: 'p_helium',
         quantity: 119.99735929103682,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_3'],
       },
     ],
     outputs: [
@@ -934,12 +981,14 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         quantity: 7.884559999825158,
         allowZeroQuantity: true,
         temperature: -230,
+        port_ids: ['m_gas_cryogenic_plant_port_7'],
       },
       {
         product_id: 'p_helium',
         quantity: 0.9855699999781448,
         allowZeroQuantity: true,
         temperature: 18,
+        port_ids: ['m_gas_cryogenic_plant_port_4'],
       },
       {
         product_id: 'p_helium',
@@ -947,6 +996,7 @@ const baseRecipes: Record<string, SpecialRecipe['base']> = {
         temperature: -25.298495212437615,
         allowZeroQuantity: true,
         product_link_id: 'coolant',
+        port_ids: ['m_gas_cryogenic_plant_port_8'],
       },
     ],
     runtime: {

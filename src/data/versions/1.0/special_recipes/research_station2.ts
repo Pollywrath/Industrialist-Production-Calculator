@@ -12,7 +12,7 @@ const r_research_station2_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'any_item',
       quantity: 0.5,
-      port_ids: ['m_research_station2_port_2'],
+      port_ids: ['m_research_station2_port_1'],
     },
   ],
   outputs: [],
@@ -31,7 +31,7 @@ const r_research_station2_01: SpecialRecipe = {
 
     const recipe = {
       inputs: [
-        { product_id: resolvedItem, quantity: 0.5, port_ids: ['m_research_station2_port_2'] },
+        { product_id: resolvedItem, quantity: 0.5, port_ids: ['m_research_station2_port_1'] },
       ],
     };
 

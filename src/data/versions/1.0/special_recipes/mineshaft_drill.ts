@@ -338,12 +338,12 @@ const r_mineshaft_drill_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_steel_drill_head',
       quantity: 0.0005927682276229994,
-      port_ids: ['m_mineshaft_drill_port_4'],
+      port_ids: ['m_mineshaft_drill_port_1'],
     },
     {
       product_id: 'p_hydrochloric_acid',
       quantity: 1.2759336099585061,
-      port_ids: ['m_mineshaft_drill_port_1'],
+      port_ids: ['m_mineshaft_drill_port_2'],
     },
   ],
   outputs: [
@@ -494,7 +494,7 @@ const r_mineshaft_drill_01: SpecialRecipe = {
       {
         product_id: drillHead.product_id,
         quantity: 1 / cycleTime,
-        port_ids: ['m_mineshaft_drill_port_4'],
+        port_ids: ['m_mineshaft_drill_port_1'],
       },
     ];
 
@@ -502,7 +502,7 @@ const r_mineshaft_drill_01: SpecialRecipe = {
       inputsList.push({
         product_id: acid.product_id,
         quantity: acid.rate * drillingEfficiency,
-        port_ids: ['m_mineshaft_drill_port_1'],
+        port_ids: ['m_mineshaft_drill_port_2'],
       });
     }
 
@@ -511,7 +511,7 @@ const r_mineshaft_drill_01: SpecialRecipe = {
       inputsList.push({
         product_id: 'p_machine_oil',
         quantity: oilRate,
-        port_ids: ['m_mineshaft_drill_port_2'],
+        port_ids: ['m_mineshaft_drill_port_3'],
       });
     }
 

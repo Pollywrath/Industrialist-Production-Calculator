@@ -12,7 +12,7 @@ const r_cooling_tower_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_distilled_water',
       quantity: 800,
-      port_ids: ['m_cooling_tower_port_2'],
+      port_ids: ['m_cooling_tower_port_1'],
     },
   ],
   outputs: [
@@ -20,7 +20,7 @@ const r_cooling_tower_01Base: SpecialRecipe['base'] = {
       product_id: 'p_distilled_water',
       quantity: 800,
       temperature: 106.66666666666667,
-      port_ids: ['m_cooling_tower_port_1'],
+      port_ids: ['m_cooling_tower_port_2'],
     },
   ],
 };
@@ -55,7 +55,7 @@ const r_cooling_tower_01: SpecialRecipe = {
           product_id: 'p_distilled_water',
           quantity: 800,
           temperature: outputTemp,
-          port_ids: ['m_cooling_tower_port_1'],
+          port_ids: ['m_cooling_tower_port_2'],
         },
       ],
     };

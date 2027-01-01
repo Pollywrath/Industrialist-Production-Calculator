@@ -236,13 +236,13 @@ const r_boiler_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_water',
       quantity: 3,
-      port_ids: ['m_boiler_port_2'],
+      port_ids: ['m_boiler_port_1'],
     },
     {
       product_id: 'p_water',
       quantity: 3,
       product_link_id: 'coolant',
-      port_ids: ['m_boiler_port_4'],
+      port_ids: ['m_boiler_port_2'],
     },
   ],
   outputs: [
@@ -251,13 +251,13 @@ const r_boiler_01Base: SpecialRecipe['base'] = {
       quantity: 3,
       temperature: 108.22,
       product_link_id: 'coolant',
-      port_ids: ['m_boiler_port_3'],
+      port_ids: ['m_boiler_port_4'],
     },
     {
       product_id: 'p_steam',
       quantity: 90,
       temperature: 132.22,
-      port_ids: ['m_boiler_port_1'],
+      port_ids: ['m_boiler_port_3'],
     },
   ],
   runtime: {
@@ -278,13 +278,13 @@ const r_boiler_02Base: SpecialRecipe['base'] = {
       product_id: 'p_pressurized_nitrogen',
       quantity: 86.53846153846153,
       product_link_id: 'heat_exchanger_stream_a',
-      port_ids: ['m_boiler_port_2'],
+      port_ids: ['m_boiler_port_1'],
     },
     {
       product_id: 'p_water',
       quantity: 21.5311004784689,
       product_link_id: 'heat_exchanger_stream_b',
-      port_ids: ['m_boiler_port_4'],
+      port_ids: ['m_boiler_port_2'],
     },
   ],
   outputs: [
@@ -293,14 +293,14 @@ const r_boiler_02Base: SpecialRecipe['base'] = {
       quantity: 86.53846153846153,
       temperature: 18,
       product_link_id: 'heat_exchanger_stream_a',
-      port_ids: ['m_boiler_port_1'],
+      port_ids: ['m_boiler_port_3'],
     },
     {
       product_id: 'p_water',
       quantity: 21.5311004784689,
       temperature: 18,
       product_link_id: 'heat_exchanger_stream_b',
-      port_ids: ['m_boiler_port_3'],
+      port_ids: ['m_boiler_port_4'],
     },
   ],
 };
@@ -403,12 +403,12 @@ const r_boiler_01: SpecialRecipe = {
 
       const recipe = {
         inputs: [
-          { product_id: 'p_water', quantity: 3, port_ids: ['m_boiler_port_2'] },
+          { product_id: 'p_water', quantity: 3, port_ids: ['m_boiler_port_1'] },
           {
             product_id: coolantFluid,
             quantity: 3,
             product_link_id: 'coolant',
-            port_ids: ['m_boiler_port_4'],
+            port_ids: ['m_boiler_port_2'],
           },
         ],
         outputs: [
@@ -417,13 +417,13 @@ const r_boiler_01: SpecialRecipe = {
             quantity: 3,
             temperature: Math.max(18, coolantOutTemp),
             product_link_id: 'coolant',
-            port_ids: ['m_boiler_port_3'],
+            port_ids: ['m_boiler_port_4'],
           },
           {
             product_id: 'p_steam',
             quantity: steamQty,
             temperature: Math.max(18, steamOutTemp),
-            port_ids: ['m_boiler_port_1'],
+            port_ids: ['m_boiler_port_3'],
           },
         ],
         runtime: {
@@ -444,7 +444,7 @@ const r_boiler_01: SpecialRecipe = {
           {
             product_id: 'p_water',
             quantity: 3,
-            port_ids: ['m_boiler_port_2'],
+            port_ids: ['m_boiler_port_1'],
           },
         ],
         outputs: [
@@ -452,7 +452,7 @@ const r_boiler_01: SpecialRecipe = {
             product_id: 'p_steam',
             quantity: steamQty,
             temperature: Math.max(18, steamOutTemp),
-            port_ids: ['m_boiler_port_1'],
+            port_ids: ['m_boiler_port_3'],
           },
         ],
         runtime: {
@@ -605,13 +605,13 @@ const r_boiler_02: SpecialRecipe = {
           product_id: fluidA,
           quantity: flowA,
           product_link_id: 'heat_exchanger_stream_a',
-          port_ids: ['m_boiler_port_2'],
+          port_ids: ['m_boiler_port_1'],
         },
         {
           product_id: fluidB,
           quantity: flowB,
           product_link_id: 'heat_exchanger_stream_b',
-          port_ids: ['m_boiler_port_4'],
+          port_ids: ['m_boiler_port_2'],
         },
       ],
       outputs: [
@@ -620,14 +620,14 @@ const r_boiler_02: SpecialRecipe = {
           quantity: flowA,
           temperature: getBoilerHeatExchangerOutputTemperature(fluidA, exchange.outputTemperatureA),
           product_link_id: 'heat_exchanger_stream_a',
-          port_ids: ['m_boiler_port_1'],
+          port_ids: ['m_boiler_port_3'],
         },
         {
           product_id: fluidB,
           quantity: flowB,
           temperature: getBoilerHeatExchangerOutputTemperature(fluidB, exchange.outputTemperatureB),
           product_link_id: 'heat_exchanger_stream_b',
-          port_ids: ['m_boiler_port_3'],
+          port_ids: ['m_boiler_port_4'],
         },
       ],
     };

@@ -15,12 +15,12 @@ const r_steam_cracking_plant_01Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_crude_oil',
       quantity: 2,
-      port_ids: ['m_steam_cracking_plant_port_2'],
+      port_ids: ['m_steam_cracking_plant_port_1'],
     },
     {
       product_id: 'p_steam',
       quantity: 150,
-      port_ids: ['m_steam_cracking_plant_port_1'],
+      port_ids: ['m_steam_cracking_plant_port_2'],
     },
   ],
   outputs: [
@@ -51,12 +51,12 @@ const r_steam_cracking_plant_02Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_light_oil',
       quantity: 15,
-      port_ids: ['m_steam_cracking_plant_port_2'],
+      port_ids: ['m_steam_cracking_plant_port_1'],
     },
     {
       product_id: 'p_steam',
       quantity: 150,
-      port_ids: ['m_steam_cracking_plant_port_1'],
+      port_ids: ['m_steam_cracking_plant_port_2'],
     },
   ],
   outputs: [
@@ -87,12 +87,12 @@ const r_steam_cracking_plant_03Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_heavy_oil',
       quantity: 20,
-      port_ids: ['m_steam_cracking_plant_port_2'],
+      port_ids: ['m_steam_cracking_plant_port_1'],
     },
     {
       product_id: 'p_steam',
       quantity: 150,
-      port_ids: ['m_steam_cracking_plant_port_1'],
+      port_ids: ['m_steam_cracking_plant_port_2'],
     },
   ],
   outputs: [
@@ -123,12 +123,12 @@ const r_steam_cracking_plant_04Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_heavy_oil',
       quantity: 20,
-      port_ids: ['m_steam_cracking_plant_port_2'],
+      port_ids: ['m_steam_cracking_plant_port_1'],
     },
     {
       product_id: 'p_hydrogen',
       quantity: 3,
-      port_ids: ['m_steam_cracking_plant_port_1'],
+      port_ids: ['m_steam_cracking_plant_port_2'],
     },
   ],
   outputs: [
@@ -159,12 +159,12 @@ const r_steam_cracking_plant_05Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_naphtha',
       quantity: 20,
-      port_ids: ['m_steam_cracking_plant_port_2'],
+      port_ids: ['m_steam_cracking_plant_port_1'],
     },
     {
       product_id: 'p_hydrogen',
       quantity: 3,
-      port_ids: ['m_steam_cracking_plant_port_1'],
+      port_ids: ['m_steam_cracking_plant_port_2'],
     },
   ],
   outputs: [
@@ -195,12 +195,12 @@ const r_steam_cracking_plant_06Base: SpecialRecipe['base'] = {
     {
       product_id: 'p_ngl',
       quantity: 12,
-      port_ids: ['m_steam_cracking_plant_port_2'],
+      port_ids: ['m_steam_cracking_plant_port_1'],
     },
     {
       product_id: 'p_steam',
       quantity: 150,
-      port_ids: ['m_steam_cracking_plant_port_1'],
+      port_ids: ['m_steam_cracking_plant_port_2'],
     },
   ],
   outputs: [
@@ -208,11 +208,13 @@ const r_steam_cracking_plant_06Base: SpecialRecipe['base'] = {
       product_id: 'p_ethylene',
       quantity: 12,
       temperature: 18,
+      port_ids: ['m_steam_cracking_plant_port_3'],
     },
     {
       product_id: 'p_hydrogen',
       quantity: 12,
       temperature: 18,
+      port_ids: ['m_steam_cracking_plant_port_4'],
     },
   ],
 };
