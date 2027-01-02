@@ -1,31 +1,24 @@
 import React from 'react';
 import { Handle, Position } from '@xyflow/react';
+import {
+  handleGroupRectClick,
+  handleGroupSquareClick,
+  handleGroupDoubleClick,
+  resolveProxyFlowInfo,
+  type ProxyFlowValue,
+  type ProxyFlowContext,
+} from './groupNodeIOHelpers';
 import { isRecipeNode } from '../../../../types/nodes';
 import type { CanvasNode, HandleRef } from '../../../../types/nodes';
 import type { HandleDataType, Recipe } from '../../../../types/data';
-import type { NodeFlowResult } from '../../../../types/solver';
 import type { GameVersion } from '../../../../data/gameVersions';
-import { getProduct, getProductName, resolveActiveRecipe } from '../../../../data/lookup';
-import { getSpecialRecipe } from '../../../../data/registry';
-import { useUIStore, getEffectiveToggleId } from '../../../../stores/useUIStore';
+import { getProductName, resolveActiveRecipe } from '../../../../data/lookup';
+import { useUIStore } from '../../../../stores/useUIStore';
 import { useFlowStore } from '../../../../stores/useFlowStore';
 import { useFlowResultStore } from '../../../../stores/useFlowResultStore';
 import { useGlobalSettingsStore } from '../../../../stores/useGlobalSettingsStore';
 import { useDataStore } from '../../../../stores/useDataStore';
-import {
-  canPerformTutorialAction,
-  completeTutorialAction,
-  isTutorialActive,
-} from '../../../../stores/useTutorialStore';
-import { getNormalizedCycleTime, getRateMultiplier } from '../../../../utils/recipeComputation';
 import { buildHandleId, parseHandleId } from '../../../../utils/idGenerator';
-import { calculateBalancedMachineCount } from '../../../../solver/systemicBalancer';
-import { constrainMachineCount } from '../../../../utils/machineCountConstraint';
-import { getLinkedFlowStreamForPort } from '../../../../utils/linkedFlow';
-import {
-  getRecipeEntryHandleType,
-  productTypeToHandleDataType,
-} from '../../../../utils/handleTypes';
 import styles from './RecipeNode.module.css';
 import { useShallow } from 'zustand/react/shallow';
 import { PortSummaryRect } from './PortSummaryRect';
@@ -42,15 +35,6 @@ interface GroupNodeIOProps {
   nodeId: string;
   inputProxyHandleIds: string[];
   outputProxyHandleIds: string[];
-}
-
-type ProxyFlowValue = NodeFlowResult | Recipe | string | undefined;
-
-interface ProxyFlowInfo {
-  label: string;
-  rate: number;
-  isFlipped: boolean;
-  handleDataType: HandleDataType | '';
 }
 
 interface GroupNodeIOHandleProps {
@@ -253,249 +237,17 @@ export function GroupNodeIO({
 
   const gridTemplateColumns = hasLeft && hasRight ? `${leftWidth}px 1fr ${rightWidth}px` : '1fr';
 
-  const getProxyIndex = (ref: HandleRef): number =>
-    ref.side === 'input' ? ref.index : inputProxyHandleIds.length + ref.index;
-
-  const handleRectClick = (ref: HandleRef) => {
-    if (
-      isTutorialActive() &&
-      !canPerformTutorialAction({
-        type: 'node-rect',
-        nodeId,
-        side: ref.side,
-        index: ref.index,
-      })
-    ) {
-      return;
-    }
-
-    const internalHandleId =
-      ref.side === 'input' ? inputProxyHandleIds[ref.index] : outputProxyHandleIds[ref.index];
-    if (!internalHandleId) return;
-
-    const parsed = parseHandleId(internalHandleId);
-    if (!parsed) return;
-
-    const internalNode = useFlowStore.getState().nodesMap.get(parsed.nodeId);
-    if (!isRecipeNode(internalNode)) return;
-
-    const flowResultState = useFlowResultStore.getState();
-    const recipe =
-      flowResultState.nodeRecipes[internalNode.id] ??
-      resolveActiveRecipe(internalNode.data.recipeId, internalNode.data.settings, internalNode.id);
-    if (!recipe) return;
-
-    const list = parsed.side === 'input' ? recipe.inputs : recipe.outputs;
-    const entry = list[parsed.index];
-    if (entry) {
-      const resolvedProductId = flowResultState.resolvedProducts[internalHandleId] ?? '';
-      const concreteProductId =
-        resolvedProductId && resolvedProductId !== 'any_fluid' && resolvedProductId !== 'any_item'
-          ? resolvedProductId
-          : null;
-
-      const isPlaceholder = entry.product_id === 'any_fluid' || entry.product_id === 'any_item';
-      const productIdToPass = concreteProductId ?? (isPlaceholder ? null : entry.product_id);
-
-      useUIStore
-        .getState()
-        .setRecipeSelectorOpen(true, productIdToPass, parsed.side, parsed.nodeId, parsed.index);
-      completeTutorialAction({
-        type: 'node-rect',
-        nodeId,
-        side: ref.side,
-        index: ref.index,
-      });
-    }
+  const proxyFlowContext: ProxyFlowContext = {
+    inputProxyHandleIds,
+    outputProxyHandleIds,
+    proxyNodes,
+    proxyFlowData,
+    hasFreshSolveSnapshot,
+    rateMode,
+    getDisplayProductName,
   };
-
-  const handleSquareClick = (e: React.MouseEvent, handleId: string) => {
-    if (isTutorialActive()) {
-      e.stopPropagation();
-      return;
-    }
-
-    const isDeleteMode = getEffectiveToggleId(useUIStore.getState()) === 'delete_mode';
-    if (isDeleteMode) {
-      e.stopPropagation();
-      useFlowStore.getState().deleteEdgesConnectedToHandle(handleId);
-    }
-  };
-
-  const handleDoubleClick = (ref: HandleRef) => {
-    if (
-      isTutorialActive() &&
-      !canPerformTutorialAction({
-        type: 'node-handle-double',
-        nodeId,
-        side: ref.side,
-        index: ref.index,
-      })
-    ) {
-      return;
-    }
-
-    const { nodes, edges, graphVersion, nodesMap: latestNodesMap } = useFlowStore.getState();
-    const internalHandleId =
-      ref.side === 'input' ? inputProxyHandleIds[ref.index] : outputProxyHandleIds[ref.index];
-    if (!internalHandleId) return;
-
-    const parsed = parseHandleId(internalHandleId);
-    if (!parsed) return;
-
-    const internalNode = latestNodesMap.get(parsed.nodeId);
-    if (!isRecipeNode(internalNode)) return;
-
-    const flowResultState = useFlowResultStore.getState();
-    const currentDbVersion = useDataStore.getState().dbVersion;
-    if (
-      flowResultState.graphVersion !== graphVersion ||
-      flowResultState.dataDbVersion !== currentDbVersion
-    ) {
-      return;
-    }
-
-    const recipe = flowResultState.nodeRecipes[internalNode.id];
-    if (!recipe) return;
-
-    const recipeNodes = nodes.filter(isRecipeNode);
-    const recipeNodeIds = new Set(recipeNodes.map((n) => n.id));
-    const recipeEdges = edges.filter(
-      (edge) => recipeNodeIds.has(edge.source) && recipeNodeIds.has(edge.target),
-    );
-
-    const hasEdges = recipeEdges.some(
-      (edge) => edge.sourceHandle === internalHandleId || edge.targetHandle === internalHandleId,
-    );
-    if (!hasEdges) return;
-
-    const globalSettings = useGlobalSettingsStore.getState().settings;
-    const list = parsed.side === 'input' ? recipe.inputs : recipe.outputs;
-    const entry = list[parsed.index];
-    if (!entry) return;
-    const linkedFlowStream = getLinkedFlowStreamForPort(
-      recipe,
-      getSpecialRecipe(internalNode.data.recipeId, internalNode.data.gameVersion),
-      parsed.side,
-      parsed.index,
-    );
-    if (entry.quantity <= 0 && !linkedFlowStream) return;
-
-    const targetNode = recipeNodes.find((node) => node.id === parsed.nodeId);
-    if (!targetNode || targetNode.data.machineCountConstraint?.kind === 'locked') return;
-    const newMachineCount = constrainMachineCount(
-      targetNode.data,
-      calculateBalancedMachineCount(
-        parsed.nodeId,
-        parsed,
-        recipe,
-        recipeNodes,
-        recipeEdges,
-        flowResultState.results,
-        flowResultState.resolvedProducts,
-        globalSettings,
-        flowResultState.nodeRecipes,
-      ),
-    );
-    useFlowStore.getState().updateNodeData(parsed.nodeId, { machineCount: newMachineCount });
-    completeTutorialAction({
-      type: 'node-handle-double',
-      nodeId,
-      side: ref.side,
-      index: ref.index,
-    });
-  };
-
-  const getProxyFlowInfo = (ref: HandleRef): ProxyFlowInfo => {
-    const internalHandleId =
-      ref.side === 'input' ? inputProxyHandleIds[ref.index] : outputProxyHandleIds[ref.index];
-    if (!internalHandleId) {
-      return { label: 'Invalid', rate: 0, isFlipped: false, handleDataType: '' };
-    }
-
-    const parsed = parseHandleId(internalHandleId);
-    if (!parsed) {
-      return { label: 'Invalid', rate: 0, isFlipped: false, handleDataType: '' };
-    }
-
-    const proxyIndex = getProxyIndex(ref);
-    const internalNode = proxyNodes[proxyIndex];
-    if (!isRecipeNode(internalNode)) {
-      return { label: 'Invalid', rate: 0, isFlipped: false, handleDataType: '' };
-    }
-
-    const flowDataIndex = proxyIndex * 3;
-    const flowResult = proxyFlowData[flowDataIndex] as NodeFlowResult | undefined;
-    const committedRecipe = proxyFlowData[flowDataIndex + 1] as Recipe | undefined;
-    const recipe = hasFreshSolveSnapshot
-      ? committedRecipe
-      : (resolveActiveRecipe(
-          internalNode.data.recipeId,
-          internalNode.data.settings,
-          internalNode.id,
-          undefined,
-          { gameVersion: internalNode.data.gameVersion },
-        ) ?? committedRecipe);
-    const scaleFactor = recipe ? getNormalizedCycleTime(recipe.cycle_time, rateMode) : 1;
-
-    const staleResolvedProduct = (proxyFlowData[flowDataIndex + 2] as string | undefined) ?? '';
-    const list = parsed.side === 'input' ? recipe?.inputs : recipe?.outputs;
-    const entry = list?.[parsed.index];
-    const resolvedProduct =
-      (hasFreshSolveSnapshot ? staleResolvedProduct : '') || entry?.product_id || '';
-    const label = getDisplayProductName(resolvedProduct, internalNode.data.gameVersion);
-    const override = getRecipeEntryHandleType(entry);
-    const handleDataType =
-      override ??
-      productTypeToHandleDataType(
-        getProduct(resolvedProduct || entry?.product_id || '', internalNode.data.gameVersion)?.type,
-      ) ??
-      '';
-    const isVariable = !!entry?.variable;
-
-    const actualFlow =
-      hasFreshSolveSnapshot && flowResult
-        ? ((parsed.side === 'input'
-            ? flowResult.inputFlows[parsed.index]?.connected
-            : flowResult.outputFlows[parsed.index]?.connected) ?? 0)
-        : 0;
-
-    let rate = 0;
-    if (isVariable) {
-      rate = actualFlow * scaleFactor;
-    } else if (recipe) {
-      const qty = entry ? entry.quantity : 0;
-      const machineCount = internalNode.data.machineCount ?? 0;
-      const multiplier = getRateMultiplier(recipe.cycle_time, rateMode);
-      rate = qty * machineCount * multiplier;
-    }
-
-    let isFlipped = false;
-    if (hasFreshSolveSnapshot && flowResult && !isVariable) {
-      if (parsed.side === 'input') {
-        isFlipped = flowResult.inputFlows[parsed.index]?.hasDeficiency ?? false;
-      } else {
-        isFlipped = flowResult.outputFlows[parsed.index]?.hasExcess ?? false;
-      }
-    }
-
-    return {
-      label,
-      rate,
-      isFlipped,
-      handleDataType,
-    };
-  };
-
-  const leftProxyInfos = new Array<ProxyFlowInfo>(leftHandles.length);
-  for (let i = 0; i < leftHandles.length; i++) {
-    leftProxyInfos[i] = getProxyFlowInfo(leftHandles[i]);
-  }
-
-  const rightProxyInfos = new Array<ProxyFlowInfo>(rightHandles.length);
-  for (let i = 0; i < rightHandles.length; i++) {
-    rightProxyInfos[i] = getProxyFlowInfo(rightHandles[i]);
-  }
+  const leftProxyInfos = leftHandles.map((ref) => resolveProxyFlowInfo(proxyFlowContext, ref));
+  const rightProxyInfos = rightHandles.map((ref) => resolveProxyFlowInfo(proxyFlowContext, ref));
 
   return (
     <div
@@ -526,7 +278,9 @@ export function GroupNodeIO({
                   width={leftWidth}
                   label={info.label}
                   totalQty={info.rate}
-                  onClick={handleRectClick}
+                  onClick={(ref) =>
+                    handleGroupRectClick(ref, nodeId, inputProxyHandleIds, outputProxyHandleIds)
+                  }
                 />
               );
             })}
@@ -549,7 +303,9 @@ export function GroupNodeIO({
                   width={rightWidth}
                   label={info.label}
                   totalQty={info.rate}
-                  onClick={handleRectClick}
+                  onClick={(ref) =>
+                    handleGroupRectClick(ref, nodeId, inputProxyHandleIds, outputProxyHandleIds)
+                  }
                 />
               );
             })}
@@ -572,8 +328,10 @@ export function GroupNodeIO({
               top={top}
               position={Position.Left}
               handleDataType={info.handleDataType}
-              onSquareClick={handleSquareClick}
-              onDoubleClick={handleDoubleClick}
+              onSquareClick={handleGroupSquareClick}
+              onDoubleClick={(ref) =>
+                handleGroupDoubleClick(ref, nodeId, inputProxyHandleIds, outputProxyHandleIds)
+              }
             />
           );
         })}
@@ -592,8 +350,10 @@ export function GroupNodeIO({
               top={top}
               position={Position.Right}
               handleDataType={info.handleDataType}
-              onSquareClick={handleSquareClick}
-              onDoubleClick={handleDoubleClick}
+              onSquareClick={handleGroupSquareClick}
+              onDoubleClick={(ref) =>
+                handleGroupDoubleClick(ref, nodeId, inputProxyHandleIds, outputProxyHandleIds)
+              }
             />
           );
         })}
